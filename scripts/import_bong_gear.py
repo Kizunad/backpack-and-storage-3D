@@ -177,7 +177,7 @@ def build_outputs(source):
             display["firstperson_righthand"] = coiled
             display["ground"] = {"scale": BELT_COILED_SCALE}
         outputs[ROOT / f"client/src/main/resources/assets/bs3d/models/item/{item_id}.json"] = json_text({
-            "gui_light": "front", "display": display,
+            "gui_light": "front", "textures": {"particle": "minecraft:block/brown_wool"}, "display": display,
         })
         # 26.2 的物品定义引用已注册的特殊模型渲染器；只生成旧模型入口不能绘制手持物品。
         outputs[ROOT / f"client/src/main/resources/assets/bs3d/items/{item_id}.json"] = json.dumps({
