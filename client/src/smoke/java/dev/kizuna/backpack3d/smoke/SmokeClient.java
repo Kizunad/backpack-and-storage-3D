@@ -58,6 +58,8 @@ public final class SmokeClient implements ClientModInitializer {
         VERIFY_PREVIEW_DEPTH,
         VERIFY_WORKSPACE,
         ROTATE_PLAYER,
+        ROTATE_WITH_OPEN_KEY,
+        DROP_AFTER_ROTATE,
         OPEN_POUCH,
         START_CANCEL_TEST,
         VERIFY_MOVEMENT_LOCK,
@@ -101,6 +103,8 @@ public final class SmokeClient implements ClientModInitializer {
     private boolean connecting;
     private Step step = Step.WAIT_GROUND;
     private int ticks;
+    /** B+旋转后的待放置姿态，松开 B 以后拖进背篓时用。 */
+    private int rotatedOrientation;
     private double anchorX;
     private boolean movementAttempted;
     private String phase;
@@ -467,10 +471,33 @@ public final class SmokeClient implements ClientModInitializer {
                     screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0));
                     require(client.gui.screen() == screen, "ESC 关闭帮助时意外关闭背包");
                     selectSword(screen, false /* quickMove */);
-                    int orientation = rotateWithReboundKey(screen, module);
-                    dropSwordIntoBasket(client, screen, module, orientation);
-                    next(Step.CAPTURE_TRANSFER);
+                    // 用户 12-02：bs3d 自己的按键一律按住打开背包键（B）。不按 B 的 R/T 不归背包。
+                    int unturned = screen.selectedOrientation();
+                    require(!screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_R, 0, 0)), "没按 B 时背包仍消费 R 键");
+                    require(!screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_T, 0, 0)), "没按 B 时背包仍消费 T 键");
+                    require(screen.selectedOrientation() == unturned, "没按 B 时 R/T 仍旋转物品");
+                    SmokeKey.OPEN_BACKPACK.press();
+                    next(Step.ROTATE_WITH_OPEN_KEY);
                 }
+            }
+            case ROTATE_WITH_OPEN_KEY -> {
+                // B 真按下（XTest）以后，B+T、B+R 转物品；转过以后松开 B 不关界面。
+                if (!module.openKeyDown()) {
+                    return;
+                }
+                var screen = (VolumeScreen) client.gui.screen();
+                rotatedOrientation = rotateWithReboundKey(screen, module);
+                SmokeKey.OPEN_BACKPACK.release();
+                next(Step.DROP_AFTER_ROTATE);
+            }
+            case DROP_AFTER_ROTATE -> {
+                if (ticks < 3 || module.openKeyDown()) {
+                    return;
+                }
+                var screen = (VolumeScreen) client.gui.screen();
+                require(client.gui.screen() == screen, "B+旋转以后松开 B，背包界面不该关");
+                dropSwordIntoBasket(client, screen, module, rotatedOrientation);
+                next(Step.CAPTURE_TRANSFER);
             }
             case CAPTURE_TRANSFER -> {
                 if (transfer.getPhase() == Phase.COMPLETED && !module.busy()) {

@@ -115,6 +115,14 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         openKeyHold.opened(module.openKeyDown());
     }
 
+    /**
+     * 这个场景是工作台窗口、窗口叠在原版容器页（E 背包、箱子）上。那里原版背包键（E）的含义是关掉整页，
+     * 窗口不接这个键，交还给页面；整屏工作台和独立背包界面里 E 照旧只关这个窗口或界面。
+     */
+    private boolean hostedOnContainerPage() {
+        return minecraft.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>;
+    }
+
     void cancelInput() {
         // 场景被其他工作台窗口遮挡或失焦时撤销未完成的鼠标手势。
         releaseCapture();
@@ -587,12 +595,15 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             releaseCapture();
             return true;
         }
+        // bs3d 自己的按键一律按住打开背包键（默认 B）：转向是 B+R / B+T（绑到鼠标键时同样要按着 B）。
         var mouseKey = InputConstants.Type.MOUSE.getOrCreate(button);
-        if (!selected.isEmpty() && module.rotateYaw().equals(mouseKey)) {
+        if (!selected.isEmpty() && module.quickMoveHeld() && module.rotateYaw().equals(mouseKey)) {
+            openKeyHold.usedAsModifier();
             turn(false);
             return true;
         }
-        if (!selected.isEmpty() && module.rotatePitch().equals(mouseKey)) {
+        if (!selected.isEmpty() && module.quickMoveHeld() && module.rotatePitch().equals(mouseKey)) {
+            openKeyHold.usedAsModifier();
             turn(true);
             return true;
         }
@@ -978,17 +989,23 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             if (module.openKey().matches(event)) {
                 openKeyHold.pressed();
             } else if (minecraft.options.keyInventory.matches(event)) {
+                if (hostedOnContainerPage()) {
+                    return false;
+                }
                 onClose();
             }
             return true;
         }
-        // 旋转使用配置后的按键；只在选中物品时消耗，支持 Shift 反向。
+        // 旋转：按住打开背包键（默认 B）再按配置的旋转键（默认 R/T），只在选中物品时消耗，Shift 反向。
+        // 不按 B 的 R/T 不归 bs3d（用户 12-02：bs3d 不占原版或别的模组的按键，自己的操作一律 B+键）。
         var pressedKey = InputConstants.getKey(event);
-        if (!selected.isEmpty() && module.rotateYaw().equals(pressedKey)) {
+        if (!selected.isEmpty() && module.quickMoveHeld() && module.rotateYaw().equals(pressedKey)) {
+            openKeyHold.usedAsModifier();
             turn(false);
             return true;
         }
-        if (!selected.isEmpty() && module.rotatePitch().equals(pressedKey)) {
+        if (!selected.isEmpty() && module.quickMoveHeld() && module.rotatePitch().equals(pressedKey)) {
+            openKeyHold.usedAsModifier();
             turn(true);
             return true;
         }
@@ -998,10 +1015,15 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             return true;
         }
         if (minecraft.options.keyInventory.matches(event)) {
+            if (hostedOnContainerPage()) {
+                return false;
+            }
             onClose();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_W && event.hasControlDown() && !active.isEmpty()) {
+        if (key == GLFW.GLFW_KEY_W && module.quickMoveHeld() && !active.isEmpty()) {
+            // 关掉当前容器内景窗口：B+W（原来是 Ctrl+W）。
+            openKeyHold.usedAsModifier();
             closeContainer(active);
             return true;
         }

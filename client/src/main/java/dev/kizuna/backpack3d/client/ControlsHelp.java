@@ -97,6 +97,11 @@ final class ControlsHelp {
                 font, "i", centerX, centerY - font.lineHeight / 2, color(ThemeTokens.TEXT));
     }
 
+    /** 打开背包键的名字（默认 B）：bs3d 自己的按键都是按住它再按别的。 */
+    private String b() {
+        return module.openKeyName();
+    }
+
     private void drawPanel(GuiGraphicsExtractor context, Font font, int width, String status) {
         int panelWidth = Math.min(PANEL_WIDTH, width - MARGIN * 2);
         int textWidth = panelWidth - PADDING * 2;
@@ -109,12 +114,10 @@ final class ControlsHelp {
                         "内景上方范围条：下方滑块控制最低层，上方滑块控制最高层；至少保留一层，各窗口独立。",
                         "已占用格以连接轮廓高亮，相邻格不显示内部亮线。手动放置须让物品完整占格处于可见层内。",
                         "拖动物品：放入目标格；普通物品拖到容器模型：自动找空位，合盖时也可用。",
-                        "按住 " + module.openKeyName() + " 点击原版物品：放入随身容器，腰挂优先；按住 "
-                                + module.openKeyName() + " 点击内景物品：取回原版背包。",
-                        module.rotateYaw().getDisplayName().getString()
-                                + "：左右旋转物品；"
-                                + module.rotatePitch().getDisplayName().getString()
-                                + "：上下旋转；Shift：反向。",
+                        b() + "+左键：原版物品收进随身容器，内景物品取回背包。",
+                        b() + "+" + module.rotateYaw().getDisplayName().getString() + " / " + b() + "+"
+                                + module.rotatePitch().getDisplayName().getString() + "：左右 / 上下转物品，加 Shift 反向。",
+                        b() + "+W：关掉当前容器。原版按键（Shift、双击、拖动分堆、数字键）都照原版。",
                         "拖动角色手中的物品到内景格位存入；从内景拖到左手或右手取出。双手也可互相拖放，目标手为空或能整组叠放同种物品时接收。",
                         "盔甲可在身体部位、双手与容器之间拖放；装备部位须匹配且为空。",
                         "穿搭或容器拖到人物任意部位即可装备；腰部落点可指定腰角，胸背使用允许的挂点。容器内容随实物保存。",
