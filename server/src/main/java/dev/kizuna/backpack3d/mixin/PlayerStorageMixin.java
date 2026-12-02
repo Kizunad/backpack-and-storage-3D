@@ -67,7 +67,8 @@ public abstract class PlayerStorageMixin implements PlayerStorage {
 
     @Inject(method = "restoreFrom", at = @At("TAIL"))
     private void bs3d$copy(ServerPlayer previous, boolean alive, CallbackInfo callback) {
-        // 初版的个人容器死亡保留；转移过程由会话取消，不复制运行中的事务。
+        // keepInventory 关着时死亡掉落已清空身体装备（见 DeathDrops），这里拷过去的是空的；开着、旁观者死亡
+        // 和从末地回来都原样保留。即时事务不跨 tick，没有运行中的转移要复制。
         bs3d$setInventory(((PlayerStorage) previous).bs3d$getInventory());
     }
 }

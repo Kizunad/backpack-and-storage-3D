@@ -1,0 +1,10 @@
+# 死亡掉落验收用的非容器穿戴夹具；只在 GameTest 服务器里登记，正式包不含。
+version: 1
+items {
+  id: "bs3d_gametest:death_cape"
+  wearable {
+    title: "死亡掉落披风夹具"
+    model: "bs3d_gametest:death_cape"
+    slots { layer: "cape" bone: "chest" }
+  }
+}

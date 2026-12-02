@@ -396,6 +396,12 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         return snapshot.build();
     }
 
+    void died() {
+        // 死亡后不再持有任何地面访问权，上一笔回执清空；页面随重生重新同步。
+        releaseGround(List.of());
+        transfer = Transfer.getDefaultInstance();
+    }
+
     @Override
     public void close() {
         // 断线回调已由 Framework 调度到服务器主线程，此时不能继续发包。

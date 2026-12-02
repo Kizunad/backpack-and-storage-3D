@@ -38,7 +38,7 @@ Java 注册入口为 `WearableItems.register(Definition, descriptionTranslationK
 仅在候选副本内为全新容器或穿搭分配身份；失败不修改原栈。已有身份子标签即使类型错误也不重建，
 读取时直接拒绝损坏数据。
 
-本人快照新增 `State.wearables`，只描述已装备非容器物品的实例 ID、标题、模型和绑定；真实展示栈仍在 `State.items` 中，位置为 `worn`。它们不出现在 `State.containers`，也不提供可打开的内景窗口。`SavedInventory.worn_wearables` 保存真实 NBT、实例 UUID、全部绑定和原始收纳尺寸，随同一 playerdata 原子保存，并沿用身体容器的死亡保留规则。
+本人快照新增 `State.wearables`，只描述已装备非容器物品的实例 ID、标题、模型和绑定；真实展示栈仍在 `State.items` 中，位置为 `worn`。它们不出现在 `State.containers`，也不提供可打开的内景窗口。`SavedInventory.worn_wearables` 保存真实 NBT、实例 UUID、全部绑定和原始收纳尺寸，随同一 playerdata 原子保存。`keepInventory` 开着时死亡保留，关着时照原版散成掉落物，见[通信和持久化](Protocol.md)的「死亡掉落」。
 
 保存格式 3 的旧容器库存可读取，下一次转移升级为 4；格式 3 不允许携带非容器装备。恢复时同时校验原版甲与甲层，非法叠穿旧存档明确拒绝，不自动卸装或吞物。新格式不能交给旧版程序写回。业务协议 v8 要求两端同步更新；没有修改既有 protobuf 字段编号。
 

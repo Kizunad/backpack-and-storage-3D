@@ -17,6 +17,12 @@ sourceSets.create('smoke') {
     compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
 }
+// 客户端录像：Fabric 客户端 GameTest 在单机世界里驱动，逐步截图，外部拼成 GIF；正式包不含这里的代码。
+sourceSets.create('clientTest') {
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+}
+sourceSets.clientTest.runtimeClasspath += project(':server').sourceSets.main.output
 // 两端验收模组必须登记相同物品清单，否则客户端连接专服时注册表同步失败。
 processSmokeResources {
     from(rootProject.file('server/src/smoke/resources/bs3d')) { into 'bs3d' }
@@ -33,6 +39,7 @@ loom {
         'backpack_storage_3d' { sourceSet project(':server').sourceSets.main }
         'backpack_storage_3d_client' { sourceSet sourceSets.main }
         'bs3d_smoke' { sourceSet sourceSets.smoke }
+        'bs3d_client_test' { sourceSet sourceSets.clientTest }
     }
     runs {
         client { runDir 'build/run' }
@@ -43,6 +50,14 @@ loom {
             property 'bs3d.smoke', 'true'
             programArgs '--username', 'VolumeSmoke', '--width', '1440', '--height', '960'
         }
+        clientDeathRecording {
+            client()
+            source sourceSets.clientTest
+            runDir 'build/clienttest'
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
+            programArgs '--username', 'DeathDrop', '--width', '1280', '--height', '720'
+        }
         resourceSmoke {
             client()
             source sourceSets.smoke
@@ -50,5 +65,13 @@ loom {
             property 'bs3d.resourcesSmoke', 'true'
             programArgs '--username', 'ResourceSmoke', '--width', '960', '--height', '640'
         }
+    }
+}
+tasks.named('runClientDeathRecording') {
+    doFirst {
+        def directory = file('build/clienttest')
+        delete fileTree(directory) { include 'screenshots/**' }
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
     }
 }

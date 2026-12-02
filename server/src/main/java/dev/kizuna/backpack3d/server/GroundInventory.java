@@ -354,11 +354,45 @@ public final class GroundInventory implements GroundBags.Actions {
         leases.remove(id, player);
     }
 
+    void releaseAll(UUID player) {
+        leases.values().removeIf(player::equals);
+    }
+
     public Entry leased(ServerPlayer player, String id) {
         if (!player.getUUID().equals(leases.get(id))) {
             throw new IllegalArgumentException("地面背包访问权已失效");
         }
         return requireAccess(player, id);
+    }
+
+    boolean recoveryRequired() {
+        return recoveryRequired;
+    }
+
+    boolean occupied(String dimension, BlockPos pos) {
+        for (Entry existing : entries.values()) {
+            if (existing.dimension().equals(dimension) && existing.pos().equals(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void dropOnDeath(ServerPlayer player, SavedInventory next, List<Entry> bags) throws IOException {
+        // 原版槽位此刻还没掉，玩家文件里照旧保留，由原版随后掉落；身体容器与地面目录同一笔日志提交。
+        var registries = player.registryAccess();
+        var candidate = new LinkedHashMap<>(entries);
+        for (Entry bag : bags) {
+            StackCodec.encode(bag.stack(), registries);
+            if (candidate.containsKey(bag.id())) {
+                throw new IllegalArgumentException("该背包身份已在地面存在");
+            }
+            candidate.put(bag.id(), bag);
+        }
+        commit(player, next, new PlayerAccount(player).inventory(), candidate);
+        for (Entry bag : bags) {
+            show(bag, world(bag));
+        }
     }
 
     void commitContents(
@@ -549,5 +583,9 @@ public final class GroundInventory implements GroundBags.Actions {
 
     /** stack 只在目录内部持有；调用者构造候选时必须 copy，位置单位为方块，yaw 单位为度。 */
     public record Entry(
-            String id, String dimension, BlockPos pos, float yaw, long revision, ItemStack stack) {}
+            String id, String dimension, BlockPos pos, float yaw, long revision, ItemStack stack) {
+        static Entry dropped(ItemStack stack, String dimension, BlockPos pos, float yaw) {
+            return new Entry(ContainerItems.identity(stack), dimension, pos.immutable(), yaw, 0, stack.copy());
+        }
+    }
 }

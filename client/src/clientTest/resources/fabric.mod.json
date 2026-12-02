@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "bs3d_client_test",
+  "version": "1.0.0",
+  "name": "3D 背包客户端录像",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.kizuna.backpack3d.clienttest.DeathDropRecording"]
+  },
+  "depends": {
+    "backpack_storage_3d": "*",
+    "backpack_storage_3d_client": "*"
+  }
+}

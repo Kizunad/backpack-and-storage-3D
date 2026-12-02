@@ -67,6 +67,13 @@ public final class VolumeServer implements ModInitializer, FabricServerModule {
         return session;
     }
 
+    static void died(ServerPlayer player) {
+        var session = findSession(player);
+        if (session != null) {
+            session.died();
+        }
+    }
+
     static VolumeSession findSession(ServerPlayer player) {
         // 附属可以在 BS3D 握手前读取个人库存，但不能提前取得地面容器访问权。
         return SESSIONS.stream()
