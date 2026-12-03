@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把固定版本的 Bong 收纳装备转换为 BS3D 自带模型与物品清单。"""
+"""把固定版本的 Bong 收纳装备转换为 BS3D 自带模型与物品清单。源模型随仓放在 bong-source/，路径照原仓。"""
 
 import argparse
 import copy
@@ -204,7 +204,8 @@ def build_outputs(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help=f"Bong {SOURCE_REF[:9]} 检出或相关文件快照")
+    parser.add_argument("source", type=Path, nargs="?", default=ROOT / "bong-source",
+                        help=f"源模型目录，缺省为仓内 bong-source/（取自 Bong {SOURCE_REF[:9]}）")
     parser.add_argument("--check", action="store_true", help="只核对已生成文件，不写入")
     args = parser.parse_args()
     changed = []

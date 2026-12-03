@@ -46,7 +46,7 @@
 
 ## 模型与加载
 
-模型来源为 [Bong](https://github.com/Kizunad/Bong) 的 `c01576513e451490bd73df12513227bb8637222b`，对应 [PR #2419](https://github.com/Kizunad/Bong/pull/2419) 与 [PR #2420](https://github.com/Kizunad/Bong/pull/2420)。源文件位于 `modelScript/gear/<id>/*_tex.bbmodel`，包含逐面 UV 与内嵌 PNG。
+模型来源为 [Bong](https://github.com/Kizunad/Bong) 的 `c01576513e451490bd73df12513227bb8637222b`，对应 [PR #2419](https://github.com/Kizunad/Bong/pull/2419) 与 [PR #2420](https://github.com/Kizunad/Bong/pull/2420)。源文件位于 `modelScript/gear/<id>/*_tex.bbmodel`，包含逐面 UV 与内嵌 PNG，按原路径复制在本仓 `bong-source/` 下，导入不需要 Bong 仓。
 
 `server/src/main/resources/bs3d/bong-gear/items.txtpb` 集中登记物品、容量、挂点与模型路径，common 服务端 JAR 同时用于客户端安装。模型通过已有的[物品清单](Item-Registry.md)自动加载，已有 `config/bs3d/config.toml` 不必修改。玩家登记同一模型 ID 时仍优先使用本地模型，F3+T 重载规则见[模型资源](Model-Resources.md)。
 
@@ -67,8 +67,8 @@
 转换脚本固定源版本并校验十份原文件的 Git blob SHA-1。它生成模型、物品清单、26.2 特殊物品定义、原版物品展示变换、中英文语言键及 `sources.json` 来源记录：
 
 ```sh
-python3 "scripts/import_bong_gear.py" "/path/to/Bong"
-python3 "scripts/import_bong_gear.py" "/path/to/Bong" --check
+python3 "scripts/import_bong_gear.py"
+python3 "scripts/import_bong_gear.py" --check
 ```
 
 升级源模型时先核对脚本中的源版本、SHA、挂带剥离与坐标适配。不要把新文件直接覆盖到生成目录而跳过核验。验证范围与本次环境限制见[验证状态](Validation.md)。
