@@ -76,8 +76,9 @@ public final class InteriorRenderer {
     }
 
     public void rotate(double dx, double dy) {
+        // 水平拖动时，让内景正面沿鼠标方向转动。
+        yaw += (float) dx;
         // 俯仰角不越过水平面，保持底层与前后方向可辨认。
-        yaw -= (float) dx;
         pitch = Math.max(MIN_PITCH_DEGREES, Math.min(MAX_PITCH_DEGREES, pitch - (float) dy));
     }
 
@@ -96,6 +97,20 @@ public final class InteriorRenderer {
         itemHits.clear();
     }
 
+    SceneTransform sceneTransform(Rect bounds, Size size) {
+        float scale =
+                Math.min(bounds.width(), bounds.height())
+                        / (Math.max(size.getHeight(), Math.max(size.getWidth(), size.getDepth()))
+                                + PROJECTION_PADDING_CELLS)
+                        * zoom;
+        return new SceneTransform(
+                bounds.x() + bounds.width() / 2f,
+                bounds.y() + bounds.height() / 2f,
+                scale,
+                yaw,
+                pitch);
+    }
+
     public void draw(
             GuiGraphicsExtractor context,
             VolumeModule module,
@@ -112,18 +127,7 @@ public final class InteriorRenderer {
         var size = container.getSize();
         layers.resize(size.getHeight());
         lines = BoxShapes.LineScale.texture(bounds.width(), bounds.height());
-        float scale =
-                Math.min(bounds.width(), bounds.height())
-                        / (Math.max(size.getHeight(), Math.max(size.getWidth(), size.getDepth()))
-                                + PROJECTION_PADDING_CELLS)
-                        * zoom;
-        var scene =
-                new SceneTransform(
-                        bounds.x() + bounds.width() / 2f,
-                        bounds.y() + bounds.height() / 2f,
-                        scale,
-                        yaw,
-                        pitch);
+        var scene = sceneTransform(bounds, size);
         var matrices = scene.matrices();
         matrices.translate(-size.getWidth() / 2f, -size.getHeight() / 2f, -size.getDepth() / 2f);
         var world = new Matrix4f(matrices.last().pose());
