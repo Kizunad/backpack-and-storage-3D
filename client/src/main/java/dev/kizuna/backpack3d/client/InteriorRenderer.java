@@ -64,6 +64,7 @@ public final class InteriorRenderer {
     private final List<CellHit> hits = new ArrayList<>();
     private final Map<String, CellHit> itemHits = new HashMap<>();
     private final LayerRange layers = new LayerRange();
+    private final DragDirectionButton directionButton = new DragDirectionButton();
     // 本帧画中画贴图的线宽换算，提取阶段按视口尺寸更新。
     private BoxShapes.LineScale lines;
     private float yaw = INITIAL_YAW_DEGREES;
@@ -76,8 +77,8 @@ public final class InteriorRenderer {
     }
 
     public void rotate(double dx, double dy) {
-        // 水平拖动时，让内景正面沿鼠标方向转动。
-        yaw += (float) dx;
+        // 水平方向由玩家在内景右上角按钮选择（DragDirection）：跟随时内景正面沿鼠标方向转动。
+        yaw += (float) dx * DragDirection.sign();
         // 俯仰角不越过水平面，保持底层与前后方向可辨认。
         pitch = Math.max(MIN_PITCH_DEGREES, Math.min(MAX_PITCH_DEGREES, pitch - (float) dy));
     }
@@ -85,6 +86,11 @@ public final class InteriorRenderer {
     public void zoom(double delta) {
         // 缩放限制在可操作范围，避免格子缩成无法命中的点。
         zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom + (float) delta * ZOOM_PER_SCROLL_STEP));
+    }
+
+    /** 点在内景右上角的方向按钮上时由它处理并返回 true，调用方不再把这次按下当作相机或物品操作。 */
+    public boolean pressDirectionButton(double x, double y, int button) {
+        return directionButton.press(x, y, button);
     }
 
     public LayerRange layers() {
@@ -127,6 +133,14 @@ public final class InteriorRenderer {
         var size = container.getSize();
         layers.resize(size.getHeight());
         lines = BoxShapes.LineScale.texture(bounds.width(), bounds.height());
+        directionButton.layout(bounds);
+        int buttonMouseX = mouseX;
+        int buttonMouseY = mouseY;
+        if (directionButton.contains(mouseX, mouseY)) {
+            // 悬停在方向按钮上时不显示格子落点。
+            mouseX = -1;
+            mouseY = -1;
+        }
         var scene = sceneTransform(bounds, size);
         var matrices = scene.matrices();
         matrices.translate(-size.getWidth() / 2f, -size.getHeight() / 2f, -size.getDepth() / 2f);
@@ -149,6 +163,7 @@ public final class InteriorRenderer {
                 SceneState.of(
                         this, frame, bounds, new Matrix3x2f(context.pose()), context.scissorStack.peek()));
         drawCounts(context, world, module, container.getId(), bounds);
+        directionButton.draw(context, buttonMouseX, buttonMouseY);
     }
 
     private void collectCellHits(Matrix4f world, Size size) {
@@ -378,7 +393,10 @@ public final class InteriorRenderer {
     }
 
     public Cell cellAt(double x, double y) {
-        // 多个格子投影重叠时选择靠近镜头的格，旋转场景后重新计算落点。
+        // 多个格子投影重叠时选择靠近镜头的格，旋转场景后重新计算落点；方向按钮盖住的地方不算格子。
+        if (directionButton.contains(x, y)) {
+            return null;
+        }
         return hits.stream()
                 .filter(hit -> hit.contains(x, y))
                 .max(Comparator.comparingDouble(CellHit::depth))
@@ -395,7 +413,7 @@ public final class InteriorRenderer {
             double x,
             double y) {
         // 仅在可见格层内寻找完整放得下的候选；隐藏层的占用仍参与真实碰撞检查。
-        if (preview == null) {
+        if (preview == null || directionButton.contains(x, y)) {
             return cellAt(x, y);
         }
         Size footprint = OrthogonalRotation.size(Volumes.baseSize(preview), orientation);
@@ -417,7 +435,10 @@ public final class InteriorRenderer {
     }
 
     public String itemAt(double x, double y) {
-        // 空格的线框不遮住真实物品；优先选择射线上的最近物品，再选择空格落点。
+        // 空格的线框不遮住真实物品；优先选择射线上的最近物品，再选择空格落点。方向按钮盖住的地方没有物品。
+        if (directionButton.contains(x, y)) {
+            return "";
+        }
         return itemHits.entrySet().stream()
                 .filter(entry -> entry.getValue().contains(x, y))
                 .max(Comparator.comparingDouble(entry -> entry.getValue().depth()))

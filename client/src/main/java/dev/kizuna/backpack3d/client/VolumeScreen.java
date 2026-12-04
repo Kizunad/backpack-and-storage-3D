@@ -726,6 +726,9 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         if (view == null || !view.contains(x, y)) {
             return;
         }
+        if (interiors.get(id).pressDirectionButton(x, y, button)) {
+            return;
+        }
         String hitItem = interiors.get(id).itemAt(x, y);
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 && !hitItem.isEmpty()

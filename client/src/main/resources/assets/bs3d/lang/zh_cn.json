@@ -22,5 +22,8 @@
   "item.bs3d.coin_box": "骨币匣",
   "item.bs3d.coin_box.description": "带铁搭扣的腰挂木匣，适合小件物品。",
   "item.bs3d.ku_teng_yao_dai": "枯藤腰带",
-  "item.bs3d.ku_teng_yao_dai.description": "缠结枯藤制成的腰带，挂有小刀、葫芦、骨哨与麻绳。"
+  "item.bs3d.ku_teng_yao_dai.description": "缠结枯藤制成的腰带，挂有小刀、葫芦、骨哨与麻绳。",
+  "bs3d.interior.drag_direction": "水平拖动方向：%s",
+  "bs3d.interior.drag_direction.follow": "跟随",
+  "bs3d.interior.drag_direction.reverse": "反向"
 }
