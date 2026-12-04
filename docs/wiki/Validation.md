@@ -2,6 +2,19 @@
 
 适用：`0.1.0-SNAPSHOT`，业务协议 **v8**，玩家保存格式 **4**、地面保存格式 **1**，尚未发布。
 
+## 2026-12-04：云端审查 C1 修复与保存口径
+
+保存口径改了（理由见[通信和持久化](Protocol.md)）：只在玩家身上的转移不再每笔立即写玩家文件，随原版自动存档、下线、停服一起落盘；涉及地面背包的转移仍经地面日志与玩家文件同一笔提交；死亡落包也只改内存，随死者下一次保存或更早的地面日志一起写出，死亡当下不写玩家文件。
+
+新增用例，每条先在撤掉修复的对照树里确认失败：
+
+- `PlayerSaveGameTest`：箱子→随身袋之后不存档，磁盘上的玩家文件与转移前逐字节相同；自动存档、下线保存后读回的库存与内存一致（停服同走 `PlayerList.saveAll`）。
+- `DeathDropGameTest.deathWritesNothingUntilPlayerSaveThenBothSidesTogether`：死亡当下玩家文件和地面目录都不变，保存后玩家文件身上已空、地面目录里有落下的包。`groundCommitByAnotherPlayerCarriesDeadPlayersFile`：死者未保存时别人取包，死者的玩家文件随同一笔日志写出。`deathDropAnnouncesEquipmentChangeOnceWithoutCandidateRollback`：装备变更只发一次。
+- `GroundJournalTest`：一笔日志写出多位玩家；格式 1 的单人日志照常重放；原子写入后刷新目录。
+- `GroundTransferTest.storedItemIdentityIsAssignedByServerNotByClientOperation`：存入物品的实例 ID 由服务端生成，不用客户端操作号。
+- `GroundMarkerGameTest`：流体冲不走、凋灵与末影龙毁不掉地面标记；区块重载不覆盖标记格里已放的方块。
+- `GroundInventoryTest.catalogIsGroupedByDimensionAndChunkForChunkLoads`：区块载入只看本区块的包。
+
 ## 2026-11-13：生存合成配方
 
 新增 `server` 的 `gametest` 源集与 `runGametest`（`-PgametestRun=<新名字>` 选新目录新世界，正式包不含这里的代码）。`ContainerRecipeGameTest.everyContainerCraftsFromVanillaMaterialsAndUnlocksOnItsMainMaterial` 在真服务器加载数据包后，对注册表里 `bs3d` 命名空间的十件物品逐件检查：同名配方存在；用配方每格的第一种材料摆满工作台，原版选中的就是这份配方（没有被原版配方抢走），产出本物品；`recipes/tools/` 下的解锁进度存在、发这份配方；一个新玩家背包里进了进度写的主材料后，配方书里出现这份配方。

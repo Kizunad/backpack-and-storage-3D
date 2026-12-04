@@ -40,6 +40,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
@@ -48,13 +49,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** 服务端地面实物目录；区块中的模型只是标记，玩家和地面库存由恢复日志共同提交。 */
 public final class GroundInventory implements GroundBags.Actions {
@@ -62,13 +67,19 @@ public final class GroundInventory implements GroundBags.Actions {
     private static final double REACH_BLOCKS = 5;
     private static final float SOUND_VOLUME = 0.8f;
     private static final float SOUND_PITCH = 1;
+    private static final Logger LOGGER = LoggerFactory.getLogger("backpack_storage_3d");
     private static final Map<MinecraftServer, GroundInventory> SERVERS = new HashMap<>();
     private final MinecraftServer server;
     private final GroundJournal journal;
     private final Map<String, UUID> leases = new HashMap<>();
     private final Map<ServerLevel, Set<ChunkPos>> loadedChunks = new HashMap<>();
     private Map<String, Entry> entries = new LinkedHashMap<>();
+    // 按区块分组的同一份目录：每载入一个区块只看落在这块里的包，不遍历整份目录。
+    private Map<ChunkKey, List<Entry>> byChunk = Map.of();
     private boolean recoveryRequired;
+    // 死亡落包后还没和玩家文件一起落盘的玩家：内存里地面已有他的包、身上已清空，磁盘两边都还是死前那份。
+    // 之后任何一笔地面日志都带上他们当时的玩家文件，原版保存他们之前也先写一笔。
+    private final Set<UUID> unsavedDeaths = new LinkedHashSet<>();
 
     private GroundInventory(MinecraftServer server) throws IOException {
         this.server = server;
@@ -78,9 +89,9 @@ public final class GroundInventory implements GroundBags.Actions {
                         server.getWorldPath(LevelResource.PLAYER_DATA_DIR));
         journal.recover();
         if (Files.exists(journal.inventoryFile())) {
-            entries = read(
+            replaceEntries(read(
                     NbtIo.readCompressed(journal.inventoryFile(), NbtAccounter.unlimitedHeap()),
-                    server.registryAccess());
+                    server.registryAccess()));
         }
     }
 
@@ -370,16 +381,38 @@ public final class GroundInventory implements GroundBags.Actions {
     }
 
     boolean occupied(String dimension, BlockPos pos) {
-        for (Entry existing : entries.values()) {
-            if (existing.dimension().equals(dimension) && existing.pos().equals(pos)) {
+        for (Entry existing : byChunk.getOrDefault(ChunkKey.of(dimension, pos), List.of())) {
+            if (existing.pos().equals(pos)) {
                 return true;
             }
         }
         return false;
     }
 
-    void dropOnDeath(ServerPlayer player, SavedInventory next, List<Entry> bags) throws IOException {
-        // 原版槽位此刻还没掉，玩家文件里照旧保留，由原版随后掉落；身体容器与地面目录同一笔日志提交。
+    private void replaceEntries(Map<String, Entry> next) {
+        entries = next;
+        byChunk = byChunk(next.values());
+    }
+
+    static Map<ChunkKey, List<Entry>> byChunk(Collection<Entry> values) {
+        Map<ChunkKey, List<Entry>> grouped = new HashMap<>();
+        for (Entry entry : values) {
+            grouped.computeIfAbsent(ChunkKey.of(entry.dimension(), entry.pos()), key -> new ArrayList<>()).add(entry);
+        }
+        return grouped;
+    }
+
+    /** 维度加区块坐标。 */
+    record ChunkKey(String dimension, ChunkPos chunk) {
+        static ChunkKey of(String dimension, BlockPos pos) {
+            return new ChunkKey(dimension, ChunkPos.containing(pos));
+        }
+    }
+
+    void dropOnDeath(ServerPlayer player, SavedInventory next, List<Entry> bags) {
+        // 和原版死亡掉落一样只改内存：原版掉出的物品实体随区块存档落盘，身体容器落成的地面包随这位玩家的
+        // 下一次保存（或更早的任何一笔地面日志）和玩家文件同一笔写出。期间崩服，两边一起回到死前那份存档，
+        // 不会只剩一边；也不会在死亡当下写出一份 0 血、原版槽位还没掉的玩家文件。
         var registries = player.registryAccess();
         var candidate = new LinkedHashMap<>(entries);
         for (Entry bag : bags) {
@@ -389,9 +422,38 @@ public final class GroundInventory implements GroundBags.Actions {
             }
             candidate.put(bag.id(), bag);
         }
-        commit(player, next, new PlayerAccount(player).inventory(), candidate);
+        replaceEntries(candidate);
+        unsavedDeaths.add(player.getUUID());
+        ((PlayerStorage) player).bs3d$setInventory(next);
         for (Entry bag : bags) {
             show(bag, world(bag));
+        }
+    }
+
+    /**
+     * 原版写这位玩家的文件之前调用。
+     *
+     * @return {@code false} 表示他的死亡落包没能写进地面日志：这次跳过原版写盘，磁盘上玩家文件和地面目录
+     *     都保持死前那份，下次保存再试；否则玩家文件里装备已清空、地面目录里却没有包，崩服就丢了
+     */
+    public static boolean beforePlayerSave(ServerPlayer player) {
+        var inventory = SERVERS.get(player.level().getServer());
+        if (inventory == null || !inventory.unsavedDeaths.contains(player.getUUID())) {
+            return true;
+        }
+        if (inventory.recoveryRequired) {
+            return false;
+        }
+        try {
+            inventory.commitJournal(Map.of(player.getUUID(), new PlayerAccount(player).current()), inventory.entries);
+            return true;
+        } catch (IOException failure) {
+            LOGGER.error("死亡落包写入地面日志失败，本次不保存玩家 {}", player.getStringUUID(), failure);
+            return false;
+        } catch (IllegalStateException committed) {
+            // 日志已过提交点却没写完，服务器正在停机，下次启动按日志恢复；原版这次别再写。
+            LOGGER.error("死亡落包日志已提交但未写完，等待重启恢复", committed);
+            return false;
         }
     }
 
@@ -428,16 +490,36 @@ public final class GroundInventory implements GroundBags.Actions {
             Map<String, Entry> next)
             throws IOException {
         var account = new PlayerAccount(player);
+        commitJournal(Map.of(player.getUUID(), account.snapshot(data, vanilla)), next);
+        account.applyCommitted(data, vanilla);
+    }
+
+    private void commitJournal(Map<UUID, CompoundTag> actors, Map<String, Entry> next) throws IOException {
+        // 带上还没落盘的死亡落包玩家：这份地面目录里有他们的包，他们的玩家文件必须同一笔写出，
+        // 否则崩服后包在地上、旧玩家文件身上也还有一份。
+        Map<UUID, CompoundTag> players = new LinkedHashMap<>(actors);
+        for (UUID dead : unsavedDeaths) {
+            if (players.containsKey(dead)) {
+                continue;
+            }
+            ServerPlayer online = server.getPlayerList().getPlayer(dead);
+            if (online == null) {
+                // 下线会先保存玩家、带出这笔日志，正常走不到这里；真走到了只能记下，不能拦住所有人的地面操作。
+                LOGGER.error("死亡落包玩家 {} 已不在线却没落盘", dead);
+                continue;
+            }
+            players.put(dead, new PlayerAccount(online).current());
+        }
         try {
-            journal.commit(player.getUUID(), account.snapshot(data, vanilla), write(next, server.registryAccess()));
+            journal.commit(players, write(next, server.registryAccess()));
         } catch (GroundJournal.RecoveryRequiredException committed) {
             // 已过日志提交点不能回滚或继续新事务；停服后先重放日志，再允许玩家读档。
             recoveryRequired = true;
             server.halt(false);
             throw new IllegalStateException(committed.getMessage(), committed);
         }
-        entries = next;
-        account.applyCommitted(data, vanilla);
+        unsavedDeaths.clear();
+        replaceEntries(next);
     }
 
     private static void requireActor(ServerPlayer player) {
@@ -467,6 +549,13 @@ public final class GroundInventory implements GroundBags.Actions {
 
     private void show(Entry entry, ServerLevel world) {
         // 区块标记不是库存来源；崩溃前未保存的模型可从权威目录恢复。
+        // 标记若在没存盘时被毁、那格又被放了别的方块（箱子之类），不能盖掉它连同里面的东西；
+        // 等那格空出来、下次载入区块时再显示，包仍在地面目录里。
+        BlockState current = world.getBlockState(entry.pos());
+        if (!canShowOver(current)) {
+            LOGGER.warn("地面背包 {} 的位置 {} 已有方块 {}，暂不显示", entry.id(), entry.pos(), current);
+            return;
+        }
         world.setBlock(entry.pos(), GroundBags.BLOCK.defaultBlockState(), Block.UPDATE_ALL);
         if (world.getBlockEntity(entry.pos()) instanceof GroundBagBlockEntity bag) {
             bag.appearance(
@@ -474,6 +563,11 @@ public final class GroundInventory implements GroundBags.Actions {
                     ContainerItems.definition(entry.stack()).id().toString(),
                     entry.yaw());
         }
+    }
+
+    public static boolean canShowOver(BlockState current) {
+        // 已是标记、空气、流体、草这类可替换方块才能放标记。
+        return current.is(GroundBags.BLOCK) || current.canBeReplaced();
     }
 
     private void reconcile(ServerLevel world, LevelChunk chunk) {
@@ -489,11 +583,9 @@ public final class GroundInventory implements GroundBags.Actions {
                 }
             }
         }
-        for (Entry entry : entries.values()) {
-            if (entry.dimension().equals(world.dimension().identifier().toString())
-                    && ChunkPos.containing(entry.pos()).equals(chunk.getPos())) {
-                show(entry, world);
-            }
+        var key = new ChunkKey(world.dimension().identifier().toString(), chunk.getPos());
+        for (Entry entry : byChunk.getOrDefault(key, List.of())) {
+            show(entry, world);
         }
     }
 

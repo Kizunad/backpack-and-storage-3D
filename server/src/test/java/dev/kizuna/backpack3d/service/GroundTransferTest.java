@@ -52,6 +52,18 @@ class GroundTransferTest {
     }
 
     @Test
+    void storedItemIdentityIsAssignedByServerNotByClientOperation() throws IOException {
+        // 操作号由客户端选；若直接当实例 ID，可以照着别处地面背包里的 ID 造出重复身份，让同时打开两包的人整页失效。
+        String id = groundBag();
+        account.inventory.set(0, new ItemStack(Items.DIAMOND, 3));
+        var deposit = deposit(id);
+        service.commit(account, deposit);
+        String stored = contents(id).getItems(0).getId();
+        assertTrue(TransferService.validId(stored));
+        assertNotEquals(deposit.getOperation(), stored);
+    }
+
+    @Test
     void changedGroundVersionOrLostAccessCannotCommit() {
         String id = groundBag();
         account.inventory.set(0, new ItemStack(Items.STONE));

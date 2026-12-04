@@ -33,6 +33,11 @@ public abstract class PlayerStorageMixin implements PlayerStorage {
         WearableEquipment.CHANGED.invoker().changed((ServerPlayer) (Object) this);
     }
 
+    @Override
+    public void bs3d$stageInventory(SavedInventory value) {
+        bs3d$inventory = value;
+    }
+
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void bs3d$read(ValueInput input, CallbackInfo callback) {
         // 缺字段的新玩家从空装备开始，错误类型与损坏存档必须拒绝，不能清空后覆盖。

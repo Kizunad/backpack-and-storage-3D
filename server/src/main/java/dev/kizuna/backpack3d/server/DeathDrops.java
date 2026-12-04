@@ -5,7 +5,6 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornWearable;
 import dev.kizuna.backpack3d.service.TransferService;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,18 +35,13 @@ public final class DeathDrops {
 
     private DeathDrops() {}
 
-    /**
-     * 在原版掉落背包之前调用。
-     *
-     * @return {@code false} 表示地面日志已过提交点却没写完，服务器正在停机：调用方必须跳过原版掉落，
-     *     让下次启动按日志里的玩家文件恢复，否则原版槽位会多掉一份
-     */
-    public static boolean drop(ServerPlayer player, ServerLevel level) {
+    /** 在原版掉落背包之前调用；和原版掉落一样只改内存，随下一次保存落盘。 */
+    public static void drop(ServerPlayer player, ServerLevel level) {
         cancelPending(player, level);
         SavedInventory data = ((PlayerStorage) player).bs3d$getInventory();
         if (level.getGameRules().get(GameRules.KEEP_INVENTORY)
                 || (data.getWornCount() == 0 && data.getWornWearablesCount() == 0)) {
-            return true;
+            return;
         }
         var registries = player.registryAccess();
         List<ItemStack> containers = new ArrayList<>();
@@ -74,17 +68,11 @@ public final class DeathDrops {
             try {
                 ground.dropOnDeath(player, next, placed);
                 announcePlaced(player, placed);
-            } catch (IOException | IllegalArgumentException failure) {
-                // 日志提交点之前失败，两端都没写：整件改为掉落物，不吞物品。
+            } catch (IllegalArgumentException failure) {
+                // 落地只改内存，失败时地面和身上都没变：整件改为掉落物，不吞物品。
                 LOGGER.warn("死亡背包落地失败，改为掉落物", failure);
                 placed.forEach(entry -> loose.add(entry.stack()));
                 ((PlayerStorage) player).bs3d$setInventory(next);
-            } catch (IllegalStateException failure) {
-                if (!ground.recoveryRequired()) {
-                    throw failure;
-                }
-                LOGGER.error("死亡背包日志已提交但未写完，等待重启恢复", failure);
-                return false;
             }
         }
         for (ItemStack stack : loose) {
@@ -98,7 +86,6 @@ public final class DeathDrops {
             }
             player.drop(stack, true /* randomly */, false /* thrownFromHand */);
         }
-        return true;
     }
 
     private static void cancelPending(ServerPlayer player, ServerLevel level) {

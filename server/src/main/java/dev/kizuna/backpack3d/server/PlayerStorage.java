@@ -9,4 +9,7 @@ public interface PlayerStorage {
     SavedInventory bs3d$getInventory();
 
     void bs3d$setInventory(SavedInventory inventory);
+
+    /** 只换入、不发 {@link WearableEquipment#CHANGED}：事务生成存档快照时临时换入候选，随后换回或正式提交。 */
+    void bs3d$stageInventory(SavedInventory inventory);
 }

@@ -164,7 +164,8 @@ public final class TransferService {
                 }
             }
             ItemStack stack = readVanillaStack(account, request, originalInventory);
-            return tree.takePlayer(slot, stack, request.getOperation(), sizeOf(stack));
+            // 普通物品的实例 ID 由服务器分配；操作号是客户端选的，拿来当 ID 可以照着别处的 ID 造出重复身份。
+            return tree.takePlayer(slot, stack, UUID.randomUUID().toString(), sizeOf(stack));
         }
         return tree.take(request.getItem());
     }

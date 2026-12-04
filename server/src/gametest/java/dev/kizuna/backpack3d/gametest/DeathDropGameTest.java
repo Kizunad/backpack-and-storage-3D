@@ -13,15 +13,24 @@ import dev.kizuna.backpack3d.server.DeathDrops;
 import dev.kizuna.backpack3d.server.GroundInventory;
 import dev.kizuna.backpack3d.server.InventoryAccess;
 import dev.kizuna.backpack3d.server.PlayerStorage;
+import dev.kizuna.backpack3d.server.WearableEquipment;
 import dev.kizuna.backpack3d.service.ContainerTree;
 import dev.kizuna.backpack3d.world.GroundBagBlockEntity;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
@@ -36,6 +45,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,6 +68,18 @@ public final class DeathDropGameTest {
     // 站在包顶上取包：包高 18 像素，脚下垫高到包顶之上，单位为方块。
     private static final double ABOVE_BAG_BLOCKS = 1.2;
     private static final double CELL_CENTER = 0.5;
+    // 装备变更事件只能注册、不能撤销：登记一次，只记录正在观察的玩家。
+    private static final Map<ServerPlayer, List<SavedInventory>> WATCHED = new IdentityHashMap<>();
+
+    static {
+        WearableEquipment.CHANGED.register(player -> {
+            var seen = WATCHED.get(player);
+            if (seen != null) {
+                seen.add(storage(player).bs3d$getInventory());
+            }
+        });
+    }
+    private static final String GROUND_FILE = "data/bs3d/ground.dat";
     private static final int VOID_DEPTH_BLOCKS = 10;
     private static final int SKY_HEIGHT_BLOCKS = 20;
 
@@ -109,6 +131,86 @@ public final class DeathDropGameTest {
         } finally {
             keepInventory(context, keep);
             remove(context, other);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void deathWritesNothingUntilPlayerSaveThenBothSidesTogether(GameTestHelper context) throws IOException {
+        // 死亡当下不单独写玩家文件，也不写地面目录：此时崩服，磁盘两边都是死前那份（原版掉出的物品实体也没存），
+        // 和原版死亡一样整体回到上次存档。原版下一次保存这位玩家时，地面包和清空了身体装备的玩家文件同一笔写出。
+        floor(context);
+        ServerPlayer dead = player(context, STAND);
+        boolean keep = keepInventory(context, false);
+        try {
+            equip(context, dead);
+            dead.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, EMERALDS));
+            List<ItemStack> worn = wornContainers(dead);
+            saveAll(context);
+            byte[] playerBefore = bytes(playerFile(context, dead));
+            byte[] groundBefore = bytes(groundFile(context));
+            dead.kill(context.getLevel());
+            context.assertTrue(Arrays.equals(playerBefore, bytes(playerFile(context, dead))), "死亡当下就写了玩家文件");
+            context.assertTrue(Arrays.equals(groundBefore, bytes(groundFile(context))), "死亡当下就写了地面目录");
+            ServerPlayer respawned = respawn(context, dead);
+            saveAll(context);
+            context.assertTrue(savedInventory(context, respawned).getWornCount() == 0, "保存后的玩家文件里身上还挂着容器");
+            String ground = NbtIo.readCompressed(groundFile(context), NbtAccounter.unlimitedHeap()).toString();
+            for (ItemStack bag : worn) {
+                context.assertTrue(ground.contains(ContainerItems.identity(bag)), "保存后的地面目录里没有落下的包");
+            }
+            remove(context, respawned);
+        } finally {
+            keepInventory(context, keep);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void groundCommitByAnotherPlayerCarriesDeadPlayersFile(GameTestHelper context) throws IOException {
+        // 死者还没保存，别人先取走了落下的包：这笔地面日志写出的目录里包已不在，死者的玩家文件必须同一笔写出，
+        // 否则崩服后死者旧文件身上还挂着这只包，取包的人手里也有一份。
+        floor(context);
+        ServerPlayer dead = player(context, STAND);
+        ServerPlayer other = player(context, STAND.offset(0, 0, 2));
+        boolean keep = keepInventory(context, false);
+        try {
+            equip(context, dead);
+            BlockPos origin = dead.blockPosition();
+            dead.kill(context.getLevel());
+            var bag = bagsNear(context, origin).getFirst();
+            var ground = GroundInventory.get(context.getLevel().getServer());
+            ground.acquire(other, bag.container());
+            ground.release(other.getUUID(), bag.container());
+            pickUp(context, other, bag);
+            context.assertTrue(savedInventory(context, dead).getWornCount() == 0, "别人取包时死者的玩家文件没一起写出");
+            remove(context, respawn(context, dead));
+        } finally {
+            keepInventory(context, keep);
+            remove(context, other);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void deathDropAnnouncesEquipmentChangeOnceWithoutCandidateRollback(GameTestHelper context) {
+        // 生成日志快照时临时换入的候选不能当成装备变更发给附属：附属只应看到一次、且是最终的样子。
+        floor(context);
+        ServerPlayer dead = player(context, STAND);
+        boolean keep = keepInventory(context, false);
+        List<SavedInventory> seen = new ArrayList<>();
+        try {
+            equip(context, dead);
+            WATCHED.put(dead, seen);
+            dead.kill(context.getLevel());
+            WATCHED.remove(dead);
+            SavedInventory last = storage(dead).bs3d$getInventory();
+            context.assertTrue(seen.size() == 1, "死亡落包发了 " + seen.size() + " 次装备变更");
+            context.assertTrue(seen.getFirst().equals(last), "附属看到的不是最终装备");
+            remove(context, respawn(context, dead));
+        } finally {
+            WATCHED.remove(dead);
+            keepInventory(context, keep);
         }
         context.succeed();
     }
@@ -454,6 +556,28 @@ public final class DeathDropGameTest {
             return;
         }
         throw context.assertionException("别人占着的地面背包又被打开了：%s", id);
+    }
+
+    private static void saveAll(GameTestHelper context) {
+        context.getLevel().getServer().getPlayerList().saveAll();
+    }
+
+    private static Path playerFile(GameTestHelper context, ServerPlayer player) {
+        return context.getLevel().getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR)
+                .resolve(player.getStringUUID() + ".dat");
+    }
+
+    private static Path groundFile(GameTestHelper context) {
+        return context.getLevel().getServer().getWorldPath(LevelResource.ROOT).resolve(GROUND_FILE);
+    }
+
+    private static byte[] bytes(Path file) throws IOException {
+        return Files.exists(file) ? Files.readAllBytes(file) : new byte[0];
+    }
+
+    private static SavedInventory savedInventory(GameTestHelper context, ServerPlayer player) throws IOException {
+        CompoundTag saved = NbtIo.readCompressed(playerFile(context, player), NbtAccounter.unlimitedHeap());
+        return SavedInventory.parseFrom(saved.getByteArray(PlayerStorage.NBT_KEY).orElseThrow());
     }
 
     private static ServerPlayer respawn(GameTestHelper context, ServerPlayer dead) {

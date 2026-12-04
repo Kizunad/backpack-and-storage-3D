@@ -29,6 +29,9 @@ public final class GroundBags {
                             .noOcclusion()
                             .dynamicShape()
                             .pushReaction(PushReaction.BLOCK)
+                            // 模型比整格小，原版据此判它不挡流体，水和岩浆会冲掉标记；按实心处理，流体漫不进来。
+                            // 凋灵与末影龙破坏方块只看标签，见 data/minecraft/tags/block 的 wither_immune、dragon_immune。
+                            .forceSolidOn()
                             .sound(SoundType.WOOL));
     public static BlockEntityType<GroundBagBlockEntity> ENTITY_TYPE;
     private static Actions actions;

@@ -4,21 +4,17 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.service.Account;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.TagValueOutput;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 在逻辑服务器线程将完整玩家 NBT 原子替换到标准 playerdata。 */
+/** 玩家身上的库存账户：只改内存，随原版玩家保存落盘；地面事务从这里取完整玩家 NBT 快照。 */
 public final class PlayerAccount implements Account {
     private final ServerPlayer player;
 
@@ -80,58 +76,33 @@ public final class PlayerAccount implements Account {
         }
     }
 
+    CompoundTag current() {
+        // 玩家此刻的完整 NBT，与原版保存时写出的同一份。
+        return saveTag();
+    }
+
     void applyCommitted(SavedInventory next, List<ItemStack> inventory) {
-        // 跨文件日志已持久化之后才能让客户端看到新库存。
+        // 跨文件日志已持久化之后才能让客户端看到新库存；附属也只在这时收到一次装备变更。
         apply(next, inventory);
+        notifyChanged();
         player.getInventory().setChanged();
         player.inventoryMenu.broadcastChanges();
     }
 
     @Override
     public void commit(SavedInventory next, List<ItemStack> inventory) throws IOException {
-        // 不跨原版存档与独立业务文件提交，消除二者保存先后造成的复制或丢物窗口。
+        // 只在玩家身上挪动（随身容器、原版槽位、原版页面里的箱子与工作站）只改内存，玩家文件跟原版一起
+        // 在自动存档、下线、停服时写出。原版从箱子拿东西也是这样：玩家与区块同一次保存落盘，崩服时两边
+        // 一起回到上次存档，不会出现「箱子回档、玩家手里还在」。涉及地面背包的转移另走 GroundJournal。
         var server = player.level().getServer();
         if (!server.isSameThread()) {
             throw new IOException("库存事务必须在服务器主线程执行");
         }
-        var previous = data();
-        var previousInventory = inventory().stream().map(ItemStack::copy).toList();
-        Path temporary = null;
-        boolean committed = false;
-        try {
-            apply(next, inventory);
-            var tag = saveTag();
-            var directory = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
-            Files.createDirectories(directory);
-            temporary =
-                    Files.createTempFile(directory, player.getStringUUID() + "-bs3d-", ".dat");
-            NbtIo.writeCompressed(tag, temporary);
-            try (var channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
-                channel.force(true);
-            }
-            // 不支持原子替换的文件系统必须拒绝本次交易，不能悄悄降级为非原子写入。
-            Files.move(
-                    temporary,
-                    directory.resolve(player.getStringUUID() + ".dat"),
-                    StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
-            committed = true;
-            player.getInventory().setChanged();
-        } finally {
-            if (!committed) {
-                apply(previous, previousInventory);
-            }
-            if (temporary != null) {
-                try {
-                    Files.deleteIfExists(temporary);
-                } catch (IOException cleanupFailure) {
-                    LoggerFactory.getLogger("backpack_storage_3d")
-                            .warn("无法清理事务临时文件", cleanupFailure);
-                }
-            }
-        }
-        // 只有提交成功后才让原版容器向客户端同步；磁盘失败时 UI 看不到候选栈。
-        player.inventoryMenu.broadcastChanges();
+        applyCommitted(next, inventory);
+    }
+
+    private void notifyChanged() {
+        WearableEquipment.CHANGED.invoker().changed(player);
     }
 
     private CompoundTag saveTag() {
@@ -144,8 +115,9 @@ public final class PlayerAccount implements Account {
     }
 
     private void apply(SavedInventory data, List<ItemStack> inventory) {
-        // 主背包、盔甲与副手从同一候选恢复，其他玩家字段不变。
-        ((PlayerStorage) player).bs3d$setInventory(data);
+        // 主背包、盔甲与副手从同一候选恢复，其他玩家字段不变。候选可能随后被换回，这里不发装备变更，
+        // 否则附属会先看到候选、再看到回滚；正式生效后由 notifyChanged 发一次。
+        ((PlayerStorage) player).bs3d$stageInventory(data);
         for (int index = 0; index < inventory.size(); index++) {
             player.getInventory().setItem(index, inventory.get(index).copy());
         }
