@@ -33,6 +33,11 @@ final class DragDirectionButton {
                         : new InteriorRenderer.Rect(view.x() + view.width() - SIZE - INSET, view.y() + INSET, SIZE, SIZE);
     }
 
+    /** 固定镜头的内景没有这个按钮：不画，也不接点击。 */
+    void hide() {
+        rect = null;
+    }
+
     boolean contains(double x, double y) {
         return rect != null && rect.contains(x, y);
     }

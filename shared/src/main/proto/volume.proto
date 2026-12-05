@@ -94,6 +94,13 @@ message MoveRequest {
   optional int32 target_player_slot = 11;
   Placement worn_target = 12; // target=worn 时的身体落点；容器用 mount，穿戴物用 wearable_layer。
   map<string, int64> ground_revisions = 13; // 当前访问的地面根容器版本，提交前核对。
+  // 14、15 留给挂件快捷栏（quick_source、quick_target）。
+  // v9 自动寻位时试遍朝向：先试 orientation，放不下再依次试其余 23 个，用第一个放得下的。
+  // 只在 auto_place 或 target=carried 时有效；指定了格子的手动放置带它会被拒绝。
+  bool any_orientation = 16;
+  // v9 target=carried 时先试的容器实例 UUID（玩家设成「优先存入」的那件）；放不下再按腰挂、胸前、背后的顺序。
+  // 这件容器已经不在身上或附近时当作没写，不报错。
+  string preferred = 17;
 }
 // 原版双手与盔甲的展示快照，无业务实例 ID；空槽使用空 stack_nbt。
 message PlayerSlotStack {

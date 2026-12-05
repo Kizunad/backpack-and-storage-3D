@@ -39,6 +39,10 @@ import net.minecraft.network.chat.Component;
 public final class VolumeScreen extends Screen implements VanillaHudHidden {
     // 以下尺寸单位为 GUI 逻辑像素；绘制和输入始终复用同一矩形。
     private static final int MARGIN = 12;
+    /** 右上角说明按钮的直径，和 ControlsHelp 画的圆一样大。 */
+    private static final int HELP_BUTTON_PIXELS = 20;
+    private static final int VIEW_SWITCH_GAP = 6;
+    private static final int VIEW_SWITCH_Y = MARGIN + (HELP_BUTTON_PIXELS - ViewGlyphs.SIZE) / 2;
     private static final int HEADER_HEIGHT = 18;
     private static final int CONTROL_HEIGHT = 18;
     private static final int GAP = 4;
@@ -95,10 +99,13 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     private long frameTime;
     private final Runnable exit;
     private final OpenKeyHold openKeyHold = new OpenKeyHold();
+    /** 这是按打开背包键开出来的独立页，不是工作台里的窗口；只有独立页能切回简化视图。 */
+    private boolean standalone;
 
     public VolumeScreen(VolumeModule module) {
         // 独立快捷键入口沿用 Minecraft 屏幕生命周期。
         this(module, () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
+        standalone = true;
     }
 
     VolumeScreen(VolumeModule module, Runnable exit) {
@@ -189,6 +196,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         refreshSelection();
         drawScene(context, mouseX, mouseY);
         help.draw(context, font, width, mouseX, mouseY, status());
+        drawViewSwitch(context, mouseX, mouseY);
         super.extractRenderState(context, mouseX, mouseY, delta);
         drawItemTooltip(context, mouseX, mouseY);
         player.drawEquipmentMenu(context, new Rect(0, TOP, width, height - TOP), mouseX, mouseY);
@@ -593,6 +601,12 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         }
         if (help.mouseClicked(x, y, button)) {
             releaseCapture();
+            return true;
+        }
+        if (viewSwitchShown() && ViewGlyphs.contains(viewSwitchX(), VIEW_SWITCH_Y, x, y)) {
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                switchToSimple();
+            }
             return true;
         }
         // bs3d 自己的按键一律按住打开背包键（默认 B）：转向是 B+R / B+T（绑到鼠标键时同样要按着 B）。
@@ -1012,6 +1026,12 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             turn(true);
             return true;
         }
+        if (key == GLFW.GLFW_KEY_C && module.quickMoveHeld() && viewSwitchShown()) {
+            // 切回简化视图：B+C，和右上角的按钮同一件事。
+            openKeyHold.usedAsModifier();
+            switchToSimple();
+            return true;
+        }
         if (module.openKey().matches(event)) {
             // 这个键按着点物品是快速存取：按下先不关，松开时由 tick 决定关不关。
             openKeyHold.pressed();
@@ -1031,6 +1051,40 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    private boolean viewSwitchShown() {
+        // 帮助和装备列表展开时它们独占输入，按钮不画也不接点击。
+        return standalone && !closing && !help.visible() && !player.equipmentMenuVisible()
+                && module.simpleAvailable();
+    }
+
+    private int viewSwitchX() {
+        // 贴在右上角说明按钮的左边，和简化视图那一栏里两个按钮的排法一致。
+        return width - MARGIN - HELP_BUTTON_PIXELS - VIEW_SWITCH_GAP - ViewGlyphs.SIZE;
+    }
+
+    private void drawViewSwitch(GuiGraphicsExtractor context, int mouseX, int mouseY) {
+        if (!viewSwitchShown()) {
+            return;
+        }
+        int x = viewSwitchX();
+        boolean hovered = ViewGlyphs.contains(x, VIEW_SWITCH_Y, mouseX, mouseY);
+        var colors = new ViewGlyphs.Colors(
+                color(ThemeTokens.PANEL),
+                color(hovered ? ThemeTokens.ACCENT : ThemeTokens.BORDER),
+                color(ThemeTokens.TEXT));
+        ViewGlyphs.draw(context, ViewGlyphs.Glyph.SIMPLE, x, VIEW_SWITCH_Y, colors);
+        if (hovered) {
+            context.setTooltipForNextFrame(font, Component.literal(ViewGlyphs.Glyph.SIMPLE.hint()), mouseX, mouseY);
+        }
+    }
+
+    private void switchToSimple() {
+        // 手上还选着的内景物品原位不动，选择作废；页面换成带随身容器栏的玩家背包页。
+        clearSelection();
+        releaseCapture();
+        module.switchToSimple();
     }
 
     private void escape() {

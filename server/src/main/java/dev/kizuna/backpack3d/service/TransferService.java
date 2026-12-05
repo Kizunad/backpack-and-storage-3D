@@ -150,6 +150,13 @@ public final class TransferService {
         if (request.hasWornTarget() && !request.getTarget().equals(Volumes.WORN)) {
             throw new IllegalArgumentException("只有装备容器时才能指定身体挂点");
         }
+        boolean carried = request.getTarget().equals(Volumes.CARRIED);
+        if (request.getAnyOrientation() && !carried && !request.getAutoPlace()) {
+            throw new IllegalArgumentException("指定了格子的放置不能试遍朝向");
+        }
+        if (!request.getPreferred().isEmpty() && !carried) {
+            throw new IllegalArgumentException("只有存进随身容器才能指定优先容器");
+        }
     }
 
     private ContainerTree.Entry takeSource(Account account, MoveRequest request,
@@ -195,7 +202,7 @@ public final class TransferService {
                 }
                 tree.wear(source, request.getWornTarget());
             }
-            case Volumes.CARRIED -> tree.placeCarried(source, request.getOrientation());
+            case Volumes.CARRIED -> tree.placeCarried(source, request);
             default -> tree.place(source, request);
         }
     }

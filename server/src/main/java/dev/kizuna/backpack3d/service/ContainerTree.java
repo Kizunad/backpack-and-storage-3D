@@ -5,6 +5,7 @@ import dev.kizuna.backpack3d.item.ArmorLayers;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.item.WearableLayers;
+import dev.kizuna.backpack3d.protocol.CarriedOrder;
 import dev.kizuna.backpack3d.protocol.OrthogonalRotation;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.Volumes;
@@ -343,15 +344,19 @@ public final class ContainerTree {
             }
         }
         Size base = Volumes.baseSize(entry.item);
-        Size rotated = OrthogonalRotation.size(base, request.getOrientation());
+        int orientation = request.getOrientation();
+        Size rotated = OrthogonalRotation.size(base, orientation);
         List<Item> items = target.entries.stream().map(value -> value.item).toList();
         Cell cell = request.getCell();
         if (request.getAutoPlace()) {
-            try {
-                cell = Volumes.firstFree(items, target.id, target.type.inside(), rotated, "");
-            } catch (IllegalArgumentException full) {
+            // 自动寻位：位置由服务器定；允许试遍朝向时朝向也由服务器定。
+            Fit fit = firstFit(target, base, orientation, request.getAnyOrientation());
+            if (fit == null) {
                 throw new IllegalArgumentException(target.type.title() + "里放不下");
             }
+            cell = fit.cell();
+            orientation = fit.orientation();
+            rotated = OrthogonalRotation.size(base, orientation);
         }
         if (!Volumes.fits(items, target.id, target.type.inside(), cell, rotated, "")) {
             if (request.getAutoPlace()) {
@@ -361,7 +366,7 @@ public final class ContainerTree {
         }
         if (entry.item.getContainer().equals(target.id)
                 && entry.item.getCell().equals(cell)
-                && entry.item.getOrientation() == request.getOrientation()) {
+                && entry.item.getOrientation() == orientation) {
             throw new IllegalArgumentException("物品已经位于此处");
         }
         entry.item =
@@ -370,7 +375,7 @@ public final class ContainerTree {
                         .setCell(cell)
                         .setBaseSize(base)
                         .setSize(rotated)
-                        .setOrientation(request.getOrientation())
+                        .setOrientation(orientation)
                         .build();
         if (entry.container != null) {
             entry.container.parent = target;
@@ -382,35 +387,93 @@ public final class ContainerTree {
         target.entries.add(entry);
     }
 
+    /** 存进随身容器，只给朝向：不试别的朝向，没有优先容器。 */
     public void placeCarried(Entry entry, int orientation) {
-        // 只搜索身上根容器，腰挂优先，顺序相同则沿用装备顺序；不读取客户端切片范围。
-        var targets = roots.stream()
+        placeCarried(entry, MoveRequest.newBuilder().setOrientation(orientation).build());
+    }
+
+    /**
+     * 存进随身容器，位置由服务器定。先试 request.preferred 那件（玩家设成「优先存入」的），
+     * 再按身上根容器的固定先后：腰挂按腰角从正前起，然后胸前，最后背后（和简化面板从上到下的顺序一样）。
+     * 每件容器先试 request.orientation；request.any_orientation 时放不下再依次试其余朝向。不读取客户端切片范围。
+     */
+    public void placeCarried(Entry entry, MoveRequest request) {
+        Size base = Volumes.baseSize(entry.item);
+        // 朝向号无效时先在这里拒绝，不带着它去试每件容器。
+        OrthogonalRotation.size(base, request.getOrientation());
+        List<Node> targets = new ArrayList<>();
+        Node preferred = nodes.get(request.getPreferred());
+        if (preferred != null && reachable(preferred) && !inside(preferred, entry.container)) {
+            targets.add(preferred);
+        }
+        roots.stream()
                 .filter(node -> node.playerSlot < 0 && !node.grounded && node != entry.container)
-                .sorted(Comparator.comparingInt(node -> {
-                    if (node.type.waist()) {
-                        return 0;
-                    }
-                    return 1;
-                }))
-                .toList();
-        Size rotated = OrthogonalRotation.size(Volumes.baseSize(entry.item), orientation);
+                .sorted(CarriedOrder.comparing(node -> node.mount, node -> node.angle))
+                .filter(node -> !targets.contains(node))
+                .forEach(targets::add);
         for (Node target : targets) {
-            List<Item> items = target.entries.stream().map(value -> value.item).toList();
-            Cell cell;
-            try {
-                cell = Volumes.firstFree(items, target.id, target.type.inside(), rotated, "");
-            } catch (IllegalArgumentException full) {
+            Fit fit = firstFit(target, base, request.getOrientation(), request.getAnyOrientation());
+            if (fit == null) {
                 continue;
             }
-            var request = MoveRequest.newBuilder()
+            place(entry, MoveRequest.newBuilder()
                     .setTarget(target.id)
-                    .setOrientation(orientation)
-                    .setCell(cell)
-                    .build();
-            place(entry, request);
+                    .setOrientation(fit.orientation())
+                    .setCell(fit.cell())
+                    .build());
             return;
         }
         throw new IllegalArgumentException("随身容器里放不下");
+    }
+
+    /** 找到的位置和用的朝向。 */
+    private record Fit(Cell cell, int orientation) {}
+
+    private static Fit firstFit(Node target, Size base, int orientation, boolean anyOrientation) {
+        // 朝向号不同、转出来的占格却一样的只试一次：24 个朝向最多 6 种占格。
+        List<Item> items = target.entries.stream().map(value -> value.item).toList();
+        Set<Size> tried = new HashSet<>();
+        int count = anyOrientation ? OrthogonalRotation.COUNT : 1;
+        for (int step = 0; step < count; step++) {
+            // 第一个试请求给的朝向，然后 0..23 里跳过它，顺序固定。
+            int candidate;
+            if (step == 0) {
+                candidate = orientation;
+            } else if (step <= orientation) {
+                candidate = step - 1;
+            } else {
+                candidate = step;
+            }
+            Size rotated = OrthogonalRotation.size(base, candidate);
+            if (!tried.add(rotated)) {
+                continue;
+            }
+            try {
+                return new Fit(Volumes.firstFree(items, target.id, target.type.inside(), rotated, ""), candidate);
+            } catch (IllegalArgumentException full) {
+                // 这个朝向放不下，试下一个。
+            }
+        }
+        return null;
+    }
+
+    /** 这件容器在身上或在已取得访问的地面背包里（含它们里面的子容器）；躺在原版槽位里的不算。 */
+    private static boolean reachable(Node node) {
+        Node root = node;
+        while (root.parent != null) {
+            root = root.parent;
+        }
+        return root.playerSlot < 0;
+    }
+
+    /** node 是 container 自己或它里面的子孙容器；container 为 null（来源不是容器）时为 false。 */
+    private static boolean inside(Node node, Node container) {
+        for (Node ancestor = node; ancestor != null; ancestor = ancestor.parent) {
+            if (ancestor == container) {
+                return container != null;
+            }
+        }
+        return false;
     }
 
     public void wear(Entry entry, Placement placement) {

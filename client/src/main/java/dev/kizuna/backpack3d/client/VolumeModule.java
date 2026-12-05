@@ -37,6 +37,7 @@ import dev.kizuna.inventoryui.window.UiWindowDefinition;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
@@ -74,6 +75,18 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
     private KeyMapping openKey;
     private VolumeComponent embedded;
     private boolean workspaceVisible;
+    private ViewPreference viewPreference;
+    private SimplePage simplePage;
+    private String preferred = "";
+
+    /** 简化视图画在原版页面上，由承载原版页面的附属（Vanilla 附属）登记。 */
+    public interface SimplePage {
+        /** 现在能不能开简化视图；创造模式的物品栏没有简化视图。 */
+        boolean available(Minecraft client);
+
+        /** 打开带随身容器栏的玩家背包页。 */
+        void open(Minecraft client);
+    }
 
     @Override
     public FrameworkCatalog.Module definition() {
@@ -198,7 +211,63 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         bindings.message(new UiWire.Contract<>(contract, codec, true /* required */));
     }
 
+    /** 登记简化视图的打开办法；只能登记一次。 */
+    public void simplePage(SimplePage page) {
+        if (simplePage != null && simplePage != page) {
+            throw new IllegalStateException("简化视图已经登记过");
+        }
+        simplePage = java.util.Objects.requireNonNull(page);
+    }
+
+    /** 上次用的背包视图；第一次是简化视图。 */
+    public BagView bagView() {
+        return viewPreference().view();
+    }
+
+    /** 记住新选的视图，立刻落盘。 */
+    public void bagView(BagView view) {
+        viewPreference().view(view);
+    }
+
+    private ViewPreference viewPreference() {
+        // 第一次用到时才读盘，测试和没进过世界的客户端不碰配置目录。
+        if (viewPreference == null) {
+            viewPreference = new ViewPreference(FabricLoader.getInstance().getConfigDir().resolve("bs3d"));
+        }
+        return viewPreference;
+    }
+
+    /** 现在按打开背包键能不能开出简化视图。 */
+    public boolean simpleAvailable() {
+        return simplePage != null && simplePage.available(Minecraft.getInstance());
+    }
+
+    /** 从三维页切回简化视图：记住选择，换成带随身容器栏的玩家背包页。 */
+    void switchToSimple() {
+        if (!simpleAvailable()) {
+            return;
+        }
+        bagView(BagView.SIMPLE);
+        simplePage.open(Minecraft.getInstance());
+    }
+
+    /** 从简化视图换到完整视图：记住选择，打开独立的三维页。调用方先把自己那一页照原版规则关掉。 */
+    public void switchToFull() {
+        bagView(BagView.VOLUME);
+        openVolume();
+    }
+
     public void open() {
+        // 上次用的是简化视图就开玩家背包页，面板在页面右侧；否则开三维页。
+        if (bagView() == BagView.SIMPLE && simpleAvailable()) {
+            simplePage.open(Minecraft.getInstance());
+            return;
+        }
+        openVolume();
+    }
+
+    /** 打开三维页，不看视图偏好。 */
+    public void openVolume() {
         // 工作台已拥有场景时恢复同一个实例，避免两套界面同时处理背包会话。
         if (embedded != null) {
             InventoryUiClient.runtime().open("bs3d:open", "");
@@ -337,8 +406,33 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
     }
 
     public void quickStore(PlayerSlotStack source) {
-        // 自动目标由服务端按腰挂优先顺序选择，客户端不使用显示切片计算容量。
-        deposit(source, Volumes.CARRIED, Cell.getDefaultInstance(), true /* automatic */, 0);
+        // 自动目标由服务端选：先试「优先存入」的那件，再按腰挂、胸前、背后；每件先试原朝向，放不下再试别的朝向。
+        // 客户端不使用显示切片计算容量。
+        if (!canMovePlayerStack(source)) {
+            return;
+        }
+        request(base().setTarget(Volumes.CARRIED)
+                .setAutoPlace(true /* automatic */)
+                .setAnyOrientation(true /* anyOrientation */)
+                .setPreferred(preferredContainer())
+                .setPlayerSlot(source.getPlayerSlot())
+                .setStackFingerprint(StackCodec.fingerprint(source.getStackNbt()))
+                .build());
+    }
+
+    /** 玩家设成「优先存入」的容器实例号；没设，或那件容器已经不在快照里，返回空串。 */
+    public String preferredContainer() {
+        for (var container : state.getContainersList()) {
+            if (container.getId().equals(preferred)) {
+                return preferred;
+            }
+        }
+        return "";
+    }
+
+    /** 点一下设成「优先存入」，再点同一件取消；同一时刻只有一件。只记在这次连接里，不落盘。 */
+    public void togglePreferredContainer(String container) {
+        preferred = preferredContainer().equals(container) ? "" : container;
     }
 
     public KeyMapping openKey() {
@@ -626,6 +720,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         pendingItem = "";
         pendingPreview = "";
         completionPlayed = "";
+        preferred = "";
         error = "连接已断开";
     }
 

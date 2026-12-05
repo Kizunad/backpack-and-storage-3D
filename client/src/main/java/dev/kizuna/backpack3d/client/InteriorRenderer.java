@@ -127,13 +127,87 @@ public final class InteriorRenderer {
             String selected,
             Item preview,
             int orientation) {
+        // 可转动的内景按视口大小定比例（见 sceneTransform），右上角带水平拖动方向按钮。
+        draw(
+                context,
+                module,
+                container,
+                bounds,
+                mouseX,
+                mouseY,
+                selected,
+                preview,
+                orientation,
+                sceneTransform(bounds, container.getSize()),
+                true);
+    }
+
+    /**
+     * 固定镜头的内景：每格画成 cellPixels 个 GUI 像素，不随视口大小变，也不理会转动和缩放。
+     * 几件容器并排时用同一个 cellPixels，大小能互相比。视口该留多大见 {@link #fixedExtent}。
+     */
+    public void drawFixed(
+            GuiGraphicsExtractor context,
+            VolumeModule module,
+            Container container,
+            Rect bounds,
+            int mouseX,
+            int mouseY,
+            String selected,
+            float cellPixels) {
+        yaw = INITIAL_YAW_DEGREES;
+        pitch = INITIAL_PITCH_DEGREES;
+        // 固定镜头不能转，不画方向按钮，也不让上一次留下的按钮位置挡住点击。
+        var scene =
+                new SceneTransform(
+                        bounds.x() + bounds.width() / 2f, bounds.y() + bounds.height() / 2f, cellPixels, yaw, pitch);
+        draw(context, module, container, bounds, mouseX, mouseY, selected, null, 0, scene, false);
+    }
+
+    /**
+     * 固定镜头下，容器外框投影到屏幕上占多宽、多高，单位是格（乘每格像素数就是像素）。
+     *
+     * @return 两个数：宽、高
+     */
+    public static float[] fixedExtent(Size size) {
+        var world = new SceneTransform(0, 0, 1, INITIAL_YAW_DEGREES, INITIAL_PITCH_DEGREES).matrices().last().pose();
+        float halfWidth = 0;
+        float halfHeight = 0;
+        // 外框以中心为原点，投影关于中心对称，取八个角里离中心最远的就是半宽、半高。
+        for (int corner = 0; corner < 8; corner++) {
+            var point = world.transformPosition(new Vector3f(
+                    ((corner & 1) == 0 ? -1 : 1) * size.getWidth() / 2f,
+                    ((corner & 2) == 0 ? -1 : 1) * size.getHeight() / 2f,
+                    ((corner & 4) == 0 ? -1 : 1) * size.getDepth() / 2f));
+            halfWidth = Math.max(halfWidth, Math.abs(point.x));
+            halfHeight = Math.max(halfHeight, Math.abs(point.y));
+        }
+        return new float[] {halfWidth * 2, halfHeight * 2};
+    }
+
+    private void draw(
+            GuiGraphicsExtractor context,
+            VolumeModule module,
+            Container container,
+            Rect bounds,
+            int mouseX,
+            int mouseY,
+            String selected,
+            Item preview,
+            int orientation,
+            SceneTransform scene,
+            boolean turnable) {
         // 坐标均为当前 GUI 矩阵下的局部坐标；画中画状态带上该矩阵，嵌入工作台时由 GUI 渲染器平移贴图。
         hits.clear();
         itemHits.clear();
         var size = container.getSize();
         layers.resize(size.getHeight());
         lines = BoxShapes.LineScale.texture(bounds.width(), bounds.height());
-        directionButton.layout(bounds);
+        if (turnable) {
+            directionButton.layout(bounds);
+        } else {
+            directionButton.hide();
+        }
         int buttonMouseX = mouseX;
         int buttonMouseY = mouseY;
         if (directionButton.contains(mouseX, mouseY)) {
@@ -141,7 +215,6 @@ public final class InteriorRenderer {
             mouseX = -1;
             mouseY = -1;
         }
-        var scene = sceneTransform(bounds, size);
         var matrices = scene.matrices();
         matrices.translate(-size.getWidth() / 2f, -size.getHeight() / 2f, -size.getDepth() / 2f);
         var world = new Matrix4f(matrices.last().pose());
@@ -158,7 +231,16 @@ public final class InteriorRenderer {
                         mouseY);
         var frame =
                 new Frame(
-                        module, container.getId(), size, world, scene.normal(), selected, preview, hover, orientation);
+                        module,
+                        container.getId(),
+                        size,
+                        world,
+                        scene.normal(),
+                        selected,
+                        preview,
+                        hover,
+                        orientation,
+                        !turnable);
         context.guiRenderState.addPicturesInPictureState(
                 SceneState.of(
                         this, frame, bounds, new Matrix3x2f(context.pose()), context.scissorStack.peek()));
@@ -206,7 +288,11 @@ public final class InteriorRenderer {
             Matrix4f inverse = new Matrix4f(matrices.last().pose()).invert();
             items = new SlicingSubmitCollector(collector, inverse, layers.lower(), layers.upper());
         }
-        drawGrid(matrices, collector, frame.size());
+        if (frame.fixed()) {
+            drawShell(matrices, collector, frame.size());
+        } else {
+            drawGrid(matrices, collector, frame.size());
+        }
         drawItems(matrices, items, frame.module(), frame.container(), frame.selected());
         drawOccupiedOutline(matrices, collector, frame.module().state().getItemsList(), frame.container());
         if (frame.preview() == null) {
@@ -247,6 +333,32 @@ public final class InteriorRenderer {
                 }
             }
         }
+    }
+
+    private void drawShell(PoseStack matrices, SubmitNodeCollector collector, Size size) {
+        // 固定镜头的小内景：每格都画线框的话，格线会把物品盖住。只画底板的棋盘格和容器外框，
+        // 占了哪几格由物品本身和占用轮廓看出来。
+        for (int z = 0; z < size.getDepth(); z++) {
+            for (int x = 0; x < size.getWidth(); x++) {
+                int floor =
+                        color(
+                                ((x + z) & 1) == 0
+                                        ? ThemeTokens.INVENTORY_CELL_EVEN
+                                        : ThemeTokens.INVENTORY_CELL_ODD);
+                solid(
+                        matrices,
+                        collector,
+                        new Vector3f(x, -FLOOR_THICKNESS, z),
+                        new Vector3f(x + 1, 0, z + 1),
+                        floor);
+            }
+        }
+        wire(
+                matrices,
+                collector,
+                new Vector3f(0, 0, 0),
+                new Vector3f(size.getWidth(), size.getHeight(), size.getDepth()),
+                color(ThemeTokens.INVENTORY_BORDER));
     }
 
     private void drawCellHover(PoseStack matrices, SubmitNodeCollector collector, Cell hover) {
@@ -446,6 +558,24 @@ public final class InteriorRenderer {
                 .orElse("");
     }
 
+    /**
+     * 上一帧里这件物品画在哪：可见体积八个角投影的中心，GUI 局部坐标。没画出来（不在可见层、不在这件容器里）返回 null。
+     * 中心可能被前面的物品挡住，要点它之前用 {@link #itemAt} 核对。
+     */
+    public float[] itemCenter(String item) {
+        var hit = itemHits.get(item);
+        if (hit == null) {
+            return null;
+        }
+        float x = 0;
+        float y = 0;
+        for (var vertex : hit.vertices()) {
+            x += vertex.x;
+            y += vertex.y;
+        }
+        return new float[] {x / hit.vertices().length, y / hit.vertices().length};
+    }
+
     private static int color(String token) {
         return InventoryUiClient.runtime().color(token);
     }
@@ -566,7 +696,8 @@ public final class InteriorRenderer {
             String selected,
             Item preview,
             Cell hover,
-            int orientation) {}
+            int orientation,
+            boolean fixed) {}
 
     /** 内景画中画状态：(x0, y0)–(x1, y1) 为视口的 GUI 局部坐标，pose 为提交时的 GUI 矩阵。 */
     private record SceneState(

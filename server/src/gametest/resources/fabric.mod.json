@@ -9,7 +9,8 @@
       "dev.kizuna.backpack3d.gametest.ContainerRecipeGameTest",
       "dev.kizuna.backpack3d.gametest.DeathDropGameTest",
       "dev.kizuna.backpack3d.gametest.GroundMarkerGameTest",
-      "dev.kizuna.backpack3d.gametest.PlayerSaveGameTest"
+      "dev.kizuna.backpack3d.gametest.PlayerSaveGameTest",
+      "dev.kizuna.backpack3d.gametest.QuickStoreGameTest"
     ]
   },
   "custom": {"bs3d:item_registries": ["bs3d/gametest_items.txtpb"]},

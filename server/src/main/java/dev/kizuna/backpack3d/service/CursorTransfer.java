@@ -68,6 +68,12 @@ public final class CursorTransfer {
         if (request.container().equals(Volumes.WORN) != (request.wornTarget() != null)) {
             throw new IllegalArgumentException("穿戴目标与挂点必须同时指定");
         }
+        if (request.anyOrientation() && request.placement() != Placement.AUTOMATIC) {
+            throw new IllegalArgumentException("指定了格子的放置不能试遍朝向");
+        }
+        if (!request.preferred().isEmpty() && !request.container().equals(Volumes.CARRIED)) {
+            throw new IllegalArgumentException("只有存进随身容器才能指定优先容器");
+        }
     }
 
     static SavedInventory saveCandidate(SavedInventory previous, ContainerTree tree) {
@@ -136,9 +142,11 @@ public final class CursorTransfer {
                         .setCell(request.cell())
                         .setOrientation(request.orientation())
                         .setAutoPlace(request.placement() == Placement.AUTOMATIC)
+                        .setAnyOrientation(request.anyOrientation())
+                        .setPreferred(request.preferred())
                         .build();
         if (request.container().equals(Volumes.CARRIED)) {
-            tree.placeCarried(entry, request.orientation());
+            tree.placeCarried(entry, destination);
         } else {
             tree.place(entry, destination);
         }
@@ -157,23 +165,41 @@ public final class CursorTransfer {
             int orientation,
             Placement placement,
             // 穿戴只提交声明层或挂点，类型与全部占层仍从服务端真实栈读取。
-            VolumeProtocol.Placement wornTarget) {
+            VolumeProtocol.Placement wornTarget,
+            // 自动寻位时 orientation 放不下就依次试其余朝向。
+            boolean anyOrientation,
+            // 存进随身容器时先试的容器实例 UUID；没有就是空串。
+            String preferred) {
         public static Request take(long revision, String item) {
-            return new Request(revision, item, "", Cell.getDefaultInstance(), 0, Placement.MANUAL, null);
+            return new Request(revision, item, "", Cell.getDefaultInstance(), 0, Placement.MANUAL, null,
+                    false /* anyOrientation */, "");
         }
 
         public static Request store(long revision, String container, Cell cell, int orientation) {
-            return new Request(revision, "", container, cell, orientation, Placement.MANUAL, null);
+            return new Request(revision, "", container, cell, orientation, Placement.MANUAL, null,
+                    false /* anyOrientation */, "");
         }
 
         public static Request autoStore(long revision, String container, int orientation) {
             // 模型落点不带格坐标，服务端在完整容量里确定最终位置。
             return new Request(revision, "", container, Cell.getDefaultInstance(),
-                    orientation, Placement.AUTOMATIC, null);
+                    orientation, Placement.AUTOMATIC, null, false /* anyOrientation */, "");
+        }
+
+        /**
+         * 自动寻位并试遍朝向：简化视图里玩家不自己转物品，朝向交给服务器挑。
+         *
+         * @param preferred 只在 container 是随身容器时有意义：先试这件；没有就传空串
+         */
+        public static Request autoStoreAnyOrientation(long revision, String container, int orientation,
+                                                      String preferred) {
+            return new Request(revision, "", container, Cell.getDefaultInstance(),
+                    orientation, Placement.AUTOMATIC, null, true /* anyOrientation */, preferred);
         }
 
         public static Request wear(long revision, VolumeProtocol.Placement target) {
-            return new Request(revision, "", Volumes.WORN, Cell.getDefaultInstance(), 0, Placement.MANUAL, target);
+            return new Request(revision, "", Volumes.WORN, Cell.getDefaultInstance(), 0, Placement.MANUAL, target,
+                    false /* anyOrientation */, "");
         }
     }
 

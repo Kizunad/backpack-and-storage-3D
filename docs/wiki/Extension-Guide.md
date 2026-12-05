@@ -132,6 +132,16 @@ CreativeModeTabEvents.modifyOutputEvent(ContainerItems.TAB).register(entries -> 
 
 客户端 `ContainerDetails.register(Identifier, Provider)` 在初始化时登记短文本提供者；`summary()` 显示背包页总览，`container(String containerId)` 根据容器 UUID 提供标题附加文字。空文本不增加占位，绘制沿用当前主题；宿主统一裁切标题，附属不接管场景或输入。身份重复时拒绝注册。API 未冻结，接入方必须使用包含这些入口的新产物。
 
+要自己排版、上色的界面读数值而不是文字：`Provider.load()` 返回 `Optional<Load>`（实重、负重各多少克，加一组档位线 `Tier(fromGrams, level)`，`level` 是 NORMAL、HEAVY、OVERLOADED 之一），`Provider.containerGrams(String containerId)` 返回单件容器的总重。两个方法都有缺省实现（空），不提供重量的附属不用写。界面经 `ContainerDetails.load()`、`ContainerDetails.containerGrams(id)` 读，取第一个给出读数的提供者；还没同步或算不出时为空，界面不显示数字。档位线为空表时界面只显示两个数，不画负重条。
+
+## 简化视图的入口与固定镜头内景
+
+- `VolumeModule.simplePage(SimplePage)`：登记简化视图的页面。`available(Minecraft)` 说现在能不能开（Vanilla 附属在创造模式和服务器接管背包页时返回 false），`open(Minecraft)` 把页面打开。整个客户端只登记一个；没有登记时 B 一律打开完整视图。
+- `VolumeModule.bagView()`、`bagView(BagView)`：读写玩家上次用的视图，写的时候落盘到 `config/bs3d/view.toml`。`switchToFull()` 记下完整视图并打开独立三维页，调用方先把自己的页面照原版规则关掉。
+- `VolumeModule.preferredContainer()`、`togglePreferredContainer(String)`：「优先存入」的容器，只记在这次连接里；`quickStore` 发请求时自动带上。
+- `InteriorRenderer.drawFixed(context, module, container, bounds, mouseX, mouseY, selected, cellPixels)`：固定镜头画一件容器的内景，每格 `cellPixels` 个 GUI 像素，不随视口大小变。`InteriorRenderer.fixedExtent(Size)` 给出这个镜头下外框投影的宽高（单位是格），用来给每件容器留地方。`itemAt(x, y)` 照常命中物品，`itemCenter(item)` 给出物品投影的中心。
+- `ViewGlyphs`：两个换视图按钮的图形和悬停提示，两边的页面画同一套。
+
 2026-11-11 未发布源码增加 `InventoryAccess.rewriteStored(ServerPlayer, long revision, Map<String, ItemStack>)`，供附属从随身树里扣掉一部分物品（Structure Placer 用它扣建材）。键是 `snapshot` 里的容器内 `Item.id`，值是同种物品的较少数量、同一件改了内容的栈（如少了东西的潜影盒、收纳袋），或空栈表示整件取走；格位、朝向和 UUID 不变，BS3D 容器和穿戴物品本身不能经此改写。修订号与快照不符、玩家死亡或旁观、任一项不合规则时抛异常，库存不动；整笔通过才写入内存里的玩家对象，随原版背包一起保存，返回新的修订号。组件内容是否只少不多由调用方保证；地面背包不在随身树里，不能经此改写。
 
 容器物品的 UUID 和内容属于保存契约。集成方应移动真实 ItemStack，不能复用同一 UUID 创建多份库存；嵌套限制和字段说明见[通信契约](Protocol.md)。
