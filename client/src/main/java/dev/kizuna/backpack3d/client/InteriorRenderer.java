@@ -294,7 +294,11 @@ public final class InteriorRenderer {
             drawGrid(matrices, collector, frame.size());
         }
         drawItems(matrices, items, frame.module(), frame.container(), frame.selected());
-        drawOccupiedOutline(matrices, collector, frame.module().state().getItemsList(), frame.container());
+        // 固定镜头的小内景里亮着一件时，只留它自己的强调色框：占用轮廓也是强调色，两样一起画就看不出亮的是哪件。
+        if (!frame.fixed() || frame.selected().isEmpty()) {
+            drawOccupiedOutline(
+                    matrices, collector, frame.module().state().getItemsList(), frame.container());
+        }
         if (frame.preview() == null) {
             drawCellHover(matrices, collector, frame.hover());
         }
@@ -457,12 +461,14 @@ public final class InteriorRenderer {
             world.transformPosition(projected);
             var stack = module.stack(item.getId());
             if (stack.getCount() > 1 && bounds.contains(projected.x, projected.y)) {
+                int tint = color(ThemeTokens.TEXT);
                 context.text(
                         Minecraft.getInstance().font,
                         "×" + stack.getCount(),
                         (int) projected.x + TEXT_OFFSET_PIXELS,
                         (int) projected.y,
-                        color(ThemeTokens.TEXT));
+                        tint,
+                        CountLabel.shadowed(tint));
             }
         }
     }

@@ -144,6 +144,8 @@ CreativeModeTabEvents.modifyOutputEvent(ContainerItems.TAB).register(entries -> 
 
 2026-11-11 未发布源码增加 `InventoryAccess.rewriteStored(ServerPlayer, long revision, Map<String, ItemStack>)`，供附属从随身树里扣掉一部分物品（Structure Placer 用它扣建材）。键是 `snapshot` 里的容器内 `Item.id`，值是同种物品的较少数量、同一件改了内容的栈（如少了东西的潜影盒、收纳袋），或空栈表示整件取走；格位、朝向和 UUID 不变，BS3D 容器和穿戴物品本身不能经此改写。修订号与快照不符、玩家死亡或旁观、任一项不合规则时抛异常，库存不动；整笔通过才写入内存里的玩家对象，随原版背包一起保存，返回新的修订号。组件内容是否只少不多由调用方保证；地面背包不在随身树里，不能经此改写。
 
+2026-12-06 未发布源码增加 `InventoryAccess.takeStored(ServerPlayer, long revision, String item, int count)`，供附属做「按数量取出」：从随身树里的一组普通物品中取出 `count` 个放进原版物品栏，先并进同种没满的栈，再占空格（先上面三排、再快捷栏，和原版 Shift 点击同一个顺序）；剩下的留在原来的格位，朝向和 UUID 不变，`count` 等于这组的数量时整件取走。返回取出的那一部分的副本。物品栏放不下 `count` 个就整笔拒绝、不少取，异常的原因写「物品栏最多还能放 N 个」（一个都放不下是「物品栏没有空位」）；修订号与快照不符、物品已不在、数量不在 1 到这组的数量之间、取的是 BS3D 容器或穿戴物品、玩家死亡或旁观时同样抛异常，库存不动。地面背包不在随身树里，不能经此取。不走线上协议，业务协议版本不变；`StoredTakeGameTest` 六条在真服务器上验。
+
 容器物品的 UUID 和内容属于保存契约。集成方应移动真实 ItemStack，不能复用同一 UUID 创建多份库存；嵌套限制和字段说明见[通信契约](Protocol.md)。
 
 ## 地面容器接入

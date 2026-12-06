@@ -7,6 +7,7 @@ import dev.kizuna.backpack3d.protocol.Volumes;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.service.CursorTransfer;
 import dev.kizuna.backpack3d.service.StoredRewrite;
+import dev.kizuna.backpack3d.service.StoredTake;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
@@ -115,6 +116,37 @@ public final class InventoryAccess {
         }
         inventory.setChanged();
         return candidate.data().getRevision();
+    }
+
+    /**
+     * 按 {@link #snapshot} 的修订号，从随身树里的一组普通物品中取出 count 个放进物品栏：先并进同种没满的栈，
+     * 再占空格（先上面三排、再快捷栏）。剩下的留在原来的格位，朝向和 UUID 不变；count 等于这组的数量时整件取走。
+     *
+     * <p>物品栏放不下 count 个就整笔拒绝，不少取：抛出 {@link IllegalArgumentException}，原因写最多还放得下几个
+     * （一个都放不下写「物品栏没有空位」），库存不动。修订号不符、物品已不在、数量不在 1 到这组的数量之间、
+     * 取的是容器或穿戴物品时同样抛出。地面背包不在随身树里，不能经此取。只改内存里的玩家对象，
+     * 与原版背包一起由原版自动保存；已打开的背包页面在下一 tick 按新修订号重发。
+     *
+     * @return 取出来的那一部分的副本（种类、组件和数量）；新的修订号从 {@link #snapshot} 读
+     */
+    public static ItemStack takeStored(ServerPlayer player, long revision, String item, int count) {
+        if (!player.level().getServer().isSameThread()) {
+            throw new IllegalStateException("随身容器取出必须在服务器主线程执行");
+        }
+        if (!player.isAlive() || player.isSpectator()) {
+            throw new IllegalArgumentException("玩家当前无法操作物品");
+        }
+        var candidate = StoredTake.prepare(new PlayerAccount(player), revision, item, count);
+        ((PlayerStorage) player).bs3d$setInventory(candidate.data());
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < candidate.inventory().size(); slot++) {
+            ItemStack next = candidate.inventory().get(slot);
+            if (!ItemStack.matches(inventory.getItem(slot), next)) {
+                inventory.setItem(slot, next);
+            }
+        }
+        inventory.setChanged();
+        return candidate.moved().copy();
     }
 
     public static CursorTransaction cursorTransaction(ServerPlayer player) {
