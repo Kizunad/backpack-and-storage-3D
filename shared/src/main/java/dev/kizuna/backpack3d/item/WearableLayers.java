@@ -12,6 +12,8 @@ public final class WearableLayers {
     public static final String ARMOR_BODY = "armor_body";
     public static final String ARMOR_LEGS = "armor_legs";
     public static final String ARMOR_FEET = "armor_feet";
+    /** 臂甲：两条臂连手，没有对应的原版护甲槽。 */
+    public static final String ARMOR_ARMS = "armor_arms";
     public static final String LEFT_SHOULDER = "left_shoulder";
     public static final int MAX_SLOTS = 32;
     private static final Map<String, String> LABELS = Map.ofEntries(
@@ -20,7 +22,7 @@ public final class WearableLayers {
             Map.entry("left_wrist", "左腕"), Map.entry("right_wrist", "右腕"),
             Map.entry("left_leg", "左腿"), Map.entry("right_leg", "右腿"),
             Map.entry("left_foot", "左脚"), Map.entry("right_foot", "右脚"), Map.entry("cape", "披风"),
-            Map.entry(ARMOR_HEAD, "头甲"), Map.entry(ARMOR_BODY, "身甲"),
+            Map.entry(ARMOR_HEAD, "头甲"), Map.entry(ARMOR_BODY, "身甲"), Map.entry(ARMOR_ARMS, "臂甲"),
             Map.entry(ARMOR_LEGS, "腿甲"), Map.entry(ARMOR_FEET, "脚甲"));
 
     private WearableLayers() {}

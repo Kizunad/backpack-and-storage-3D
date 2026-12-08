@@ -22,7 +22,7 @@ items {
 
 此示例需要附属提供对应资源。`slots` 必须含 1..32 个绑定；`layer` 是小写稳定标识，支持附属使用 `namespace:path`；`bone` 使用 PA 的小写骨名，例如 `head`、`chest`、`l_forearm`、`r_shin`、`l_foot`。BS3D 只验证骨名语法，不依赖 PA Java 类，实际骨名解析由渲染附属负责。`offset` 的 x/y/z 单位为方块，必须为有限数。`segment` 是 bbmodel 顶层组名，省略表示整件；同层可绑定多个不同段，不得重复声明相同的层与段。
 
-推荐的外观层为 `head`、`eyes`、`face`、`neck`、`left_shoulder`、`right_shoulder`、`left_wrist`、`right_wrist`、`left_leg`、`right_leg`、`left_foot`、`right_foot`、`cape`。甲层为 `armor_head`、`armor_body`、`armor_legs`、`armor_feet`，不占原版盔甲槽。
+推荐的外观层为 `head`、`eyes`、`face`、`neck`、`left_shoulder`、`right_shoulder`、`left_wrist`、`right_wrist`、`left_leg`、`right_leg`、`left_foot`、`right_foot`、`cape`。甲层为 `armor_head`、`armor_body`、`armor_arms`、`armor_legs`、`armor_feet`，不占原版盔甲槽；`armor_arms`（臂甲，两臂连手）没有对应的原版槽，不和原版护甲互斥。
 
 同层最多一件，多个段属于同件时只占一次。`left_shoulder` 与另一件物品的 `armor_body` 互斥。头饰、眼饰、面饰可叠穿；披风层与背包胸背挂点独立。披风覆盖背包由穿搭附属负责。甲层与原版同身体区域的装备现已双向互斥：`ArmorLayers` 映射四个人体部位，候选树同时校验原版槽和甲层；多部位装备整件接受或拒绝。防御属性仍由穿搭附属决定，BS3D 不依赖 Gear、Weights 或 PA。
 
