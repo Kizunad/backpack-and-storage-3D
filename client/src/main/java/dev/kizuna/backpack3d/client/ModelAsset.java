@@ -301,6 +301,11 @@ public final class ModelAsset {
         return Set.copyOf(result);
     }
 
+    /** 按顶层组名能取出这一段：只有原坐标骨段模式的模型能按组画。 */
+    public boolean hasSegment(String name) {
+        return mode == ModelRenderMode.MODEL_RENDER_MODE_RAW_SEGMENTS && segments().contains(name);
+    }
+
     public ModelAsset segment(String name) {
         // 段视图复用全部动画和贴图；绘制、环境光、包围盒及命中走同一套几何入口。
         if (mode != ModelRenderMode.MODEL_RENDER_MODE_RAW_SEGMENTS || !segments().contains(name)) {

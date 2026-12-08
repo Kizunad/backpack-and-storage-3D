@@ -1,8 +1,10 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Accessory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Item;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
@@ -24,7 +26,7 @@ final class VolumeTreeView {
      * 中途出错时后面的留 null，invalid 是出错原因，没出错为 null。
      */
     record Lists(boolean built, List<Item> items, List<Container> containers, List<Wearable> wearables,
-                 String invalid) { }
+                 List<Accessory> accessories, String invalid) { }
 
     private SavedInventory saved;
     // 按原版槽号排列：放着容器或穿戴物品的槽记整栈，其余记空栈。
@@ -34,7 +36,8 @@ final class VolumeTreeView {
 
     /** 这个栈会不会进容器树：登记过的容器或穿戴物品。 */
     static boolean stores(ItemStack stack) {
-        return ContainerItems.definition(stack) != null || WearableItems.definition(stack) != null;
+        return ContainerItems.definition(stack) != null || WearableItems.definition(stack) != null
+                || AccessoryItems.definition(stack) != null;
     }
 
     Lists lists(HolderLookup.Provider registries, SavedInventory data, List<ItemStack> inventory,
@@ -84,19 +87,21 @@ final class VolumeTreeView {
             // 树会把候选槽位换成初始化过的副本，给它一份自己的列表。
             tree = new ContainerTree(registries, data, new ArrayList<>(inventory), ground);
         } catch (IllegalArgumentException invalid) {
-            return new Lists(false, null, null, null, invalid.getMessage());
+            return new Lists(false, null, null, null, null, invalid.getMessage());
         }
         List<Item> items = null;
         List<Container> containers = null;
         List<Wearable> wearables = null;
+        List<Accessory> accessories = null;
         String invalid = null;
         try {
             items = tree.items();
             containers = tree.containers();
             wearables = tree.wearables();
+            accessories = tree.accessories();
         } catch (IllegalArgumentException failure) {
             invalid = failure.getMessage();
         }
-        return new Lists(true, items, containers, wearables, invalid);
+        return new Lists(true, items, containers, wearables, accessories, invalid);
     }
 }

@@ -9,6 +9,7 @@ import com.google.protobuf.Message;
 import com.google.protobuf.TextFormat;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Size;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.AccessoryItem;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ContainerItem;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemEntry;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemRegistry;
@@ -78,6 +79,26 @@ public final class ItemRegistrations {
     }
 
     /** 读取模组 JAR 内的清单；.txtpb 为文本格式，.binpb 为二进制格式。 */
+    /**
+     * 只解析、只校验文本清单里的挂件，不登记物品：附属在单元测试里核对自己的清单（层、格、过滤、图标、剪辑），
+     * 不需要启动加载器。挂件字段的校验与正式登记相同；模型资产、物品组件不在这里查。
+     */
+    public static Map<Identifier, AccessoryType> accessoryTypes(String source, String text) {
+        ItemRegistry registry = parseText(source, text);
+        Map<Identifier, AccessoryType> types = new LinkedHashMap<>();
+        for (int index = 0; index < registry.getItemsCount(); index++) {
+            ItemEntry entry = registry.getItems(index);
+            if (entry.hasAccessory()) {
+                String location = source + " items[" + index + "]";
+                AccessoryType type = accessoryType(location, entry);
+                if (types.put(type.id(), type) != null) {
+                    throw new IllegalArgumentException(location + "：清单内重复物品 ID：" + type.id());
+                }
+            }
+        }
+        return Map.copyOf(types);
+    }
+
     public static Map<Identifier, Item> registerResource(ModContainer mod, String path) {
         String source = mod.getMetadata().getId() + ":" + path;
         requireResourcePath(source, path);
@@ -252,7 +273,19 @@ public final class ItemRegistrations {
                             assetRoot);
                 }
             }
-            default -> throw new IllegalArgumentException(location + "：必须指定 plain、container 或 wearable");
+            case ACCESSORY -> {
+                accessoryType(location, entry);
+                if (entry.getAccessory().hasAsset()) {
+                    bundled = bundledModel(
+                            location,
+                            "accessory",
+                            entry.getAccessory().getModel(),
+                            entry.getAccessory().getAsset(),
+                            assetRoot);
+                }
+            }
+            default -> throw new IllegalArgumentException(
+                    location + "：必须指定 plain、container、wearable 或 accessory");
         }
         return bundled;
     }
@@ -290,6 +323,31 @@ public final class ItemRegistrations {
         }
         identifier(location, "wearable.model", wearable.getModel());
         WearableLayers.validate(wearable.getSlotsList());
+    }
+
+    static AccessoryType accessoryType(String location, ItemEntry entry) {
+        // 层、格、过滤、颜色、动作和肌肉都在 AccessoryType 里校验，错误补上清单位置。
+        AccessoryItem accessory = entry.getAccessory();
+        var offsetWithPack = accessory.hasOffsetWithPack()
+                ? accessory.getOffsetWithPack()
+                : accessory.getBinding().getOffset();
+        try {
+            return new AccessoryType(
+                    Identifier.parse(entry.getId()),
+                    accessory.getTitle(),
+                    accessory.getModel(),
+                    accessory.getBinding(),
+                    offsetWithPack,
+                    accessory.getSlotsList(),
+                    AccessoryType.color(location, accessory.getColor()),
+                    accessory.getIcon(),
+                    accessory.getDrawTicks(),
+                    accessory.getDrawAnimation(),
+                    accessory.getDrawMusclesList(),
+                    false);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(location + "：accessory 不合法：" + invalid.getMessage(), invalid);
+        }
     }
 
     private static BundledModel bundledModel(
@@ -412,6 +470,11 @@ public final class ItemRegistrations {
                     prepared.id(), wearable.getTitle(), wearable.getModel(), wearable.getSlotsList());
             item = WearableItems.register(
                     definition,
+                    entry.getDescriptionTranslationKey(),
+                    prepared.optional());
+        } else if (entry.hasAccessory()) {
+            item = AccessoryItems.register(
+                    accessoryType(prepared.id().toString(), entry),
                     entry.getDescriptionTranslationKey(),
                     prepared.optional());
         } else {

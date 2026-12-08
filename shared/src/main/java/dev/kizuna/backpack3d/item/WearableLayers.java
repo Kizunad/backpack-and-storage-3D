@@ -48,6 +48,9 @@ public final class WearableLayers {
             if (!layer.matches("[a-z][a-z0-9_:./-]*") || !bone.matches("[a-z][a-z0-9_]*")) {
                 throw new IllegalArgumentException("wearable.slots 必须声明合法 layer 和小写骨名 bone");
             }
+            if (AccessoryLayers.contains(layer)) {
+                throw new IllegalArgumentException("wearable.slots 不能占用挂件层：" + layer);
+            }
             String binding = layer + "/" + slot.getSegment();
             if (!bindings.add(binding)) {
                 throw new IllegalArgumentException("wearable.slots 重复层内骨段：" + binding);
@@ -56,6 +59,10 @@ public final class WearableLayers {
             if (!Float.isFinite(offset.getX()) || !Float.isFinite(offset.getY())
                     || !Float.isFinite(offset.getZ())) {
                 throw new IllegalArgumentException("wearable.slots.offset 必须为有限数值");
+            }
+            if (slot.hasRotation()) {
+                // 穿戴物由 Gear 的刚性绑定画，它不读旋转；写了也不会生效，直接拒绝。
+                throw new IllegalArgumentException("wearable.slots 不支持 rotation（只用于挂件 binding）：" + binding);
             }
         }
     }

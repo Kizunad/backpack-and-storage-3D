@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.mixin;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.server.PlayerStorage;
+import dev.kizuna.backpack3d.server.HeldRedirect;
 import dev.kizuna.backpack3d.server.PlayerAccount;
 import dev.kizuna.backpack3d.server.WearableEquipment;
 import dev.kizuna.backpack3d.service.ContainerTree;
@@ -21,10 +22,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayer.class)
 public abstract class PlayerStorageMixin implements PlayerStorage {
     @Unique private SavedInventory bs3d$inventory = TransferService.empty();
+    @Unique private Object bs3d$hand;
 
     @Override
     public SavedInventory bs3d$getInventory() {
+        HeldRedirect.flush((ServerPlayer) (Object) this);
         return bs3d$inventory;
+    }
+
+    @Override
+    public SavedInventory bs3d$storedInventory() {
+        return bs3d$inventory;
+    }
+
+    @Override
+    public Object bs3d$hand() {
+        return bs3d$hand;
+    }
+
+    @Override
+    public void bs3d$setHand(Object hand) {
+        bs3d$hand = hand;
     }
 
     @Override
@@ -67,7 +85,7 @@ public abstract class PlayerStorageMixin implements PlayerStorage {
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void bs3d$write(ValueOutput output, CallbackInfo callback) {
         // 业务与原版库存共用同一次 playerdata 写入；字节缓冲在 NBT 中仍写成字节数组。
-        output.store(NBT_KEY, Codec.BYTE_BUFFER, ByteBuffer.wrap(bs3d$inventory.toByteArray()));
+        output.store(NBT_KEY, Codec.BYTE_BUFFER, ByteBuffer.wrap(bs3d$getInventory().toByteArray()));
     }
 
     @Inject(method = "restoreFrom", at = @At("TAIL"))

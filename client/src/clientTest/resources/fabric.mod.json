@@ -5,10 +5,18 @@
   "name": "3D 背包客户端录像",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["dev.kizuna.backpack3d.clienttest.DeathDropRecording"]
+    "fabric-client-gametest": [
+      "dev.kizuna.backpack3d.clienttest.DeathDropRecording",
+      "dev.kizuna.backpack3d.clienttest.AccessoryStripShot"
+    ]
   },
   "depends": {
     "backpack_storage_3d": "*",
     "backpack_storage_3d_client": "*"
+  },
+  "custom": {
+    "bs3d:item_registries": [
+      "bs3d/clienttest_items.txtpb"
+    ]
   }
 }

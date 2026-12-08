@@ -14,11 +14,19 @@ message WearableOffset {
   float y = 2;
   float z = 3;
 }
+// 欧拉角，单位为度，坐标系同 WearableOffset（y 向上、+x 人物左侧、+z 背后）。
+// 与 Blockbench 相同按 ZYX 合成：顶点先绕 x、再绕 y、最后绕 z 转。
+message WearableRotation {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+}
 message WearableSlot {
   string layer = 1; // 冲突层的稳定 ID，例如 head、cape 或 armor_head。
   string bone = 2; // PA 骨名；没有 PA 帧时由附属选择原版 ModelPart 退回。
   WearableOffset offset = 3; // 模型相对骨枢轴的局部偏移，单位为方块。
   string segment = 4; // raw_segments 顶层组名；空字符串表示整件模型。
+  WearableRotation rotation = 5; // 偏移之后绕偏移点转；目前只有挂件层使用，穿戴物写了会被拒绝。
 }
 message Cell {
   int32 x = 1;
@@ -94,7 +102,8 @@ message MoveRequest {
   optional int32 target_player_slot = 11;
   Placement worn_target = 12; // target=worn 时的身体落点；容器用 mount，穿戴物用 wearable_layer。
   map<string, int64> ground_revisions = 13; // 当前访问的地面根容器版本，提交前核对。
-  // 14、15 留给挂件快捷栏（quick_source、quick_target）。
+  QuickSlotRef quick_source = 14; // v10 来源是挂件快捷格；与 item、player_slot 来源互斥，item 须为空。
+  QuickSlotRef quick_target = 15; // v10 目标是挂件快捷格；target 须为 quick。
   // v9 自动寻位时试遍朝向：先试 orientation，放不下再依次试其余 23 个，用第一个放得下的。
   // 只在 auto_place 或 target=carried 时有效；指定了格子的手动放置带它会被拒绝。
   bool any_orientation = 16;
@@ -143,6 +152,58 @@ message State {
   uint32 waist_limit = 7; // 服务端玩家变量；客户端只展示，不可提交修改。
   map<string, int64> ground_revisions = 8; // 只公布本连接已获得访问权的地面根容器。
   repeated Wearable wearables = 9; // 身上的非容器装备目录，不提供容量或内景窗口。
+  repeated Accessory accessories = 10; // 身上的挂件及其快捷格，按挂件栏顺序排列。
+  QuickBar bar = 11; // 当前栏与挂件栏选中格；服务端权威，客户端据此重定向主手。
+  map<string, string> sling_layers = 12; // 能直挂的物品 ID → 挂件层；客户端拖到人物身上时据此选层。
+}
+// 挂件快捷格的过滤条件，三选一：物品标签、物品 ID、物品带有的数据组件。
+message QuickSlotFilter {
+  oneof kind {
+    string tag = 1; // 物品标签 ID，不带 #，如 minecraft:swords。
+    string item = 2; // 物品 ID，如 minecraft:shears。
+    string component = 3; // 数据组件类型 ID，如 minecraft:food。
+  }
+}
+// 一个快捷格的声明；挂件类型与直挂规则共用。
+message QuickSlotSpec {
+  QuickSlotFilter filter = 1;
+  uint32 max_count = 2; // 格内最多几件；0 表示照物品自己的堆叠上限，且不超过它。
+  string outline = 3; // 空格底图的贴图 ID；空字符串表示不画底图。
+}
+// 某件身上挂件的第几格；挂件用实例 ID 指认，格序号从 0 起。
+message QuickSlotRef {
+  string accessory = 1;
+  uint32 slot = 2;
+}
+message AccessorySlot {
+  uint32 index = 1;
+  QuickSlotSpec spec = 2;
+  bytes stack_nbt = 3; // 格内真实物品；空格为空。
+}
+// 身上一件挂件；直挂物品（例如背上的弓）自身就是唯一的一格。
+message Accessory {
+  string id = 1; // 实例 ID：登记挂件取物品身份，直挂物品取穿上时服务端分配的 ID。
+  string item_type = 2; // 挂件物品类型 ID。
+  string title = 3;
+  WearableSlot binding = 4; // 挂件层、骨名与偏移。
+  WearableOffset offset_with_pack = 5; // 身上有背包时改用的偏移。
+  uint32 color = 6; // 0xRRGGBB。
+  string icon = 7; // 组图标贴图 ID。
+  repeated AccessorySlot slots = 8;
+  bool sling = 9; // 直挂物品：物品本身即格内物品。
+  uint32 draw_ticks = 10; // 基础取用刻数，素质缩放之前。
+  string draw_animation = 11; // 取用动作的剪辑 ID。
+}
+// 当前快捷栏；accessory=false 时主手就是原版选中格。
+message QuickBar {
+  bool accessory = 1;
+  QuickSlotRef selected = 2; // 挂件栏的选中格；切回原版栏时保留，下次切回接着用。
+}
+// 切换快捷栏或改挂件栏选中格。服务端核对挂件确实在身上、格序号存在。
+message BarRequest {
+  string session = 1;
+  bool accessory = 2;
+  QuickSlotRef select = 3; // 缺省沿用上次选中格。
 }
 message Wearable {
   string id = 1; // 实例 ID，对应 State.items 中 container=worn 的真实物品。
@@ -155,7 +216,10 @@ message WornModel {
   string item_type = 1; // 两端已注册的物品 ID，例如 bs3d:herb_pouch。
   Mount mount = 2;
   float waist_angle_degrees = 3; // [0,360)，与 Placement 使用相同身体局部系。
-  WearableSlot wearable_slot = 4; // 外观穿戴物的层、骨名和偏移；容器模型省略。
+  WearableSlot wearable_slot = 4; // 外观穿戴物与挂件的层、骨名和偏移；容器模型省略。
+  repeated string shown_items = 5; // 挂件格内物品的类型 ID，按格序；空格为空字符串。不带数量、附魔与名称。
+  // 挂件模型要画的顶层组名，由服务端按格内物品算出（例如剑鞘里是整剑、带裂口的剑还是断剑）；空表示整件都画。
+  repeated string visible_segments = 6;
 }
 // 每条事件完整替换一位玩家的外观；本人和原版实体跟踪范围内的观察者接收。
 message EquipmentAppearance {
@@ -180,6 +244,16 @@ message WornWearable {
   repeated WearableSlot slots = 3; // 穿戴时占用的外观层及骨挂点。
   Size base_size = 4; // 穿戴前的权威收纳占格，脱下时保留，不因穿戴变为单位格。
 }
+message WornAccessory {
+  string id = 1; // 登记挂件为物品身份 UUID；直挂物品为穿上时分配的 UUID，不写进物品。
+  bytes stack_nbt = 2; // 真实挂件物品，格内物品在它的 custom_data 里；直挂物品就是物品本身。
+  string layer = 3; // 占用的挂件层。
+  Size base_size = 4; // 穿上前的收纳占格。
+}
+// 登记挂件格内物品，存于挂件物品 custom_data，随物品走：脱下、收纳、掉落都不丢。
+message AccessoryContents {
+  repeated AccessorySlot slots = 1; // 只写非空格；spec 不写，类型以注册为准。
+}
 // 业务库存与原版 Inventory 存在同一玩家 NBT；未完成的转移不落盘。
 message Receipt {
   string operation = 1;
@@ -194,4 +268,6 @@ message SavedInventory {
   repeated WornContainer worn = 6;
   optional uint32 waist_limit = 7; // 缺省为 2，显式 0 表示禁止挂包；整圈腰带不计入。
   repeated WornWearable worn_wearables = 8; // 非容器穿戴物及其外观层。
+  repeated WornAccessory worn_accessories = 9; // 格式 5 起：身上的挂件。
+  QuickBar bar = 10; // 格式 5 起：当前快捷栏，随存档保留到重新登录。
 }

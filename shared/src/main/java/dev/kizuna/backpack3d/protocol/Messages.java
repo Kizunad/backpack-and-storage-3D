@@ -5,6 +5,7 @@ import static dev.kizuna.inventoryui.protocol.pb.WireProtocol.Direction.SERVER_T
 
 import com.google.protobuf.Message;
 
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.BarRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CancelRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipRequest;
@@ -29,7 +30,8 @@ public final class Messages {
     public static final String APPEARANCE = "bs3d:appearance";
     public static final String GROUND_OPENED = "bs3d:ground_opened";
     public static final String CLOSE_GROUND = "bs3d:close_ground";
-    public static final int VERSION = 9;
+    public static final String BAR = "bs3d:bar";
+    public static final int VERSION = 10;
     public static final int MAX_NBT_MEMORY_BYTES = 262_144;
     public static final int MAX_NBT_BYTES = 16_384;
     public static final int MAX_NBT_DEPTH = 32;
@@ -63,7 +65,8 @@ public final class Messages {
                 APPEARANCE, capability(EquipmentAppearance.getDefaultInstance(), SERVER_TO_CLIENT),
                 GROUND_OPENED, capability(GroundOpened.getDefaultInstance(), SERVER_TO_CLIENT),
                 CLOSE_GROUND,
-                        capability(CloseGroundRequest.getDefaultInstance(), CLIENT_TO_SERVER));
+                        capability(CloseGroundRequest.getDefaultInstance(), CLIENT_TO_SERVER),
+                BAR, capability(BarRequest.getDefaultInstance(), CLIENT_TO_SERVER));
     }
 
     private static WireProtocol.Capability capability(

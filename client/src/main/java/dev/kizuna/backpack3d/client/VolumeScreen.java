@@ -49,6 +49,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     private static final int TEXT_INSET = 5;
     private static final int FOOTER_HEIGHT = 50;
     private static final int TOP = 42;
+    private static final int ACCESSORY_STRIP_OFFSET = 30;
     private static final int MIN_WINDOW_WIDTH = 158;
     private static final int MIN_WINDOW_HEIGHT = 180;
     private static final int RESTORE_WIDTH = 70;
@@ -71,6 +72,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     private final VolumeModule module;
     private final WornPreview player;
     private final ControlsHelp help;
+    private final AccessoryStrip accessories;
     private final Map<String, BagAnimation> animations = new LinkedHashMap<>();
     private final Map<String, InteriorRenderer> interiors = new HashMap<>();
     private final Map<String, LayerRangeSlider> layerSliders = new HashMap<>();
@@ -115,6 +117,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         this.exit = exit;
         player = new WornPreview(module);
         help = new ControlsHelp(module);
+        accessories = new AccessoryStrip(module);
     }
 
     void openedByKey() {
@@ -240,6 +243,9 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             }
         }
         drawRestores(context, mouseX, mouseY);
+        // 挂件条贴在人物脚下，人物取景不随窗口移动，所以条的位置也固定。
+        accessories.draw(context, font, (int) (width * PLAYER_CENTER_RATIO),
+                (int) (height * PLAYER_BASELINE_RATIO) + ACCESSORY_STRIP_OFFSET, mouseX, mouseY);
         player.drawDropTarget(context, font, mouseX, mouseY);
         // 附属只提供文本，不接管场景、窗口输入或原版 HUD。
         context.text(font, ContainerDetails.summary(), MARGIN, MARGIN,
@@ -622,6 +628,10 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             return true;
         }
         var window = windows.hitTest(x, y);
+        if (window == null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && clickAccessory(x, y)) {
+            releaseCapture();
+            return true;
+        }
         String owner = window == null ? "" : window.key().identity();
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && clickControl(owner, x, y)) {
             return true;
@@ -639,6 +649,29 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             }
         }
         return pressScene(event, doubleClick);
+    }
+
+    private boolean clickAccessory(double x, double y) {
+        // 标签切换展开；格子上：选着东西就整栈放进去，没选就把格里的取回物品栏。
+        var hit = accessories.hit(x, y);
+        if (hit == null) {
+            return false;
+        }
+        if (hit.ref() == null) {
+            accessories.open(accessories.open().equals(hit.tab()) ? "" : hit.tab());
+            return true;
+        }
+        if (module.busy()) {
+            return true;
+        }
+        if (!selected.isEmpty()) {
+            module.storeQuick(selectedPlayerStack == null ? selected : "", selectedPlayerStack, hit.ref());
+            clearSelection();
+        } else if (!hit.stack().isEmpty()) {
+            module.takeQuick(hit.ref());
+        }
+        hint = "";
+        return true;
     }
 
     private boolean clickControl(String owner, double x, double y) {
@@ -1132,6 +1165,11 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** 展开人物脚下某件挂件的格条，和点它的标签一样；空字符串收起。 */
+    public void openAccessory(String id) {
+        accessories.open(id);
     }
 
     public Set<String> openContainers() {

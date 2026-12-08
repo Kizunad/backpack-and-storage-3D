@@ -1,6 +1,6 @@
 # 通信和持久化
 
-适用：`0.1.0-SNAPSHOT`，业务协议 **v9**、Framework wire **v2**、玩家保存格式 **4**、地面保存格式 **1**，未发布。唯一消息定义为 `shared/src/main/proto/volume.proto`；生成 Java 类不提交。
+适用：`0.1.0-SNAPSHOT`，业务协议 **v10**、Framework wire **v2**、玩家保存格式 **5**、地面保存格式 **1**，未发布。唯一消息定义为 `shared/src/main/proto/volume.proto`；生成 Java 类不提交。
 
 2026-11-03：非容器装备新增 `State.wearables`、`SavedInventory.worn_wearables`、`Placement.wearable_layer` 与 `WornModel.wearable_slot`。旧格式 3 的纯容器存档可读，下一次转移升级为 4。层绑定、占格保留、广播隐私与双端更新要求见[非容器穿戴](Wearables.md)。
 
@@ -91,7 +91,9 @@ target=carried 表示在随身根容器里自动寻位，不使用地面容器�
 
 指定了格子的放置（auto_place=false）带 `any_orientation` 或 `preferred` 时拒绝：「指定了格子的放置不能试遍朝向」「只有存进随身容器才能指定优先容器」。字段号 14、15 留给挂件快捷栏。全部放不下时回执 REJECTED，原因「随身容器里放不下」（指定容器时是「<容器名>里放不下」），库存、修订号和幂等收据都不变。
 
-`bs3d:equip` 继续按当前修订号原子调整已穿戴容器的绝对挂点。幂等收据和地面原子日志不变；成功提交时使用当前玩家保存格式 4。
+`bs3d:equip` 继续按当前修订号原子调整已穿戴容器的绝对挂点。幂等收据和地面原子日志不变；成功提交时使用当前玩家保存格式 5。
+
+2026-12-07 起业务协议 v10、保存格式 5：挂件、直挂规则、快捷格转移（`quick_source`、`quick_target`）和挂件栏切换（`bs3d:bar`）见[挂件与挂件栏主手](Accessories.md)。
 
 ## 保存与嵌套
 
@@ -117,7 +119,7 @@ target=carried 表示在随身根容器里自动寻位，不使用地面容器�
 
 ## 升级与 API 变化
 
-业务消息 v9 给 `MoveRequest` 增加 `any_orientation`（16）和 `preferred`（17），随身自动寻位的顺序改为腰角、胸前、背后；两端需要同步升级，不能与 v8 混用。v8 增加非容器穿戴。v7 删除计时并增加的随身自动目标、地面消息与修订号，以及 v5 引入的 `bs3d:appearance` 继续保留。Framework 信封仍为 wire v2，protobuf 包名 `kizuna.backpack3d.v1` 保留，字段号不复用；没有地面目录的旧世界从空目录开始。
+业务消息 v10 增加挂件（`State` 字段 10–12、`MoveRequest` 的 `quick_source`（14）和 `quick_target`（15）、`bs3d:bar`，`WornModel.visible_segments`（6）与 `WearableSlot.rotation`（5）），见[挂件与挂件栏主手](Accessories.md)。v9 给 `MoveRequest` 增加 `any_orientation`（16）和 `preferred`（17），随身自动寻位的顺序改为腰角、胸前、背后；两端需要同步升级，不能与旧版本混用。v8 增加非容器穿戴。v7 删除计时并增加的随身自动目标、地面消息与修订号，以及 v5 引入的 `bs3d:appearance` 继续保留。Framework 信封仍为 wire v2，protobuf 包名 `kizuna.backpack3d.v1` 保留，字段号不复用；没有地面目录的旧世界从空目录开始。
 
 玩家保存格式写出 4，接受格式 3 的旧容器存档，下一次转移升级；格式 3 不得携带 `worn_wearables`。格式 1、2（两个固定容器）自首个实现提交起没有任何版本写出过，2026-11-01 随旧容器删除其升级路径，读到时按不支持的版本拒绝。新玩家不自动获赠容器。内景物品缺少 `base_size` 时以当前 `size` 作为未旋转占格，已穿戴非容器装备必须保存有效 `base_size`。新格式不可交给旧版写入。
 

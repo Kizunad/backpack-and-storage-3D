@@ -2,6 +2,7 @@ package dev.kizuna.backpack3d.server;
 
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornAccessory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornWearable;
 import dev.kizuna.backpack3d.service.TransferService;
@@ -40,7 +41,8 @@ public final class DeathDrops {
         cancelPending(player, level);
         SavedInventory data = ((PlayerStorage) player).bs3d$getInventory();
         if (level.getGameRules().get(GameRules.KEEP_INVENTORY)
-                || (data.getWornCount() == 0 && data.getWornWearablesCount() == 0)) {
+                || (data.getWornCount() == 0 && data.getWornWearablesCount() == 0
+                        && data.getWornAccessoriesCount() == 0 && !data.hasBar())) {
             return;
         }
         var registries = player.registryAccess();
@@ -52,11 +54,17 @@ public final class DeathDrops {
         for (WornWearable worn : data.getWornWearablesList()) {
             wearables.add(StackCodec.decode(worn.getStackNbt(), registries));
         }
+        // 挂件整件掉成物品，格内物品留在挂件物品里；直挂物品掉的就是它自己。
+        for (WornAccessory worn : data.getWornAccessoriesList()) {
+            wearables.add(StackCodec.decode(worn.getStackNbt(), registries));
+        }
         SavedInventory next = data.toBuilder()
                 .setFormatVersion(TransferService.SAVE_VERSION)
                 .setRevision(Math.addExact(data.getRevision(), 1))
                 .clearWorn()
                 .clearWornWearables()
+                .clearWornAccessories()
+                .clearBar()
                 .build();
         List<GroundInventory.Entry> placed = new ArrayList<>();
         List<ItemStack> loose = new ArrayList<>();

@@ -78,15 +78,7 @@ public final class CursorTransfer {
 
     static SavedInventory saveCandidate(SavedInventory previous, ContainerTree tree) {
         // 修订号加一，穿戴根和原版槽位根都从候选树写出；改写已存物品也用同一份写法。
-        return
-                previous.toBuilder()
-                        .setFormatVersion(TransferService.SAVE_VERSION)
-                        .setRevision(Math.addExact(previous.getRevision(), 1))
-                        .clearWorn()
-                        .addAllWorn(tree.worn())
-                        .clearWornWearables()
-                        .addAllWornWearables(tree.wornWearables())
-                        .build();
+        return tree.saved(previous).setRevision(Math.addExact(previous.getRevision(), 1)).build();
     }
 
     private record CursorContext(ContainerTree tree, List<ItemStack> inventory,

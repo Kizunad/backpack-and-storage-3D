@@ -1,17 +1,25 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.api.AccessoryAppearance;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipmentAppearance;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornModel;
+import dev.kizuna.backpack3d.service.ContainerTree;
 import dev.kizuna.inventoryui.server.ServerConnection;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,7 +47,8 @@ final class WornEquipmentSync {
         // 看得见谁由追踪事件记好，这里不再逐个玩家现查追踪集合。
         for (UUID tracked : TrackedPlayers.seenBy(viewer.getUUID())) {
             // 按所在世界找人，不查在线名单：别的模组放进世界、没有登录连接的玩家实体同样要同步外观。
-            if (!(viewer.level().getPlayerByUUID(tracked) instanceof ServerPlayer player)) {
+            // 用实体表按 UUID 直取；getPlayerByUUID 逐个扫世界里的玩家，每位观察者每 tick 再乘一遍就是 O(n³)。
+            if (!(viewer.level().getEntity(tracked) instanceof ServerPlayer player)) {
                 continue;
             }
             visible.add(tracked);
@@ -102,7 +111,44 @@ final class WornEquipmentSync {
             }
         }
         addWearables(appearance, saved, registries);
+        addAccessories(appearance, saved, registries);
         return appearance.build();
+    }
+
+    private static void addAccessories(EquipmentAppearance.Builder appearance,
+                                        SavedInventory saved, HolderLookup.Provider registries) {
+        // 旁观者看得到挂件模型和格里是什么种类（露出的剑柄、背上的弓），不带数量、附魔与名称。
+        if (saved.getWornAccessoriesCount() == 0) {
+            return;
+        }
+        var tree = new ContainerTree(registries, saved, new ArrayList<>());
+        // 背后背着容器时，背上的挂件改用清单里的第二组偏移，挂到背包外沿，不穿模。
+        boolean pack = saved.getWornList().stream().anyMatch(worn -> worn.getMount() == Mount.TORSO_BACK);
+        for (var accessory : tree.accessories()) {
+            var binding = accessory.getBinding();
+            if (pack) {
+                binding = binding.toBuilder().setOffset(accessory.getOffsetWithPack()).build();
+            }
+            var model = WornModel.newBuilder()
+                    .setItemType(accessory.getItemType())
+                    .setWearableSlot(binding);
+            List<ItemStack> contents = new ArrayList<>();
+            for (var slot : accessory.getSlotsList()) {
+                String shown = "";
+                ItemStack stack = ItemStack.EMPTY;
+                if (!slot.getStackNbt().isEmpty()) {
+                    stack = StackCodec.decode(slot.getStackNbt(), registries);
+                    shown = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                }
+                contents.add(stack);
+                model.addShownItems(shown);
+            }
+            if (!accessory.getSling()) {
+                model.addAllVisibleSegments(
+                        AccessoryAppearance.segments(Identifier.parse(accessory.getItemType()), contents));
+            }
+            appearance.addModels(model.build());
+        }
     }
 
     private static void addWearables(EquipmentAppearance.Builder appearance,

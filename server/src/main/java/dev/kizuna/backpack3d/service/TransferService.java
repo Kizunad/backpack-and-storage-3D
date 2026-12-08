@@ -31,7 +31,9 @@ import net.minecraft.world.item.equipment.Equippable;
 
 /** 先构造完整候选，再在同一调用内核对来源并原子提交。 */
 public final class TransferService {
-    public static final int SAVE_VERSION = 4;
+    public static final int SAVE_VERSION = 5;
+    // 格式 4：有非容器穿戴物，没有挂件和快捷栏；读得进来，下一次转移升到 5。
+    private static final int WEARABLE_SAVE_VERSION = 4;
     private static final int CONTAINER_SAVE_VERSION = 3;
     private final Function<ItemStack, Size> sizes;
 
@@ -47,8 +49,11 @@ public final class TransferService {
         // 先拒绝不支持或过大的存档，再逐类检查身份、装备和物品内容。
         // 第 1、2 版固定容器存档没有任何已提交版本写出过，升级路径已随旧容器物品删除。
         int version = data.getFormatVersion();
-        if (version != SAVE_VERSION && version != CONTAINER_SAVE_VERSION) {
+        if (version != SAVE_VERSION && version != WEARABLE_SAVE_VERSION && version != CONTAINER_SAVE_VERSION) {
             throw new IllegalArgumentException("不支持的库存保存版本：" + version);
+        }
+        if (version < SAVE_VERSION && (data.getWornAccessoriesCount() != 0 || data.hasBar())) {
+            throw new IllegalArgumentException("旧版库存不能包含挂件或快捷栏");
         }
         if (version == CONTAINER_SAVE_VERSION && data.getWornWearablesCount() != 0) {
             throw new IllegalArgumentException("旧版库存不能包含非容器穿戴物");
@@ -157,11 +162,20 @@ public final class TransferService {
         if (!request.getPreferred().isEmpty() && !carried) {
             throw new IllegalArgumentException("只有存进随身容器才能指定优先容器");
         }
+        if (request.hasQuickTarget() != request.getTarget().equals(Volumes.QUICK)) {
+            throw new IllegalArgumentException("快捷格目标与格位必须同时指定");
+        }
+        if (request.hasQuickSource() && !request.getItem().isEmpty()) {
+            throw new IllegalArgumentException("快捷格来源不能同时指定已存物品");
+        }
     }
 
     private ContainerTree.Entry takeSource(Account account, MoveRequest request,
                                             ContainerTree tree, List<ItemStack> originalInventory) {
-        // 身体来源先验证当前槽位，内景来源由容器树按实例身份取出。
+        // 身体来源先验证当前槽位，内景来源由容器树按实例身份取出，快捷格来源按挂件与格序取出。
+        if (request.hasQuickSource()) {
+            return tree.takeQuick(request.getQuickSource(), request.getOperation(), this::sizeOf);
+        }
         if (request.getItem().isEmpty()) {
             int slot = request.getPlayerSlot();
             if (request.getTarget().equals(Volumes.PLAYER)) {
@@ -203,6 +217,7 @@ public final class TransferService {
                 tree.wear(source, request.getWornTarget());
             }
             case Volumes.CARRIED -> tree.placeCarried(source, request);
+            case Volumes.QUICK -> tree.placeQuick(source, request.getQuickTarget());
             default -> tree.place(source, request);
         }
     }
@@ -242,16 +257,7 @@ public final class TransferService {
     private static SavedInventory withReceipt(
             SavedInventory previous, ContainerTree tree, MoveRequest request) {
         // 库存和幂等收据写入同一个候选；提交失败时两者都不会生效。
-        var next =
-                previous.toBuilder()
-                        .setFormatVersion(SAVE_VERSION)
-                        .setRevision(Math.addExact(previous.getRevision(), 1))
-                        .clearItems()
-                        .clearPlacements()
-                        .clearWorn()
-                        .addAllWorn(tree.worn())
-                        .clearWornWearables()
-                        .addAllWornWearables(tree.wornWearables());
+        var next = tree.saved(previous).setRevision(Math.addExact(previous.getRevision(), 1));
         if (next.getReceiptsCount() == Messages.RECEIPT_LIMIT) {
             next.removeReceipts(0);
         }
@@ -282,13 +288,9 @@ public final class TransferService {
             throw new IllegalArgumentException("库存版本已变化，请重试");
         }
         tree.reposition(request.getPlacement());
-        SavedInventory next =
-                account.data().toBuilder()
-                        .setFormatVersion(SAVE_VERSION)
-                        .clearWorn()
-                        .addAllWorn(tree.worn())
-                        .setRevision(Math.addExact(account.data().getRevision(), 1))
-                        .build();
+        SavedInventory next = tree.saved(account.data())
+                .setRevision(Math.addExact(account.data().getRevision(), 1))
+                .build();
         validate(next, account.registries());
         account.commit(next, vanilla);
     }

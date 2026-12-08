@@ -120,10 +120,11 @@ public final class WornPreview {
     public static void register(EquipmentAppearances appearances) {
         // 通过 Fabric 的渲染层入口使用真实 body 变换，不再把容器单独摆在人物两侧。
         var worldRenderer = new WorldEquipmentRenderer(appearances);
+        var accessoryRenderer = new AccessoryRenderer(appearances);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register(
                 (type, renderer, helper, context) -> {
                     if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
-                        helper.register(new Attachment(avatarRenderer, worldRenderer));
+                        helper.register(new Attachment(avatarRenderer, worldRenderer, accessoryRenderer));
                     }
                 });
     }
@@ -223,7 +224,7 @@ public final class WornPreview {
                 return precise;
             }
         }
-        return ModelEquipment.placement(stack);
+        return ModelEquipment.placement(stack, module.state());
     }
 
     public boolean openEquipmentMenu(double x, double y) {
@@ -491,10 +492,13 @@ public final class WornPreview {
 
     private static final class Attachment extends RenderLayer<AvatarRenderState, PlayerModel> {
         private final WorldEquipmentRenderer worldRenderer;
+        private final AccessoryRenderer accessoryRenderer;
 
-        Attachment(RenderLayerParent<AvatarRenderState, PlayerModel> context, WorldEquipmentRenderer worldRenderer) {
+        Attachment(RenderLayerParent<AvatarRenderState, PlayerModel> context, WorldEquipmentRenderer worldRenderer,
+                   AccessoryRenderer accessoryRenderer) {
             super(context);
             this.worldRenderer = worldRenderer;
+            this.accessoryRenderer = accessoryRenderer;
         }
 
         @Override
@@ -514,6 +518,7 @@ public final class WornPreview {
             var body = ModelAsset.copy(matrices);
             getParentModel().body.translateAndRotate(body);
             worldRenderer.render(state, body, collector, light);
+            accessoryRenderer.render(state, getParentModel(), matrices, collector, light);
         }
     }
 }

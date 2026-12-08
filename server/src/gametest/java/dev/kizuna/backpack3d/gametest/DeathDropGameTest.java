@@ -10,6 +10,12 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Size;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornWearable;
 import dev.kizuna.backpack3d.server.DeathDrops;
+import dev.kizuna.backpack3d.server.VolumeServer;
+import dev.kizuna.backpack3d.server.VolumeSession;
+import dev.kizuna.backpack3d.service.TransferService;
+import dev.kizuna.backpack3d.protocol.Messages;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.State;
+import java.lang.reflect.Field;
 import dev.kizuna.backpack3d.server.GroundInventory;
 import dev.kizuna.backpack3d.server.InventoryAccess;
 import dev.kizuna.backpack3d.server.PlayerStorage;
@@ -382,6 +388,64 @@ public final class DeathDropGameTest {
             remove(context, respawned);
         } finally {
             keepInventory(context, keep);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void groundRecoveryDropsOpenBagsWithoutBreakingTheSessionTick(GameTestHelper context) throws Exception {
+        // 云审查 C1 轻 1：地面日志过了提交点没写完时地面库存进恢复态，GroundInventory.get 一律抛
+        // IllegalStateException。开着地面背包的会话每 tick 都会碰地面库存，异常不能打进服务器循环：
+        // tick 照常走完，地面窗口作废，快照里不再有它；再开地面背包是普通拒绝。整条在一次服务器调用里做完，
+        // 恢复态只在这一段里开着，不和别的用例交错。
+        floor(context);
+        ServerPlayer dead = player(context, STAND);
+        ServerPlayer viewer = player(context, STAND.offset(0, 0, 2));
+        boolean keep = keepInventory(context, false);
+        var server = context.getLevel().getServer();
+        var ground = GroundInventory.get(server);
+        Field recovering = GroundInventory.class.getDeclaredField("recoveryRequired");
+        recovering.setAccessible(true);
+        List<State> states = new ArrayList<>();
+        VolumeSession session = null;
+        String bag = null;
+        try {
+            equip(context, dead);
+            BlockPos origin = dead.blockPosition();
+            dead.kill(context.getLevel());
+            List<GroundBagBlockEntity> bags = bagsNear(context, origin);
+            context.assertTrue(!bags.isEmpty(), "死亡没有落下地面背包");
+            bag = bags.getFirst().container();
+
+            session = new VolumeSession(server, TestConnections.recording(viewer, Messages.STATE, states),
+                    new TransferService(stack -> VolumeServer.RULES.material(stack).size()), VolumeServer.RULES);
+            session.openGround(bag);
+            context.assertTrue(states.getLast().getGroundRevisionsMap().containsKey(bag), "地面背包没有打开");
+
+            recovering.setBoolean(ground, true);
+            states.clear();
+            session.tick();
+            context.assertTrue(!states.isEmpty(), "恢复态下 tick 没有重发快照");
+            context.assertTrue(states.getLast().getGroundRevisionsCount() == 0, "恢复态下快照里还有地面背包");
+            boolean refused = false;
+            try {
+                session.openGround(bag);
+            } catch (IllegalArgumentException expected) {
+                refused = true;
+            }
+            context.assertTrue(refused, "恢复态下还能打开地面背包");
+            session.tick();
+            remove(context, respawn(context, dead));
+        } finally {
+            recovering.setBoolean(ground, false);
+            if (session != null) {
+                session.close();
+            }
+            if (bag != null) {
+                ground.release(viewer.getUUID(), bag);
+            }
+            keepInventory(context, keep);
+            remove(context, viewer);
         }
         context.succeed();
     }

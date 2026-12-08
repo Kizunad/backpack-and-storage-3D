@@ -21,8 +21,9 @@ final class GroundAccount implements Account {
     GroundAccount(ServerPlayer player, Set<String> accessible) {
         this.player = player;
         personal = new PlayerAccount(player);
-        storage = GroundInventory.get(player.level().getServer());
         this.accessible = Set.copyOf(accessible);
+        // 没开地面背包时不碰地面库存：它进了恢复态也照样能读写随身库存。
+        storage = this.accessible.isEmpty() ? null : GroundInventory.get(player.level().getServer());
     }
 
     @Override

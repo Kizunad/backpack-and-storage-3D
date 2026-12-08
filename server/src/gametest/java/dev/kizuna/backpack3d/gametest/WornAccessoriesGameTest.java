@@ -1,0 +1,201 @@
+package dev.kizuna.backpack3d.gametest;
+
+import static dev.kizuna.backpack3d.gametest.AccessoryFixtures.*;
+
+import dev.kizuna.backpack3d.api.AccessoryAppearance;
+import dev.kizuna.backpack3d.api.WornAccessories;
+import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.protocol.StackCodec;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipmentAppearance;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableSlot;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
+import dev.kizuna.backpack3d.service.ContainerTree;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
+import dev.kizuna.backpack3d.server.HeldRedirect;
+import java.lang.reflect.Method;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * 附属读写身上挂件格的公开入口（剑鞘给鞘里的剑掉耐久、断成断剑就靠它），
+ * 以及按格内物品决定挂件模型画哪几段的可见段登记。
+ */
+public final class WornAccessoriesGameTest {
+    private static final int WORN_DAMAGE = 10;
+    private static final int CASE_SLOT = 0;
+    private static final int EMPTY_SLOT = 1;
+    private static final int NO_SUCH_SLOT = 5;
+    // 与 data/bs3d_gametest/bs3d/slings/bow.json 的 offset、offset_with_pack 第三项一致，单位为方块。
+    private static final float BOW_OFFSET_Z = 0.2f;
+    private static final float BOW_PACK_OFFSET_Z = 0.35f;
+    // 同一文件 binding.rotation 的 z，单位为度；换第二组偏移时旋转不变。
+    private static final float BOW_ROTATION_Z = -79f;
+    private static final Identifier BASKET = Identifier.fromNamespaceAndPath("bs3d", "gu_jia_bei_lou");
+
+    @GameTest
+    public void replaceSwapsOnlyWhenTheSlotStillHoldsTheExpectedStack(GameTestHelper context) {
+        // 对不上、不合过滤、格不存在、挂件不在身上都不换；对得上才换，存档修订号加一。
+        ServerPlayer player = player(context);
+        try {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            String sheath = wear(player, accessory(player, SWORD_CASE, List.of(sword, ItemStack.EMPTY)), SWORD_LAYER);
+            var slots = WornAccessories.slots(player);
+            context.assertTrue(slots.size() == 2, "剑匣应列出两格，实际 " + slots.size());
+            var first = slots.get(CASE_SLOT);
+            context.assertTrue(first.accessoryId().equals(sheath) && first.type().equals(SWORD_CASE)
+                            && first.layer().equals(SWORD_LAYER) && first.index() == CASE_SLOT
+                            && first.stack().is(Items.IRON_SWORD) && !first.held(),
+                    "第一格列得不对：" + first);
+            context.assertTrue(slots.get(EMPTY_SLOT).stack().isEmpty(), "第二格应为空");
+            first.stack().setDamageValue(WORN_DAMAGE);
+            context.assertTrue(slot(player, SWORD_LAYER, CASE_SLOT).getDamageValue() == 0, "列出的不是副本");
+
+            ItemStack worn = sword.copy();
+            worn.setDamageValue(WORN_DAMAGE);
+            long revision = data(player).getRevision();
+            context.assertTrue(!WornAccessories.replace(player, sheath, CASE_SLOT, new ItemStack(Items.DIAMOND_SWORD), worn),
+                    "expected 对不上也换了");
+            context.assertTrue(!WornAccessories.replace(player, sheath, CASE_SLOT, sword, new ItemStack(Items.APPLE)),
+                    "剑匣收进了苹果");
+            context.assertTrue(!WornAccessories.replace(player, sheath, NO_SUCH_SLOT, sword, worn), "不存在的格也换了");
+            context.assertTrue(!WornAccessories.replace(player, UUID.randomUUID().toString(), CASE_SLOT, sword, worn),
+                    "不在身上的挂件也换了");
+            context.assertTrue(data(player).getRevision() == revision, "拒绝时存档变了");
+
+            context.assertTrue(WornAccessories.replace(player, sheath, CASE_SLOT, sword, worn), "对得上却没换");
+            ItemStack stored = slot(player, SWORD_LAYER, CASE_SLOT);
+            context.assertTrue(stored.is(Items.IRON_SWORD) && stored.getDamageValue() == WORN_DAMAGE,
+                    "换完挂件里不是掉了耐久的剑：" + stored.getDamageValue());
+            context.assertTrue(data(player).getRevision() == revision + 1, "换了以后修订号没加一");
+            context.assertTrue(WornAccessories.replace(player, sheath, CASE_SLOT, worn, ItemStack.EMPTY), "清不空这一格");
+            context.assertTrue(slot(player, SWORD_LAYER, CASE_SLOT).isEmpty(), "清空以后格里还有东西");
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void replacingTheHeldSlotChangesTheMainHand(GameTestHelper context) {
+        // 这一格正被挂件栏当主手时，换完主手就是新的物品，原版背包里不多不少。
+        ServerPlayer player = player(context);
+        try {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            String sheath = wear(player, accessory(player, SWORD_CASE, List.of(sword, ItemStack.EMPTY)), SWORD_LAYER);
+            HeldRedirect.switchBar(player, true, ref(sheath, CASE_SLOT));
+            context.assertTrue(WornAccessories.slots(player).get(CASE_SLOT).held(), "选中的格没标成主手");
+            context.assertTrue(player.getMainHandItem().is(Items.IRON_SWORD), "主手不是剑匣里的剑");
+            int vanilla = player.getInventory().countItem(Items.STONE_SWORD);
+            context.assertTrue(WornAccessories.replace(player, sheath, CASE_SLOT, sword, new ItemStack(Items.STONE_SWORD)),
+                    "主手那一格换不了");
+            context.assertTrue(player.getMainHandItem().is(Items.STONE_SWORD), "主手没跟着换");
+            context.assertTrue(slot(player, SWORD_LAYER, CASE_SLOT).is(Items.STONE_SWORD), "挂件里没换");
+            context.assertTrue(player.getInventory().countItem(Items.STONE_SWORD) == vanilla
+                            && player.getInventory().countItem(Items.IRON_SWORD) == 0,
+                    "原版背包里多出或少了剑");
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void visibleSegmentsFollowTheSlotContents(GameTestHelper context) throws ReflectiveOperationException {
+        // 登记了可见段的挂件：外观里按格内物品给出组名；空匣只画匣身，有剑再加剑柄。没登记的不带组名。
+        ServerPlayer player = player(context);
+        Method forget = AccessoryAppearance.class.getDeclaredMethod("forget", Identifier.class);
+        forget.setAccessible(true);
+        AccessoryAppearance.register(SWORD_CASE,
+                contents -> contents.get(CASE_SLOT).isEmpty() ? List.of("case") : List.of("case", "hilt"));
+        try {
+            String sheath = wear(player, accessory(player, SWORD_CASE, List.of(ItemStack.EMPTY, ItemStack.EMPTY)),
+                    SWORD_LAYER);
+            wear(player, accessory(player, FOOD_POUCH, List.of()), FOOD_LAYER);
+            context.assertTrue(segments(player, SWORD_CASE).equals(List.of("case")),
+                    "空匣的可见段不对：" + segments(player, SWORD_CASE));
+            context.assertTrue(segments(player, FOOD_POUCH).isEmpty(), "没登记的挂件带了组名");
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            context.assertTrue(WornAccessories.replace(player, sheath, CASE_SLOT, ItemStack.EMPTY, sword), "放不进剑");
+            context.assertTrue(segments(player, SWORD_CASE).equals(List.of("case", "hilt")),
+                    "有剑以后可见段不对：" + segments(player, SWORD_CASE));
+            boolean refused = false;
+            try {
+                AccessoryAppearance.register(SWORD_CASE, contents -> List.of());
+            } catch (IllegalStateException expected) {
+                refused = true;
+            }
+            context.assertTrue(refused, "同一种挂件登记了两次可见段");
+        } finally {
+            forget.invoke(null, SWORD_CASE);
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void backAccessoriesMoveOutwardWhenAPackIsOnTheBack(GameTestHelper context)
+            throws ReflectiveOperationException {
+        // 背上的弓：没背包时用 binding 的偏移，背上背篓以后改用 offset_with_pack，外观里跟着变。
+        ServerPlayer player = player(context);
+        try {
+            wear(player, new ItemStack(Items.BOW), BOW_LAYER);
+            context.assertTrue(bowOffsetZ(player) == BOW_OFFSET_Z, "没背包时弓的偏移不对：" + bowOffsetZ(player));
+            context.assertTrue(bowRotationZ(player) == BOW_ROTATION_Z, "弓的旋转没进外观：" + bowRotationZ(player));
+            var storage = storage(player);
+            storage.bs3d$setInventory(storage.bs3d$getInventory().toBuilder()
+                    .addWorn(WornContainer.newBuilder()
+                            .setStackNbt(StackCodec.encode(ContainerItems.create(BASKET), player.registryAccess()))
+                            .setMount(Mount.TORSO_BACK)
+                            .setWaistAngleDegrees(ContainerTree.defaultAngle(Mount.TORSO_BACK)))
+                    .build());
+            context.assertTrue(bowOffsetZ(player) == BOW_PACK_OFFSET_Z,
+                    "背上背篓后弓没改用第二组偏移：" + bowOffsetZ(player));
+            context.assertTrue(bowRotationZ(player) == BOW_ROTATION_Z,
+                    "换第二组偏移时弓的旋转丢了：" + bowRotationZ(player));
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    private static float bowOffsetZ(ServerPlayer player) throws ReflectiveOperationException {
+        return bowSlot(player).getOffset().getZ();
+    }
+
+    private static float bowRotationZ(ServerPlayer player) throws ReflectiveOperationException {
+        return bowSlot(player).getRotation().getZ();
+    }
+
+    private static WearableSlot bowSlot(ServerPlayer player) throws ReflectiveOperationException {
+        return appearance(player).getModelsList().stream()
+                .filter(model -> model.getItemType().equals("minecraft:bow"))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("外观里没有背上的弓"))
+                .getWearableSlot();
+    }
+
+    private static EquipmentAppearance appearance(ServerPlayer player) throws ReflectiveOperationException {
+        Class<?> sync = Class.forName("dev.kizuna.backpack3d.server.WornEquipmentSync");
+        Method build = sync.getDeclaredMethod("appearance", UUID.class, int.class, String.class,
+                SavedInventory.class, HolderLookup.Provider.class);
+        build.setAccessible(true);
+        return (EquipmentAppearance) build.invoke(null, player.getUUID(), player.getId(), "test",
+                data(player), player.registryAccess());
+    }
+
+    private static List<String> segments(ServerPlayer player, Identifier type) throws ReflectiveOperationException {
+        return appearance(player).getModelsList().stream()
+                .filter(model -> model.getItemType().equals(type.toString()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("外观里没有 " + type))
+                .getVisibleSegmentsList();
+    }
+}

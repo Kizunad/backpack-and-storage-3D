@@ -22,6 +22,7 @@ message ItemEntry {
     PlainItem plain = 10;
     ContainerItem container = 11;
     WearableItem wearable = 12;
+    AccessoryItem accessory = 13;
   }
 }
 
@@ -56,6 +57,21 @@ message WearableItem {
   string model = 2; // 必填完整模型 ID，与 config.toml 中 [[models]] 的 id 相同。
   repeated kizuna.backpack3d.v1.WearableSlot slots = 3; // 外观层、PA 骨名和模型局部偏移。
   ModelAsset asset = 4; // 可选：随附属 JAR 分发的模型资产。
+}
+
+// 挂件：绑在挂件层上，自带 1..9 个有过滤条件的快捷格；不可堆叠，有实例身份，不能当收纳目标。
+message AccessoryItem {
+  string title = 1; // 必填显示标题。
+  string model = 2; // 必填完整模型 ID。
+  kizuna.backpack3d.v1.WearableSlot binding = 3; // layer 必须是五个挂件层之一，不写 segment。
+  kizuna.backpack3d.v1.WearableOffset offset_with_pack = 4; // 身上有背包时的偏移；省略同 binding.offset。
+  repeated kizuna.backpack3d.v1.QuickSlotSpec slots = 5; // 1..9 格。
+  string color = 6; // 必填 #RRGGBB，挂件栏格边色。
+  string icon = 7; // 必填组图标贴图 ID。
+  uint32 draw_ticks = 8; // 必填基础取用刻数 1..200。
+  string draw_animation = 9; // 必填取用动作剪辑 ID，每种挂件各自一段。
+  repeated string draw_muscles = 10; // 取用动作参与的肌肉 ID，至少一个，不重复。
+  ModelAsset asset = 11; // 可选随 JAR 分发的模型。
 }
 
 // 路径相对于清单文件所在目录，必须留在该目录内并使用正斜杠。

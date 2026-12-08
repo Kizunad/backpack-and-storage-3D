@@ -11,6 +11,8 @@ public final class Volumes {
     public static final String PLAYER = "player";
     public static final String CARRIED = "carried";
     public static final String WORN = "worn";
+    // 目标或来源是身上挂件的快捷格，具体哪一格由 quick_target / quick_source 指定。
+    public static final String QUICK = "quick";
     public static final Size UNIT = size(1, 1, 1);
 
     private Volumes() {}

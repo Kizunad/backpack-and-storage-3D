@@ -8,7 +8,9 @@ import dev.kizuna.backpack3d.item.ContainerSounds.Action;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.Volumes;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.BarRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CancelRequest;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Cell;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
@@ -116,6 +118,8 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         outgoing(bindings, Messages.EQUIP, EquipRequest.getDefaultInstance());
         outgoing(bindings, Messages.CANCEL, CancelRequest.getDefaultInstance());
         outgoing(bindings, Messages.CLOSE_GROUND, CloseGroundRequest.getDefaultInstance());
+        outgoing(bindings, Messages.BAR, BarRequest.getDefaultInstance());
+        new ClientHeldHand(this::state).register();
         message(
                 bindings,
                 Messages.GROUND_OPENED,
@@ -320,6 +324,15 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
 
     public State state() {
         return state;
+    }
+
+    /** 请服务器切换快捷栏；select 为 null 时沿用上次的挂件栏选中格。结果随下一份快照回来。 */
+    public void switchBar(boolean accessory, QuickSlotRef select) {
+        var request = BarRequest.newBuilder().setSession(state.getSession()).setAccessory(accessory);
+        if (select != null) {
+            request.setSelect(select);
+        }
+        send(Messages.BAR, request.build());
     }
 
     public EquipmentAppearances appearances() {
@@ -633,6 +646,35 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         request(request.build());
     }
 
+    /** 整栈放进身上挂件的一格：来源是内景物品 ID，或按下时的身体栈快照。 */
+    public void storeQuick(String item, PlayerSlotStack source, QuickSlotRef target) {
+        if (!ready() || busy()) {
+            return;
+        }
+        var request = base().setTarget(Volumes.QUICK).setQuickTarget(target);
+        if (source != null) {
+            if (!canMovePlayerStack(source)) {
+                return;
+            }
+            request.setPlayerSlot(source.getPlayerSlot())
+                    .setStackFingerprint(StackCodec.fingerprint(source.getStackNbt()));
+        } else {
+            request.setItem(item);
+        }
+        request(request.build());
+    }
+
+    /** 把挂件一格里的物品取回原版物品栏；直挂的弓取下就是把它自己收回。 */
+    public void takeQuick(QuickSlotRef source) {
+        if (!ready() || busy()) {
+            return;
+        }
+        request(base().setQuickSource(source)
+                .setTarget(Volumes.PLAYER)
+                .setAutoPlace(true)
+                .build());
+    }
+
     public void unequip(String item, long revision) {
         // 只允许当前画面列出的挂载根装备；事务负责主背包容量、归属与幂等校验。
         if (!ready() || busy() || state.getRevision() != revision
@@ -670,7 +712,9 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         // 仅防止同一来源重复提交，不限制角色移动或页面关闭。
         requestedOperation = value.getOperation();
         pendingItem = value.getItem();
-        if (pendingItem.isEmpty()) {
+        if (value.hasQuickSource()) {
+            pendingItem = "quick:" + value.getQuickSource().getAccessory() + "#" + value.getQuickSource().getSlot();
+        } else if (pendingItem.isEmpty()) {
             pendingItem = playerSlotPreviewId(value.getPlayerSlot());
         }
         send(Messages.MOVE, value);

@@ -195,7 +195,7 @@ public final class StoredTakeGameTest {
             String tooMany = refused(player, before.getRevision(), id, STORED + 1);
             context.assertTrue(range.equals(tooMany), "数量超过这一组时的原因不对：" + tooMany);
             String container = refused(player, before.getRevision(), pouch, 1);
-            context.assertTrue("容器和穿戴物品不能改写".equals(container), "取容器时的原因不对：" + container);
+            context.assertTrue("容器、穿戴物品和挂件不能改写".equals(container), "取容器时的原因不对：" + container);
             context.assertTrue(data(player).equals(before) && same(held, snapshot(player)), "被拒绝的取出改了库存");
         } finally {
             remove(context, player);

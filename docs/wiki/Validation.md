@@ -1,6 +1,16 @@
 # 验证状态
 
-适用：`0.1.0-SNAPSHOT`，业务协议 **v8**，玩家保存格式 **4**、地面保存格式 **1**，尚未发布。
+适用：`0.1.0-SNAPSHOT`，业务协议 **v10**，玩家保存格式 **5**、地面保存格式 **1**，尚未发布。
+
+## 2026-12-07：挂件佩戴渲染与附属读写挂件格（第 5 刀）
+
+- `WornAccessoriesGameTest.replaceSwapsOnlyWhenTheSlotStillHoldsTheExpectedStack`：`expected` 对不上、不合过滤、格不存在、挂件不在身上都不换且修订号不变；对得上才换，修订号加一；列出的格是副本。
+- `WornAccessoriesGameTest.replacingTheHeldSlotChangesTheMainHand`：正当主手的那一格换完，主手就是新物品，原版背包不多不少。
+- `WornAccessoriesGameTest.visibleSegmentsFollowTheSlotContents`：登记了可见段的挂件，外观里的组名随格内物品变；没登记的不带组名；重复登记被拒。
+- `WornAccessoriesGameTest.backAccessoriesMoveOutwardWhenAPackIsOnTheBack`：背上背篓后，背上的弓在外观里改用 `offset_with_pack`。
+- `AccessoryAppearanceTest`（单测）：解析器拿到的是副本；解析器抛错、返回 `null`、名单含 `null` 都照整件画。
+- `AccessoryRegistrationsTest`：骨名不在挂件骨表里（例如写成原版部件名 `body`）整份清单拒绝。
+- 客户端 `runClientAccessoryStrip` 另截 `worn-accessories-back`、`worn-accessories-front`、`worn-accessories-empty-case`（夹具模型是几块纯色方块）。
 
 ## 2026-12-04：云端审查 C1 修复与保存口径
 
@@ -14,6 +24,8 @@
 - `GroundTransferTest.storedItemIdentityIsAssignedByServerNotByClientOperation`：存入物品的实例 ID 由服务端生成，不用客户端操作号。
 - `GroundMarkerGameTest`：流体冲不走、凋灵与末影龙毁不掉地面标记；区块重载不覆盖标记格里已放的方块。
 - `GroundInventoryTest.catalogIsGroupedByDimensionAndChunkForChunkLoads`：区块载入只看本区块的包。
+- `DeathDropGameTest.groundRecoveryDropsOpenBagsWithoutBreakingTheSessionTick`（审查轻 1）：地面库存进恢复态后，开着地面背包的会话 tick 不再抛 `IllegalStateException`，地面窗口作废、快照里不再有它，再开是普通拒绝。
+- `WornEquipmentSyncGameTest.trackedPlayerAppearanceReachesTheViewer`（审查轻 3）：外观同步改用世界实体表按 UUID 直取被追踪的玩家（原来逐个扫玩家，总量 O(n³)），看得见的玩家照样收到外观。旧查法这条也过，所以负对照是把查找改成恒找不到；复杂度没有测。
 
 ## 2026-11-13：生存合成配方
 

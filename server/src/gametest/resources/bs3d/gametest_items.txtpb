@@ -8,3 +8,56 @@ items {
     slots { layer: "cape" bone: "chest" }
   }
 }
+
+# 挂件验收夹具：工具套五个固定格、食物囊收带食物组件的物品、剑匣收剑。只在 GameTest 服务器里登记。
+items {
+  id: "bs3d_gametest:tool_roll"
+  accessory {
+    title: "工具套夹具"
+    model: "bs3d_gametest:tool_roll"
+    binding { layer: "acc_right_thigh" bone: "r_thigh" }
+    slots { filter { tag: "minecraft:pickaxes" } max_count: 1 }
+    slots { filter { tag: "minecraft:axes" } max_count: 1 }
+    slots { filter { tag: "minecraft:shovels" } max_count: 1 }
+    slots { filter { tag: "minecraft:hoes" } max_count: 1 }
+    slots { filter { item: "minecraft:shears" } max_count: 1 }
+    color: "#E0B040"
+    icon: "bs3d_gametest:tool_roll_icon"
+    draw_ticks: 6
+    draw_animation: "bs3d_gametest:draw_tool_roll"
+    draw_muscles: "right_arm"
+    draw_muscles: "waist"
+  }
+}
+items {
+  id: "bs3d_gametest:food_pouch"
+  accessory {
+    title: "食物囊夹具"
+    model: "bs3d_gametest:food_pouch"
+    binding { layer: "acc_left_hip" bone: "pelvis" }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    color: "#6FBF5A"
+    icon: "bs3d_gametest:food_pouch_icon"
+    draw_ticks: 6
+    draw_animation: "bs3d_gametest:draw_food_pouch"
+    draw_muscles: "left_arm"
+  }
+}
+items {
+  id: "bs3d_gametest:sword_case"
+  accessory {
+    title: "剑匣夹具"
+    model: "bs3d_gametest:sword_case"
+    binding { layer: "acc_back_right" bone: "chest" }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    color: "#D2504B"
+    icon: "bs3d_gametest:sword_case_icon"
+    draw_ticks: 8
+    draw_animation: "bs3d_gametest:draw_sword_case"
+    draw_muscles: "right_shoulder"
+    draw_muscles: "right_arm"
+  }
+}

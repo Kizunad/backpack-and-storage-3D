@@ -1,0 +1,10 @@
+{
+  "item": "minecraft:bow",
+  "binding": {"layer": "acc_back_left", "bone": "chest", "offset": [0.0, 0.0, 0.2], "rotation": [14, -14, -79]},
+  "offset_with_pack": [-0.3, 0.0, 0.35],
+  "color": "#4FA3D9",
+  "icon": "bs3d_gametest:bow_icon",
+  "draw_ticks": 10,
+  "draw_animation": "bs3d_gametest:draw_bow",
+  "draw_muscles": ["left_shoulder", "left_arm", "torso"]
+}

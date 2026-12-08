@@ -1,6 +1,11 @@
 package dev.kizuna.backpack3d.service;
 
+import dev.kizuna.backpack3d.item.AccessoryItems;
+import dev.kizuna.backpack3d.item.AccessoryLayers;
+import dev.kizuna.backpack3d.item.AccessoryType;
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.QuickSlots;
+import dev.kizuna.backpack3d.item.SlingRules;
 import dev.kizuna.backpack3d.item.ArmorLayers;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.backpack3d.item.WearableItems;
@@ -9,14 +14,19 @@ import dev.kizuna.backpack3d.protocol.CarriedOrder;
 import dev.kizuna.backpack3d.protocol.OrthogonalRotation;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.Volumes;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Accessory;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.AccessorySlot;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Cell;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Item;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.MoveRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Placement;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickBar;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Size;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornAccessory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornWearable;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Wearable;
@@ -28,7 +38,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
 /** 一次事务的容器树副本；所有内容最终写回所属的真实容器物品，禁止跨物品悬挂库存。 */
@@ -38,6 +50,11 @@ public final class ContainerTree {
     private final List<Node> roots = new ArrayList<>();
     private final List<WearableNode> wearableRoots = new ArrayList<>();
     private final Map<String, WearableNode> wearableNodes = new LinkedHashMap<>();
+    private final List<AccessoryNode> accessoryRoots = new ArrayList<>();
+    private final Map<String, AccessoryNode> accessoryNodes = new LinkedHashMap<>();
+    // 读入时挂件栏的格序，挂件被拿走后按它找相邻格。
+    private final List<QuickSlotRef> initialBar;
+    private final QuickBar bar;
     private final Set<String> rootIds = new HashSet<>();
     private final List<ItemStack> inventory;
     private final Map<String, ItemStack> ground;
@@ -59,6 +76,8 @@ public final class ContainerTree {
         this.ground = ground;
         waistLimit = waistLimit(data);
         readWorn(data);
+        initialBar = barOrder();
+        bar = data.getBar();
         readInventory();
         for (var entry : ground.entrySet()) {
             Node root = read(entry.getValue(), null, 0);
@@ -70,6 +89,17 @@ public final class ContainerTree {
             roots.add(root);
         }
         validateEquipment();
+        requireBar(bar);
+    }
+
+    private void requireBar(QuickBar value) {
+        // 选中格必须指向身上挂件的真实格；挂件栏激活时必须有选中格。
+        if (value.getAccessory() && !value.hasSelected()) {
+            throw new IllegalArgumentException("挂件栏激活却没有选中格");
+        }
+        if (value.hasSelected() && !initialBar.contains(value.getSelected())) {
+            throw new IllegalArgumentException("挂件栏选中格不在身上");
+        }
     }
 
     private void readWorn(SavedInventory data) {
@@ -90,6 +120,49 @@ public final class ContainerTree {
             requireRootIdentity(root.id);
             wearableRoots.add(root);
         }
+        for (WornAccessory worn : data.getWornAccessoriesList()) {
+            ItemStack stack = StackCodec.decode(worn.getStackNbt(), registries);
+            AccessoryNode root = readAccessory(stack, worn.getBaseSize(), worn.getId(), worn.getLayer());
+            if (!root.type.layer().equals(worn.getLayer())) {
+                throw new IllegalArgumentException("挂件层与真实物品不一致");
+            }
+            requireRootIdentity(root.id);
+            accessoryRoots.add(root);
+        }
+    }
+
+    private AccessoryNode readAccessory(ItemStack stack, Size size, String wornId, String wornLayer) {
+        // 登记挂件的身份在物品里；直挂物品没有，身份只记在身上的存档里。
+        if (stack.getCount() != 1) {
+            throw new IllegalArgumentException("不是有效的单件挂件");
+        }
+        if (size.getWidth() < 1 || size.getHeight() < 1 || size.getDepth() < 1) {
+            throw new IllegalArgumentException("挂件收纳占格必须为正整数");
+        }
+        AccessoryType type = AccessoryItems.definition(stack);
+        String id;
+        if (type != null) {
+            id = AccessoryItems.identity(stack);
+            AccessoryItems.contents(stack, registries);
+            if (wornId != null && !wornId.equals(id)) {
+                throw new IllegalArgumentException("挂件身份与真实物品不一致");
+            }
+        } else {
+            if (wornId == null) {
+                throw new IllegalArgumentException("不是能挂在身上的物品");
+            }
+            type = SlingRules.match(stack);
+            if (type == null) {
+                // 数据包撤掉了规则：照存档的层留在身上，玩家仍能取下，不让存档读不进来。
+                type = SlingRules.retained(stack, wornLayer);
+            }
+            id = wornId;
+        }
+        var node = new AccessoryNode(id, stack.copy(), type, size);
+        if (nodes.containsKey(id) || wearableNodes.containsKey(id) || accessoryNodes.putIfAbsent(id, node) != null) {
+            throw new IllegalArgumentException("挂件身份重复");
+        }
+        return node;
     }
 
     private void readInventory() {
@@ -112,6 +185,14 @@ public final class ContainerTree {
                 requireRootIdentity(root.id);
                 root.playerSlot = slot;
                 wearableRoots.add(root);
+            } else if (AccessoryItems.definition(stack) != null) {
+                ItemStack initialized = stack.copy();
+                AccessoryItems.initializeStack(initialized);
+                inventory.set(slot, initialized);
+                AccessoryNode root = readAccessory(initialized, Volumes.UNIT, null, "");
+                requireRootIdentity(root.id);
+                root.playerSlot = slot;
+                accessoryRoots.add(root);
             }
         }
     }
@@ -137,7 +218,7 @@ public final class ContainerTree {
             throw new IllegalArgumentException("容器嵌套层数或数量超过上限");
         }
         String id = ContainerItems.identity(stack);
-        if (nodes.containsKey(id) || wearableNodes.containsKey(id)) {
+        if (nodes.containsKey(id) || wearableNodes.containsKey(id) || accessoryNodes.containsKey(id)) {
             throw new IllegalArgumentException("容器身份重复，无法确定唯一库存");
         }
         Node node = new Node(id, stack.copy(), type, parent);
@@ -192,6 +273,13 @@ public final class ContainerTree {
             }
             return new Entry(item, child);
         }
+        if (AccessoryItems.definition(stack) != null) {
+            AccessoryNode child = readAccessory(stack, Volumes.baseSize(item), null, "");
+            if (!item.getId().equals(child.id)) {
+                throw new IllegalArgumentException("挂件实物身份不一致");
+            }
+            return new Entry(item, null, null, child);
+        }
         return new Entry(item, null, null);
     }
 
@@ -206,7 +294,7 @@ public final class ContainerTree {
         }
         String id = WearableItems.identity(stack);
         var node = new WearableNode(id, stack.copy(), type, size);
-        if (nodes.containsKey(id) || wearableNodes.putIfAbsent(id, node) != null) {
+        if (nodes.containsKey(id) || accessoryNodes.containsKey(id) || wearableNodes.putIfAbsent(id, node) != null) {
             throw new IllegalArgumentException("穿戴物品身份重复");
         }
         return node;
@@ -241,6 +329,16 @@ public final class ContainerTree {
                 return new Entry(display(root, Volumes.WORN), root);
             }
         }
+        for (AccessoryNode root : List.copyOf(accessoryRoots)) {
+            if (root.playerSlot < 0 && root.id.equals(itemId)) {
+                // 直挂物品脱下就是普通物品；登记挂件连同格内物品整件取走。
+                accessoryRoots.remove(root);
+                if (root.type.sling()) {
+                    return new Entry(display(root, Volumes.WORN), null, null);
+                }
+                return new Entry(display(root, Volumes.WORN), null, null, root);
+            }
+        }
         for (Node node : nodes.values()) {
             for (int index = 0; index < node.entries.size(); index++) {
                 Entry entry = node.entries.get(index);
@@ -265,8 +363,8 @@ public final class ContainerTree {
                 if (root(node).grounded) {
                     throw new IllegalArgumentException("地面背包里的物品不能改写");
                 }
-                if (entry.container != null || entry.wearable != null) {
-                    throw new IllegalArgumentException("容器和穿戴物品不能改写");
+                if (entry.container != null || entry.wearable != null || entry.accessory != null) {
+                    throw new IllegalArgumentException("容器、穿戴物品和挂件不能改写");
                 }
                 if (replacement.isEmpty()) {
                     node.entries.remove(index);
@@ -305,7 +403,7 @@ public final class ContainerTree {
                 .setBaseSize(storedSize)
                 .setSize(storedSize)
                 .build();
-        return new Entry(item, source.container(), source.wearable());
+        return new Entry(item, source.container(), source.wearable(), source.accessory());
     }
 
     private PlayerSource takePlayerSource(int slot, ItemStack stack, String itemId, Size size) {
@@ -314,7 +412,7 @@ public final class ContainerTree {
             ItemStack initialized = inventory.get(slot);
             Node container = node(ContainerItems.identity(initialized));
             roots.remove(container);
-            return new PlayerSource(container.id, container.type.outside(), initialized, container, null);
+            return new PlayerSource(container.id, container.type.outside(), initialized, container, null, null);
         }
         if (WearableItems.definition(stack) != null) {
             ItemStack initialized = inventory.get(slot);
@@ -322,12 +420,20 @@ public final class ContainerTree {
             WearableNode wearable = wearableNode(wearableId);
             wearableRoots.remove(wearable);
             wearable.size = size;
-            return new PlayerSource(wearable.id, size, initialized, null, wearable);
+            return new PlayerSource(wearable.id, size, initialized, null, wearable, null);
         }
-        return new PlayerSource(itemId, size, stack, null, null);
+        if (AccessoryItems.definition(stack) != null) {
+            ItemStack initialized = inventory.get(slot);
+            AccessoryNode accessory = accessoryNode(AccessoryItems.identity(initialized));
+            accessoryRoots.remove(accessory);
+            accessory.size = size;
+            return new PlayerSource(accessory.id, size, initialized, null, null, accessory);
+        }
+        return new PlayerSource(itemId, size, stack, null, null, null);
     }
 
-    private record PlayerSource(String id, Size size, ItemStack stack, Node container, WearableNode wearable) {}
+    private record PlayerSource(
+            String id, Size size, ItemStack stack, Node container, WearableNode wearable, AccessoryNode accessory) {}
 
     public ItemStack stack(Entry entry) {
         return entry.container == null
@@ -383,6 +489,9 @@ public final class ContainerTree {
         }
         if (entry.wearable != null) {
             entry.wearable.playerSlot = -1;
+        }
+        if (entry.accessory != null) {
+            entry.accessory.playerSlot = -1;
         }
         target.entries.add(entry);
     }
@@ -480,10 +589,109 @@ public final class ContainerTree {
         // 可装备部位由物品类型限定；腰环角度和数量属于玩家服务器状态。
         if (entry.container != null) {
             wearContainer(entry.container, placement);
-        } else {
+        } else if (entry.accessory != null) {
+            wearAccessory(entry.accessory, placement);
+        } else if (entry.wearable != null) {
             wearWearable(entry.wearable, placement);
+        } else {
+            wearSling(entry, placement);
         }
         validateEquipment();
+    }
+
+    private static void requireAccessoryPlacement(AccessoryType type, Placement placement) {
+        // 挂件只按自己声明的层就位，不接受腰环挂点或别的层。
+        if (placement.getMount() != Mount.MOUNT_DEFAULT || placement.hasWaistAngleDegrees()
+                || !placement.getWearableLayer().equals(type.layer())) {
+            throw new IllegalArgumentException("这个物品不能装备到该部位");
+        }
+    }
+
+    private void wearAccessory(AccessoryNode node, Placement placement) {
+        requireAccessoryPlacement(node.type, placement);
+        node.playerSlot = -1;
+        accessoryRoots.add(node);
+    }
+
+    private void wearSling(Entry entry, Placement placement) {
+        // 命中直挂规则的普通物品：物品原样挂上，身份用这次的物品条目 ID，不写进物品。
+        ItemStack stack = StackCodec.decode(entry.item.getStackNbt(), registries);
+        AccessoryType type = SlingRules.match(stack);
+        if (type == null) {
+            throw new IllegalArgumentException("这个物品不能装备到该部位");
+        }
+        requireAccessoryPlacement(type, placement);
+        var node = new AccessoryNode(entry.item.getId(), stack, type, Volumes.baseSize(entry.item));
+        if (nodes.containsKey(node.id) || wearableNodes.containsKey(node.id)
+                || accessoryNodes.putIfAbsent(node.id, node) != null) {
+            throw new IllegalArgumentException("挂件身份重复");
+        }
+        accessoryRoots.add(node);
+    }
+
+    /** 从身上挂件的一格取出整格物品；直挂物品取出即整件离身。 */
+    public Entry takeQuick(QuickSlotRef ref, String itemId, Function<ItemStack, Size> sizes) {
+        AccessoryNode node = wornAccessory(ref);
+        if (node.type.sling()) {
+            accessoryRoots.remove(node);
+            Item item = display(node, Volumes.QUICK);
+            return new Entry(item, null, null);
+        }
+        List<ItemStack> contents = AccessoryItems.contents(node.stack, registries);
+        ItemStack taken = contents.get(ref.getSlot());
+        if (taken.isEmpty()) {
+            throw new IllegalArgumentException("这一格是空的");
+        }
+        contents.set(ref.getSlot(), ItemStack.EMPTY);
+        AccessoryItems.setContents(node.stack, contents, registries);
+        Size size = sizes.apply(taken);
+        Item item = Item.newBuilder()
+                .setId(itemId)
+                .setContainer(Volumes.QUICK)
+                .setStackNbt(StackCodec.encode(taken, registries))
+                .setBaseSize(size)
+                .setSize(size)
+                .build();
+        return new Entry(item, null, null);
+    }
+
+    /** 整栈放进身上挂件的一格：过滤不合、种类不同或放不下都拒绝，不拆分。 */
+    public void placeQuick(Entry entry, QuickSlotRef ref) {
+        if (entry.container != null || entry.wearable != null || entry.accessory != null) {
+            throw new IllegalArgumentException("容器、穿戴物和挂件放不进快捷格");
+        }
+        AccessoryNode node = wornAccessory(ref);
+        if (node.type.sling()) {
+            throw new IllegalArgumentException("直挂物品没有可放东西的格");
+        }
+        ItemStack incoming = StackCodec.decode(entry.item.getStackNbt(), registries);
+        var spec = node.type.slots().get(ref.getSlot());
+        if (!QuickSlots.accepts(spec, incoming)) {
+            throw new IllegalArgumentException("这一格不收这种物品");
+        }
+        List<ItemStack> contents = AccessoryItems.contents(node.stack, registries);
+        ItemStack held = contents.get(ref.getSlot());
+        if (!QuickSlots.fits(spec, held, incoming)) {
+            throw new IllegalArgumentException("这一格放不下");
+        }
+        if (held.isEmpty()) {
+            contents.set(ref.getSlot(), incoming.copy());
+        } else {
+            held.grow(incoming.getCount());
+        }
+        AccessoryItems.setContents(node.stack, contents, registries);
+    }
+
+    private AccessoryNode wornAccessory(QuickSlotRef ref) {
+        for (AccessoryNode node : accessoryRoots) {
+            if (node.playerSlot < 0 && node.id.equals(ref.getAccessory())) {
+                if (ref.getSlot() < 0 || ref.getSlot() >= node.type.slots().size()) {
+                    throw new IllegalArgumentException("挂件没有这一格");
+                }
+                return node;
+            }
+        }
+        throw new IllegalArgumentException("挂件不在身上");
     }
 
     private void wearContainer(Node node, Placement placement) {
@@ -526,6 +734,11 @@ public final class ContainerTree {
             WearableNode node = entry.wearable;
             node.playerSlot = slot;
             wearableRoots.add(node);
+        }
+        if (entry.accessory != null) {
+            AccessoryNode node = entry.accessory;
+            node.playerSlot = slot;
+            accessoryRoots.add(node);
         }
     }
 
@@ -573,6 +786,12 @@ public final class ContainerTree {
             throw new IllegalArgumentException("腰带只能系一条");
         }
         validateWearableLayers();
+        Set<String> accessoryLayers = new HashSet<>();
+        for (AccessoryNode node : accessoryRoots) {
+            if (node.playerSlot < 0 && !accessoryLayers.add(node.type.layer())) {
+                throw new IllegalArgumentException("挂件位置已有挂件：" + AccessoryLayers.label(node.type.layer()));
+            }
+        }
     }
 
     private void validateWearableLayers() {
@@ -675,6 +894,111 @@ public final class ContainerTree {
         return result;
     }
 
+    /** 身上挂件，按挂件栏的组顺序。 */
+    private List<AccessoryNode> wornAccessoryNodes() {
+        return accessoryRoots.stream()
+                .filter(node -> node.playerSlot < 0)
+                .sorted(Comparator.comparingInt(node -> AccessoryLayers.order(node.type.layer())))
+                .toList();
+    }
+
+    public List<WornAccessory> wornAccessories() {
+        List<WornAccessory> result = new ArrayList<>();
+        for (AccessoryNode node : wornAccessoryNodes()) {
+            result.add(WornAccessory.newBuilder()
+                    .setId(node.id)
+                    .setStackNbt(StackCodec.encode(node.stack, registries))
+                    .setLayer(node.type.layer())
+                    .setBaseSize(node.size)
+                    .build());
+        }
+        return result;
+    }
+
+    /** 挂件栏的全部格，按组顺序再按格序。 */
+    public List<QuickSlotRef> barOrder() {
+        List<QuickSlotRef> result = new ArrayList<>();
+        for (AccessoryNode node : wornAccessoryNodes()) {
+            for (int slot = 0; slot < node.type.slots().size(); slot++) {
+                result.add(QuickSlotRef.newBuilder().setAccessory(node.id).setSlot(slot).build());
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 转移后的快捷栏：选中格还在就不动；它所在的挂件被拿走时，选中移到原序号相邻的剩余格；
+     * 一格不剩就回到原版栏。
+     */
+    public QuickBar nextBar() {
+        return normalize(bar, initialBar, barOrder());
+    }
+
+    /** before、after 是变化前后的挂件栏格序；用法见 {@link #nextBar}。 */
+    public static QuickBar normalize(QuickBar bar, List<QuickSlotRef> before, List<QuickSlotRef> after) {
+        if (!bar.hasSelected() || after.contains(bar.getSelected())) {
+            return bar;
+        }
+        if (after.isEmpty()) {
+            return QuickBar.getDefaultInstance();
+        }
+        int previous = Math.max(0, before.indexOf(bar.getSelected()));
+        return bar.toBuilder().setSelected(after.get(Math.min(previous, after.size() - 1))).build();
+    }
+
+    /** 候选存档：格式升到当前版本，身上各类装备和快捷栏都从这棵树写出。 */
+    public SavedInventory.Builder saved(SavedInventory previous) {
+        return previous.toBuilder()
+                .setFormatVersion(TransferService.SAVE_VERSION)
+                .clearItems()
+                .clearPlacements()
+                .clearWorn()
+                .addAllWorn(worn())
+                .clearWornWearables()
+                .addAllWornWearables(wornWearables())
+                .clearWornAccessories()
+                .addAllWornAccessories(wornAccessories())
+                .setBar(nextBar());
+    }
+
+    public List<Accessory> accessories() {
+        // 本人快照：挂件、各格声明和格内真实物品。
+        List<Accessory> result = new ArrayList<>();
+        for (AccessoryNode node : wornAccessoryNodes()) {
+            AccessoryType type = node.type;
+            String itemType = type.id().toString();
+            String title = type.title();
+            List<ItemStack> contents;
+            if (type.sling()) {
+                itemType = BuiltInRegistries.ITEM.getKey(node.stack.getItem()).toString();
+                title = node.stack.getHoverName().getString();
+                contents = List.of(node.stack);
+            } else {
+                contents = AccessoryItems.contents(node.stack, registries);
+            }
+            var accessory = Accessory.newBuilder()
+                    .setId(node.id)
+                    .setItemType(itemType)
+                    .setTitle(title)
+                    .setBinding(type.binding())
+                    .setOffsetWithPack(type.offsetWithPack())
+                    .setColor(type.color())
+                    .setIcon(type.icon())
+                    .setSling(type.sling())
+                    .setDrawTicks(type.drawTicks())
+                    .setDrawAnimation(type.drawAnimation());
+            for (int index = 0; index < contents.size(); index++) {
+                var slot = AccessorySlot.newBuilder().setIndex(index).setSpec(type.slots().get(index));
+                if (!contents.get(index).isEmpty()) {
+                    slot.setStackNbt(StackCodec.encode(contents.get(index), registries));
+                }
+                accessory.addSlots(slot);
+            }
+            result.add(accessory.build());
+        }
+        return result;
+    }
+
     public List<Container> containers() {
         // 从根递归展开当前可访问的容器，不把已移出这棵树的节点发给客户端。
         List<Container> result = new ArrayList<>();
@@ -743,6 +1067,9 @@ public final class ContainerTree {
                 result.add(display(root, Volumes.WORN));
             }
         }
+        for (AccessoryNode root : wornAccessoryNodes()) {
+            result.add(display(root, Volumes.WORN));
+        }
         return result;
     }
 
@@ -781,6 +1108,24 @@ public final class ContainerTree {
                 .build();
     }
 
+    private Item display(AccessoryNode node, String location) {
+        return Item.newBuilder()
+                .setId(node.id)
+                .setContainer(location)
+                .setBaseSize(node.size)
+                .setSize(node.size)
+                .setStackNbt(StackCodec.encode(node.stack, registries))
+                .build();
+    }
+
+    private AccessoryNode accessoryNode(String id) {
+        AccessoryNode node = accessoryNodes.get(id);
+        if (node != null) {
+            return node;
+        }
+        throw new IllegalArgumentException("挂件不存在或已移走");
+    }
+
     private WearableNode wearableNode(String id) {
         WearableNode node = wearableNodes.get(id);
         if (node != null) {
@@ -793,6 +1138,7 @@ public final class ContainerTree {
         private Item item;
         private final Node container;
         private final WearableNode wearable;
+        private final AccessoryNode accessory;
 
         Entry(Item item, Node container) {
             this(item, container, null);
@@ -803,9 +1149,14 @@ public final class ContainerTree {
         }
 
         Entry(Item item, Node container, WearableNode wearable) {
+            this(item, container, wearable, null);
+        }
+
+        Entry(Item item, Node container, WearableNode wearable, AccessoryNode accessory) {
             this.item = item;
             this.container = container;
             this.wearable = wearable;
+            this.accessory = accessory;
         }
 
         public Item item() {
@@ -844,6 +1195,22 @@ public final class ContainerTree {
                 ItemStack stack,
                 WearableItems.Definition type,
                 Size size) {
+            this.id = id;
+            this.stack = stack;
+            this.type = type;
+            this.size = size;
+        }
+    }
+
+    private static final class AccessoryNode {
+        private final String id;
+        // 登记挂件的格内物品写在这份栈的 custom_data 里；直挂物品就是物品本身。
+        private final ItemStack stack;
+        private final AccessoryType type;
+        private Size size;
+        private int playerSlot = -1;
+
+        AccessoryNode(String id, ItemStack stack, AccessoryType type, Size size) {
             this.id = id;
             this.stack = stack;
             this.type = type;

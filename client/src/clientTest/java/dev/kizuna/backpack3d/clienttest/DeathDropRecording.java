@@ -59,6 +59,10 @@ public final class DeathDropRecording implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // 同一测试模组里有几段录像，各自的运行任务用 bs3d.clienttest 选一段。
+        if (!"death".equals(System.getProperty("bs3d.clienttest"))) {
+            return;
+        }
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             var host = world.getServer();

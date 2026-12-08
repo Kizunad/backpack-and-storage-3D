@@ -1,0 +1,54 @@
+# 挂件条和佩戴截图用的夹具挂件，模型是几块纯色方块（handoff/i5-c4-c8-work/make_acc_fixtures.py 生成）；正式的第一批挂件在 bs3d-Quickbar-Addon。图标、剪辑 ID 各件各一个，只作夹具。
+version: 1
+items {
+  id: "bs3d_client_test:sword_case"
+  accessory {
+    title: "剑匣"
+    model: "bs3d_client_test:sword_case"
+    binding { layer: "acc_back_right" bone: "chest" offset { y: -0.094 z: 0.156 } rotation { z: 34 } }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    color: "#D2504B"
+    icon: "bs3d_client_test:group/sword_case"
+    draw_ticks: 8
+    draw_animation: "bs3d_client_test:draw_sword_case"
+    asset { file: "models/sword_case.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+    draw_muscles: "right_triceps_brachii"
+  }
+}
+items {
+  id: "bs3d_client_test:tool_roll"
+  accessory {
+    title: "工具套"
+    model: "bs3d_client_test:tool_roll"
+    binding { layer: "acc_right_thigh" bone: "r_thigh" }
+    slots { filter { tag: "minecraft:pickaxes" } max_count: 1 }
+    slots { filter { tag: "minecraft:axes" } max_count: 1 }
+    slots { filter { tag: "minecraft:shovels" } max_count: 1 }
+    slots { filter { tag: "minecraft:hoes" } max_count: 1 }
+    slots { filter { item: "minecraft:shears" } max_count: 1 }
+    color: "#E0B040"
+    icon: "bs3d_client_test:group/tool_roll"
+    draw_ticks: 6
+    draw_animation: "bs3d_client_test:draw_tool_roll"
+    asset { file: "models/tool_roll.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+    draw_muscles: "right_biceps_brachii"
+  }
+}
+items {
+  id: "bs3d_client_test:food_pouch"
+  accessory {
+    title: "食物囊"
+    model: "bs3d_client_test:food_pouch"
+    binding { layer: "acc_left_hip" bone: "pelvis" }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    slots { filter { component: "minecraft:food" } }
+    color: "#6FBF5A"
+    icon: "bs3d_client_test:group/food_pouch"
+    draw_ticks: 6
+    draw_animation: "bs3d_client_test:draw_food_pouch"
+    asset { file: "models/food_pouch.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+    draw_muscles: "left_biceps_brachii"
+  }
+}

@@ -1,11 +1,14 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.backpack3d.protocol.StackCodec;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.BarRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CancelRequest;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.GroundOpened;
@@ -79,7 +82,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
             throw new IllegalArgumentException("请结束当前操作或关闭多余的地面背包窗口");
         }
         // 先拿到独占访问权，再把地面树加入本人快照；失败时不会向客户端发出打开事件。
-        GroundInventory.get(server).acquire(player, id);
+        requireGround().acquire(player, id);
         groundOwner = player.getUUID();
         boolean added = ground.add(id);
         try {
@@ -116,13 +119,16 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         }
         pruneGround();
         groundOwner = player.getUUID();
-        ground.addAll(GroundInventory.get(server).acquireNearby(player, ground, MAX_OPEN_GROUND_BAGS));
+        ground.addAll(requireGround().acquireNearby(player, ground, MAX_OPEN_GROUND_BAGS));
     }
 
     Map<String, ItemStack> accessibleGround() {
         // 按读取时的玩家、维度和距离重新验证；失效访问不提供给附属。
         var result = new LinkedHashMap<String, ItemStack>();
-        var storage = GroundInventory.get(server);
+        var storage = groundStorage();
+        if (storage == null) {
+            return result;
+        }
         for (String id : ground) {
             try {
                 result.put(id, storage.leased(connection.context(), id).stack().copy());
@@ -136,15 +142,47 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     private void releaseGround(List<String> ids) {
         // 关闭 UI 或失去距离后立即释放，合盖动画不能延长物品锁。
         var release = ids.isEmpty() ? List.copyOf(ground) : ids;
+        var storage = groundStorage();
         for (String id : release) {
-            if (ground.remove(id)) {
-                GroundInventory.get(server).release(groundOwner, id);
+            // 恢复态下租约已随地面库存一起作废，只清本会话这边。
+            if (ground.remove(id) && storage != null) {
+                storage.release(groundOwner, id);
             }
+        }
+    }
+
+    /**
+     * 地面库存可用时返回它；进了恢复态（日志过了提交点没写完，等重启按日志恢复）时返回 null。
+     * 每 tick 都会走到这里，不能把恢复态的异常抛进服务器循环。
+     */
+    private GroundInventory requireGround() {
+        // 打开请求在恢复态照普通拒绝回执处理，客户端恢复输入，不当成服务器错误。
+        var storage = groundStorage();
+        if (storage == null) {
+            throw new IllegalArgumentException("地面库存正在恢复，暂时不能打开地面背包");
+        }
+        return storage;
+    }
+
+    private GroundInventory groundStorage() {
+        try {
+            return GroundInventory.get(server);
+        } catch (IllegalStateException recovering) {
+            return null;
         }
     }
 
     private boolean pruneGround() {
         // 失去角色状态、距离或遮挡条件时释放旧访问权。
+        if (ground.isEmpty()) {
+            return false;
+        }
+        var storage = groundStorage();
+        if (storage == null) {
+            // 地面库存进了恢复态：开着的地面窗口全部作废，下一次快照里就没有它们。
+            ground.clear();
+            return true;
+        }
         boolean changed = false;
         var player = connection.context();
         for (String id : List.copyOf(ground)) {
@@ -152,7 +190,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                 if (!actorAvailable(player)) {
                     throw new IllegalArgumentException("角色状态已变化");
                 }
-                GroundInventory.get(server).leased(player, id);
+                storage.leased(player, id);
             } catch (IllegalArgumentException invalid) {
                 releaseGround(List.of(id));
                 changed = true;
@@ -219,6 +257,15 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                 }
                 service.equip(new PlayerAccount(player), equipRequest);
                 transfer = Transfer.getDefaultInstance();
+            }
+            case Messages.BAR -> {
+                BarRequest bar = request.payload(BarRequest.getDefaultInstance());
+                requireSession(bar.getSession());
+                if (!actorAvailable(player)) {
+                    throw new IllegalArgumentException("当前不能切换快捷栏");
+                }
+                QuickSlotRef select = bar.hasSelect() ? bar.getSelect() : null;
+                HeldRedirect.switchBar(player, bar.getAccessory(), select);
             }
             case Messages.MOVE -> {
                 MoveRequest moveRequest = request.payload(MoveRequest.getDefaultInstance());
@@ -322,6 +369,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
             ItemStack stack = player.getInventory().getItem(slot);
             ContainerItems.initializeStack(stack);
             WearableItems.initializeStack(stack);
+            AccessoryItems.initializeStack(stack);
         }
         lastInventory = new PlayerAccount(player).inventory();
         var state =
@@ -329,6 +377,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                         .setSession(connection.id())
                         .setRevision(saved.getRevision())
                         .setWaistLimit(ContainerTree.waistLimit(saved))
+                        .setBar(saved.getBar())
+                        .putAllSlingLayers(SlingLayers.current())
                         .setTransfer(transfer);
         try {
             var account = account();
@@ -344,6 +394,9 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
             }
             if (tree.wearables() != null) {
                 state.addAllWearables(tree.wearables());
+            }
+            if (tree.accessories() != null) {
+                state.addAllAccessories(tree.accessories());
             }
             if (tree.invalid() != null) {
                 throw new IllegalArgumentException(tree.invalid());
@@ -365,7 +418,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         // 双手与盔甲即使为空也提供可拖入的身体落点。
         lastSelectedSlot = player.getInventory().getSelectedSlot();
         lastCreative = player.isCreative();
-        state.addPlayerSlots(playerSlot(lastSelectedSlot, player.getMainHandItem()));
+        // 主手落点是原版栏的选中格；挂件栏激活时主手读到的是挂件格，不能当成原版槽公布。
+        state.addPlayerSlots(playerSlot(lastSelectedSlot, player.getInventory().getItem(lastSelectedSlot)));
         state.addPlayerSlots(playerSlot(Inventory.SLOT_OFFHAND, player.getOffhandItem()));
         for (var equipment : PlayerSlots.ARMOR) {
             state.addPlayerSlots(
