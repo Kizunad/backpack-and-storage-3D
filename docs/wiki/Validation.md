@@ -27,6 +27,10 @@
 - `DeathDropGameTest.groundRecoveryDropsOpenBagsWithoutBreakingTheSessionTick`（审查轻 1）：地面库存进恢复态后，开着地面背包的会话 tick 不再抛 `IllegalStateException`，地面窗口作废、快照里不再有它，再开是普通拒绝。
 - `WornEquipmentSyncGameTest.trackedPlayerAppearanceReachesTheViewer`（审查轻 3）：外观同步改用世界实体表按 UUID 直取被追踪的玩家（原来逐个扫玩家，总量 O(n³)），看得见的玩家照样收到外观。旧查法这条也过，所以负对照是把查找改成恒找不到；复杂度没有测。
 
+## 2026-12-03：帮助面板里的立体示范
+
+真客户端录像 `:client:runClientHelpDemos`（`HelpDemoRecording`，和死亡掉落录像、挂件条截图同在 `clientTest` 源码集；各段用 `-Dbs3d.clienttest` 点名，各自的运行任务已经带上）：进单机世界打开 3D 背包，点 **i**，正文一屏放不下就用滚轮滚到底再截一张（滚不到底算失败），再把五个示范按钮挨个点一遍。每段从头放到尾、隔 5 刻截一张图（`build/clienttest-help/<运行名>/screenshots/help-<序号>-<名字>.png`），核对画面里有方块或人、出现过按键提示、步数和数据一致，再点一下回到文字；最后 ESC 只关帮助。成功标记 `BS3D_HELP_DEMOS_OK`。
+
 ## 2026-11-13：生存合成配方
 
 新增 `server` 的 `gametest` 源集与 `runGametest`（`-PgametestRun=<新名字>` 选新目录新世界，正式包不含这里的代码）。`ContainerRecipeGameTest.everyContainerCraftsFromVanillaMaterialsAndUnlocksOnItsMainMaterial` 在真服务器加载数据包后，对注册表里 `bs3d` 命名空间的十件物品逐件检查：同名配方存在；用配方每格的第一种材料摆满工作台，原版选中的就是这份配方（没有被原版配方抢走），产出本物品；`recipes/tools/` 下的解锁进度存在、发这份配方；一个新玩家背包里进了进度写的主材料后，配方书里出现这份配方。

@@ -1,0 +1,390 @@
+{
+  "title": "bs3d.demo.rotate.title",
+  "blocks": [
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    }
+  ],
+  "steps": [
+    {
+      "text": "bs3d.demo.rotate.select",
+      "ticks": 50,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.3
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              1.0,
+              1.45,
+              0.5
+            ],
+            [
+              1.0,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "tone": "place",
+          "from": 0.3
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.rotate.yaw",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.bs3d.open",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.2
+        },
+        {
+          "do": "key",
+          "key": "$rotate_yaw",
+          "label": "bs3d.demo.rotate.label.yaw",
+          "press_at": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              1.0,
+              1.45,
+              0.5
+            ],
+            [
+              1.0,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "tone": "place",
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              0.5,
+              1.45,
+              1.0
+            ],
+            [
+              0.5,
+              1.45,
+              1.0
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "tone": "place",
+          "from": 0.5
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.rotate.pitch",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.bs3d.open",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.2
+        },
+        {
+          "do": "key",
+          "key": "$rotate_pitch",
+          "label": "bs3d.demo.rotate.label.pitch",
+          "press_at": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              0.5,
+              1.45,
+              1.0
+            ],
+            [
+              0.5,
+              1.45,
+              1.0
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "tone": "place",
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              0.5,
+              2.0,
+              0.5
+            ],
+            [
+              0.5,
+              2.0,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0
+          ],
+          "tone": "place",
+          "from": 0.5
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.rotate.reverse",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.bs3d.open",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.15
+        },
+        {
+          "do": "key",
+          "key": "key.keyboard.left.shift",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.3
+        },
+        {
+          "do": "key",
+          "key": "$rotate_pitch",
+          "label": "bs3d.demo.rotate.label.back",
+          "press_at": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              0.5,
+              2.0,
+              0.5
+            ],
+            [
+              0.5,
+              2.0,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            0,
+            2,
+            0
+          ],
+          "tone": "place",
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              0.5,
+              1.45,
+              1.0
+            ],
+            [
+              0.5,
+              1.45,
+              1.0
+            ]
+          ],
+          "arc": 0,
+          "size": 1.3,
+          "from": 0.5
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "tone": "place",
+          "from": 0.5
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "yaw": 35,
+    "pitch": 28,
+    "zoom": 0.52,
+    "focus": [
+      1.44,
+      0.59,
+      1.4
+    ]
+  }
+}

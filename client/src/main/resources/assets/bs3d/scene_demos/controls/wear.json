@@ -1,0 +1,271 @@
+{
+  "title": "bs3d.demo.wear.title",
+  "blocks": [
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    }
+  ],
+  "actors": [
+    {
+      "id": "hero",
+      "type": "player",
+      "at": [
+        1.5,
+        1,
+        1.5
+      ],
+      "yaw": 0
+    }
+  ],
+  "steps": [
+    {
+      "text": "bs3d.demo.wear.torso",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.drag",
+          "press_at": 0.2
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              4.5,
+              2.0,
+              1.5
+            ],
+            [
+              1.5,
+              2.3,
+              1.1
+            ]
+          ],
+          "arc": 0.6,
+          "size": 0.9,
+          "keep": true,
+          "from": 0.2,
+          "to": 0.7
+        },
+        {
+          "do": "highlight",
+          "box": [
+            1,
+            2,
+            1,
+            1,
+            2,
+            1
+          ],
+          "tone": "place",
+          "label": "bs3d.demo.wear.label.torso",
+          "from": 0.3
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.wear.waist",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.drag",
+          "press_at": 0.2
+        },
+        {
+          "do": "item",
+          "item": "bs3d:herb_pouch",
+          "path": [
+            [
+              4.5,
+              2.0,
+              1.5
+            ],
+            [
+              1.95,
+              1.85,
+              1.75
+            ]
+          ],
+          "arc": 0.6,
+          "size": 0.5,
+          "keep": true,
+          "from": 0.2,
+          "to": 0.7
+        },
+        {
+          "do": "highlight",
+          "box": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "tone": "place",
+          "label": "bs3d.demo.wear.label.waist",
+          "from": 0.3
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.wear.remove",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "clear"
+        },
+        {
+          "do": "item",
+          "item": "bs3d:herb_pouch",
+          "path": [
+            [
+              1.95,
+              1.85,
+              1.75
+            ],
+            [
+              1.95,
+              1.85,
+              1.75
+            ]
+          ],
+          "arc": 0,
+          "size": 0.5,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.right",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.3
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              1.5,
+              2.3,
+              1.1
+            ],
+            [
+              1.5,
+              2.3,
+              1.1
+            ]
+          ],
+          "arc": 0,
+          "size": 0.9,
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              1.5,
+              2.3,
+              1.1
+            ],
+            [
+              4.5,
+              2.0,
+              1.5
+            ]
+          ],
+          "arc": 0.6,
+          "size": 0.9,
+          "from": 0.45,
+          "to": 0.85
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "yaw": 35,
+    "pitch": 28,
+    "zoom": 0.78,
+    "focus": [
+      1.79,
+      1.1,
+      1.96
+    ]
+  }
+}

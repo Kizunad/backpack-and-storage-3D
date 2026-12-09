@@ -1,0 +1,287 @@
+{
+  "title": "bs3d.demo.ground.title",
+  "blocks": [
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        2,
+        0,
+        1
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        3,
+        0,
+        1
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        3,
+        0,
+        2
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        4,
+        0,
+        1
+      ],
+      "state": "minecraft:grass_block"
+    },
+    {
+      "at": [
+        4,
+        0,
+        2
+      ],
+      "state": "minecraft:grass_block"
+    }
+  ],
+  "actors": [
+    {
+      "id": "hero",
+      "type": "player",
+      "at": [
+        1.0,
+        1,
+        1.5
+      ],
+      "yaw": -90,
+      "main_hand": "bs3d:za_pi_xing_nang"
+    }
+  ],
+  "steps": [
+    {
+      "text": "bs3d.demo.ground.place",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.sneak",
+          "label": "bs3d.demo.ground.label.sneak",
+          "press_at": 0.25
+        },
+        {
+          "do": "key",
+          "key": "key.use",
+          "label": "bs3d.demo.ground.label.place",
+          "press_at": 0.5
+        },
+        {
+          "do": "hold",
+          "actor": "hero",
+          "from": 0.5
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              1.4,
+              2.0,
+              1.5
+            ],
+            [
+              3.5,
+              1.5,
+              1.5
+            ]
+          ],
+          "arc": 0.5,
+          "size": 1.0,
+          "keep": true,
+          "from": 0.5,
+          "to": 0.75
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.ground.open",
+      "ticks": 60,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.use",
+          "label": "bs3d.demo.ground.label.open",
+          "press_at": 0.4
+        },
+        {
+          "do": "highlight",
+          "box": [
+            3,
+            1,
+            1,
+            3,
+            1,
+            1
+          ],
+          "tone": "note",
+          "label": "bs3d.demo.ground.label.bag",
+          "from": 0.2
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.ground.pickup",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "clear"
+        },
+        {
+          "do": "key",
+          "key": "key.sneak",
+          "label": "bs3d.demo.ground.label.sneak",
+          "press_at": 0.25
+        },
+        {
+          "do": "key",
+          "key": "key.use",
+          "label": "bs3d.demo.ground.label.pickup",
+          "press_at": 0.5
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              3.5,
+              1.5,
+              1.5
+            ],
+            [
+              3.5,
+              1.5,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.0,
+          "from": 0,
+          "to": 0.5
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              3.5,
+              1.5,
+              1.5
+            ],
+            [
+              1.4,
+              2.0,
+              1.5
+            ]
+          ],
+          "arc": 0.5,
+          "size": 1.0,
+          "from": 0.5,
+          "to": 0.75
+        },
+        {
+          "do": "hold",
+          "actor": "hero",
+          "item": "bs3d:za_pi_xing_nang",
+          "from": 0.75
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "yaw": 35,
+    "pitch": 28,
+    "zoom": 0.74,
+    "focus": [
+      2.33,
+      0.93,
+      1.75
+    ]
+  }
+}

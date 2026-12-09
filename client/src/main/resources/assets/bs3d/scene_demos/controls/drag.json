@@ -1,0 +1,416 @@
+{
+  "title": "bs3d.demo.drag.title",
+  "blocks": [
+    {
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        1,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        3,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    },
+    {
+      "at": [
+        3,
+        0,
+        2
+      ],
+      "state": "minecraft:smooth_stone"
+    }
+  ],
+  "steps": [
+    {
+      "text": "bs3d.demo.drag.drop",
+      "ticks": 60,
+      "actions": [
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              -1.5,
+              1.7,
+              1.5
+            ],
+            [
+              -1.5,
+              1.7,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.6,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.drag",
+          "press_at": 0.2
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              4.4,
+              2.0,
+              2.0
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0.6,
+          "size": 0.8,
+          "keep": true,
+          "from": 0.2,
+          "to": 0.7
+        },
+        {
+          "do": "highlight",
+          "box": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "tone": "place",
+          "from": 0.3
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.drag.blocked",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.drag",
+          "press_at": 0.1
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              4.4,
+              2.0,
+              2.0
+            ],
+            [
+              1.5,
+              1.6,
+              0.5
+            ],
+            [
+              4.4,
+              2.0,
+              2.0
+            ]
+          ],
+          "arc": 0.6,
+          "size": 1.2,
+          "from": 0.1,
+          "to": 0.9
+        },
+        {
+          "do": "highlight",
+          "box": [
+            1,
+            1,
+            0,
+            2,
+            1,
+            0
+          ],
+          "tone": "wrong",
+          "label": "bs3d.demo.drag.label.blocked",
+          "from": 0.35,
+          "to": 0.7
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.drag.auto",
+      "ticks": 70,
+      "actions": [
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.drag",
+          "press_at": 0.1
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              4.4,
+              2.0,
+              2.0
+            ],
+            [
+              -1.5,
+              1.7,
+              1.5
+            ]
+          ],
+          "arc": 0.6,
+          "size": 1.2,
+          "from": 0.1,
+          "to": 0.55
+        },
+        {
+          "do": "highlight",
+          "box": [
+            -2,
+            1,
+            1,
+            -2,
+            2,
+            1
+          ],
+          "tone": "note",
+          "label": "bs3d.demo.label.container",
+          "from": 0.1,
+          "to": 0.55
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              -1.5,
+              1.7,
+              1.5
+            ],
+            [
+              3.0,
+              1.45,
+              1.5
+            ]
+          ],
+          "arc": 0.6,
+          "size": 1.2,
+          "keep": true,
+          "from": 0.55,
+          "to": 0.8
+        },
+        {
+          "do": "highlight",
+          "box": [
+            2,
+            1,
+            1,
+            3,
+            1,
+            1
+          ],
+          "tone": "place",
+          "from": 0.6
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.drag.quick",
+      "ticks": 60,
+      "actions": [
+        {
+          "do": "clear"
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              -1.5,
+              1.7,
+              1.5
+            ],
+            [
+              -1.5,
+              1.7,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.6,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "item",
+          "item": "minecraft:iron_sword",
+          "path": [
+            [
+              3.0,
+              1.45,
+              1.5
+            ],
+            [
+              3.0,
+              1.45,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.2,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.bs3d.open",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.2
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.4
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "from": 0,
+          "to": 0.4
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              4.4,
+              2.0,
+              2.0
+            ]
+          ],
+          "arc": 0.6,
+          "size": 0.8,
+          "from": 0.4,
+          "to": 0.8
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "yaw": 35,
+    "pitch": 28,
+    "zoom": 0.6,
+    "focus": [
+      1.64,
+      0.53,
+      1.23
+    ]
+  }
+}

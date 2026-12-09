@@ -830,7 +830,12 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         double y = event.y();
         int button = event.button();
         // 每次按下只捕获一个动作；跨越其他窗口不会从拖物品变为旋转或拖窗。
-        if (help.visible() || player.equipmentMenuVisible()) {
+        if (help.visible()) {
+            // 帮助里放着示范时，拖动是转示范的视角。
+            help.mouseDragged(dx, dy);
+            return true;
+        }
+        if (player.equipmentMenuVisible()) {
             return true;
         }
         if (!layerDrag.isEmpty()) {
@@ -883,6 +888,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         double x = event.x();
         double y = event.y();
         int button = event.button();
+        help.mouseReleased();
         // 范围条释放后只结束捕获，即使光标跨到另一个容器也不会提交物品转移。
         if (!layerDrag.isEmpty()) {
             releaseCapture();
@@ -1008,7 +1014,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             return true;
         }
         if (help.captures(x, y)) {
-            help.scroll(amount, font);
+            help.scroll(x, y, amount, font);
             return true;
         }
         var window = windows.hitTest(x, y);
@@ -1036,6 +1042,9 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             return true;
         }
         if (help.visible()) {
+            if (help.keyPressed(key)) {
+                return true;
+            }
             if (module.openKey().matches(event)) {
                 openKeyHold.pressed();
             } else if (minecraft.options.keyInventory.matches(event)) {
@@ -1151,6 +1160,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     @Override
     public void removed() {
         // 外部替换屏幕、断线和分辨率变化之外的销毁均释放所有窗口作用域。
+        help.stopDemo();
         module.closeGround("");
         sceneAuthorized = false;
         player.closeEquipmentMenu();
@@ -1170,6 +1180,11 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     /** 展开人物脚下某件挂件的格条，和点它的标签一样；空字符串收起。 */
     public void openAccessory(String id) {
         accessories.open(id);
+    }
+
+    /** 右上角的帮助面板，验收用它点示范按钮、看示范放到哪了。 */
+    public ControlsHelp help() {
+        return help;
     }
 
     public Set<String> openContainers() {

@@ -69,6 +69,16 @@ loom {
             vmArg '-Dbs3d.clienttest=accessory'
             programArgs '--username', 'AccessoryShot', '--width', '1280', '--height', '720'
         }
+        // 帮助面板里的立体示范：每次用新的 -PhelpDemoRun，新目录新世界。
+        clientHelpDemos {
+            client()
+            source sourceSets.clientTest
+            runDir "build/clienttest-help/${project.rootProject.findProperty('helpDemoRun') ?: 'manual'}"
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
+            vmArg '-Dbs3d.clienttest=help'
+            programArgs '--username', 'HelpDemo', '--width', '1280', '--height', '720'
+        }
         resourceSmoke {
             client()
             source sourceSets.smoke
@@ -81,6 +91,14 @@ loom {
 tasks.named('runClientAccessoryStrip') {
     doFirst {
         def directory = file(project.findProperty('clienttestRunDir') ?: 'build/clienttest-accessory')
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
+    }
+}
+tasks.named('runClientHelpDemos') {
+    doFirst {
+        def directory = file("build/clienttest-help/${project.rootProject.findProperty('helpDemoRun') ?: 'manual'}")
+        delete fileTree(directory) { include 'screenshots/**' }
         directory.mkdirs()
         new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
     }

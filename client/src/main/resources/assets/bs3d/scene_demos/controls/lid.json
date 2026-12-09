@@ -1,0 +1,639 @@
+{
+  "title": "bs3d.demo.lid.title",
+  "blocks": [
+    {
+      "at": [
+        -2,
+        0,
+        1
+      ],
+      "state": "minecraft:smooth_stone"
+    }
+  ],
+  "steps": [
+    {
+      "text": "bs3d.demo.lid.open",
+      "ticks": 60,
+      "actions": [
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              -1.5,
+              1.7,
+              1.5
+            ],
+            [
+              -1.5,
+              1.7,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.6,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.3
+        },
+        {
+          "do": "highlight",
+          "box": [
+            -2,
+            1,
+            1,
+            -2,
+            2,
+            1
+          ],
+          "tone": "note",
+          "label": "bs3d.demo.label.container",
+          "from": 0,
+          "to": 0.4
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.4
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.5
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.6
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.65
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "keep": true,
+          "from": 0.75
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            0,
+            2,
+            1,
+            1
+          ],
+          "tone": "place",
+          "label": "bs3d.demo.lid.label.interior",
+          "from": 0.75
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.lid.close",
+      "ticks": 50,
+      "actions": [
+        {
+          "do": "clear"
+        },
+        {
+          "do": "item",
+          "item": "bs3d:za_pi_xing_nang",
+          "path": [
+            [
+              -1.5,
+              1.7,
+              1.5
+            ],
+            [
+              -1.5,
+              1.7,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 1.6,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.left",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.3
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "do": "highlight",
+          "box": [
+            -2,
+            1,
+            1,
+            -2,
+            2,
+            1
+          ],
+          "tone": "note",
+          "label": "bs3d.demo.label.container",
+          "from": 0,
+          "to": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.45
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.lid.key",
+      "ticks": 60,
+      "actions": [
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "from": 0,
+          "to": 0.55
+        },
+        {
+          "do": "key",
+          "key": "key.bs3d.open",
+          "label": "bs3d.demo.label.hold",
+          "press_at": 0.2
+        },
+        {
+          "do": "key",
+          "key": "W",
+          "label": "bs3d.demo.lid.label.close",
+          "press_at": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            0
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            1
+          ],
+          "state": "minecraft:air",
+          "from": 0.55
+        }
+      ]
+    },
+    {
+      "text": "bs3d.demo.lid.nested",
+      "ticks": 80,
+      "actions": [
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            0
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "block",
+          "at": [
+            2,
+            0,
+            1
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0
+        },
+        {
+          "do": "item",
+          "item": "minecraft:apple",
+          "path": [
+            [
+              1.5,
+              1.45,
+              0.5
+            ],
+            [
+              1.5,
+              1.45,
+              0.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "item",
+          "item": "bs3d:herb_pouch",
+          "path": [
+            [
+              2.5,
+              1.45,
+              1.5
+            ],
+            [
+              2.5,
+              1.45,
+              1.5
+            ]
+          ],
+          "arc": 0,
+          "size": 0.8,
+          "keep": true,
+          "from": 0,
+          "to": 0.01
+        },
+        {
+          "do": "key",
+          "key": "key.mouse.right",
+          "label": "bs3d.demo.label.click",
+          "press_at": 0.3
+        },
+        {
+          "do": "highlight",
+          "box": [
+            2,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "tone": "note",
+          "label": "bs3d.demo.label.container",
+          "from": 0.1,
+          "to": 0.5
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            4
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.5
+        },
+        {
+          "do": "block",
+          "at": [
+            0,
+            0,
+            5
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.562
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            4
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.625
+        },
+        {
+          "do": "block",
+          "at": [
+            1,
+            0,
+            5
+          ],
+          "state": "minecraft:smooth_stone",
+          "from": 0.688
+        },
+        {
+          "do": "highlight",
+          "box": [
+            0,
+            1,
+            4,
+            1,
+            1,
+            5
+          ],
+          "tone": "place",
+          "label": "bs3d.demo.lid.label.interior",
+          "from": 0.75
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "yaw": 35,
+    "pitch": 28,
+    "zoom": 0.71,
+    "focus": [
+      0.44,
+      0.29,
+      3.09
+    ]
+  }
+}
