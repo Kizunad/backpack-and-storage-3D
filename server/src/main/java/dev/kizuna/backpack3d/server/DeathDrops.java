@@ -1,5 +1,6 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.item.WearableRemoval;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornAccessory;
@@ -52,7 +53,10 @@ public final class DeathDrops {
         }
         List<ItemStack> wearables = new ArrayList<>();
         for (WornWearable worn : data.getWornWearablesList()) {
-            wearables.add(StackCodec.decode(worn.getStackNbt(), registries));
+            ItemStack stack = StackCodec.decode(worn.getStackNbt(), registries);
+            // 主人附属接管的穿戴物照「取下」处理：掉的是它给的东西，空栈就什么也不掉。
+            var removal = WearableRemoval.handler(stack);
+            wearables.add(removal == null ? stack : removal.takenOff(stack.copy()));
         }
         // 挂件整件掉成物品，格内物品留在挂件物品里；直挂物品掉的就是它自己。
         for (WornAccessory worn : data.getWornAccessoriesList()) {
@@ -88,6 +92,9 @@ public final class DeathDrops {
             player.drop(stack, true /* randomly */, false /* thrownFromHand */);
         }
         for (ItemStack stack : wearables) {
+            if (stack.isEmpty()) {
+                continue;
+            }
             // 与原版装备相同：消失诅咒在死亡时销毁，其余散在死亡地点。
             if (EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
                 continue;

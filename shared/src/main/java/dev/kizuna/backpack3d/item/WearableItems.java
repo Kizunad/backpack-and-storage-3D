@@ -88,21 +88,29 @@ public final class WearableItems {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(DATA_KEY);
     }
 
+    /**
+     * excludes：穿着这件时别的物品不能占的层，反过来这些层已有东西时这件也穿不上；写的是甲层时对应的原版装备槽也一样。
+     * 这些层不算这件占用的层，不参与渲染挂点。
+     */
     public record Definition(
             Identifier id,
             String title,
             String model,
-            List<WearableSlot> slots) {
+            List<WearableSlot> slots,
+            List<String> excludes) {
         public Definition(Identifier id, String title, String model, List<WearableSlot> slots) {
+            this(id, title, model, slots, List.of());
+        }
+
+        public Definition {
             // Java 调用与文本清单遵守同一约束，保存副本防止注册后改变占层规则。
             if (title.isBlank() || Identifier.tryParse(model) == null || !model.contains(":")) {
                 throw new IllegalArgumentException("穿戴物品必须声明 title 和完整 model ID");
             }
             WearableLayers.validate(slots);
-            this.id = id;
-            this.title = title;
-            this.model = model;
-            this.slots = List.copyOf(slots);
+            WearableLayers.validateExcludes(slots, excludes);
+            slots = List.copyOf(slots);
+            excludes = List.copyOf(excludes);
         }
     }
 

@@ -1,6 +1,8 @@
 package dev.kizuna.backpack3d.server;
 
 import dev.kizuna.backpack3d.item.ArmorLayers;
+import dev.kizuna.backpack3d.item.WearableItems;
+import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
@@ -20,7 +22,20 @@ public final class WearableEquipment {
     private WearableEquipment() {}
 
     public static boolean blocks(ServerPlayer player, EquipmentSlot equipment) {
-        return blocks(((PlayerStorage) player).bs3d$getInventory(), equipment);
+        var data = ((PlayerStorage) player).bs3d$getInventory();
+        return blocks(data, equipment) || excludes(data, player, equipment);
+    }
+
+    private static boolean excludes(SavedInventory data, ServerPlayer player, EquipmentSlot equipment) {
+        // 类型声明的互斥甲层同样挡住对应的原版槽，比如夹板挡原版护腿；类型以服务端登记为准。
+        for (var worn : data.getWornWearablesList()) {
+            var type = WearableItems.definition(StackCodec.decode(worn.getStackNbt(), player.registryAccess()));
+            if (type != null && type.excludes().stream()
+                    .anyMatch(layer -> ArmorLayers.equipment(layer).orElse(null) == equipment)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean blocks(SavedInventory data, EquipmentSlot equipment) {

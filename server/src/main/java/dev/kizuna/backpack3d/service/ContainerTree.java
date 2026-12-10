@@ -10,6 +10,7 @@ import dev.kizuna.backpack3d.item.ArmorLayers;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.item.WearableLayers;
+import dev.kizuna.backpack3d.item.WearableRemoval;
 import dev.kizuna.backpack3d.protocol.CarriedOrder;
 import dev.kizuna.backpack3d.protocol.OrthogonalRotation;
 import dev.kizuna.backpack3d.protocol.StackCodec;
@@ -797,6 +798,8 @@ public final class ContainerTree {
     private void validateWearableLayers() {
         // 一件物品占用的所有层一起校验；同件物品的多骨段不与自身发生跨层冲突。
         Set<String> occupied = new HashSet<>();
+        // 类型声明的互斥层：先穿的挡后穿的，后穿的也不能挡住已经占着的层，与穿戴先后无关。
+        Set<String> excluded = new HashSet<>();
         for (WearableNode node : wearableRoots) {
             if (node.playerSlot >= 0) {
                 continue;
@@ -807,10 +810,20 @@ public final class ContainerTree {
                 if (occupied.stream().anyMatch(other -> WearableLayers.conflicts(layer, other))) {
                     throw new IllegalArgumentException("穿戴层已占用或互斥：" + layer);
                 }
+                if (excluded.contains(layer)) {
+                    throw new IllegalArgumentException("身上有东西不许这一层再穿：" + layer);
+                }
+            }
+            for (String layer : node.type.excludes()) {
+                if (occupied.contains(layer)) {
+                    throw new IllegalArgumentException("这一层已经穿着东西，先脱下：" + layer);
+                }
             }
             slots.forEach(slot -> occupied.add(slot.getLayer()));
+            excluded.addAll(node.type.excludes());
         }
         validateVanillaArmor(occupied);
+        validateVanillaArmor(excluded);
     }
 
     private void validateVanillaArmor(Set<String> occupied) {
@@ -1013,13 +1026,18 @@ public final class ContainerTree {
         List<Wearable> result = new ArrayList<>();
         for (WearableNode root : wearableRoots) {
             if (root.playerSlot < 0) {
-                Wearable worn = Wearable.newBuilder()
+                var worn = Wearable.newBuilder()
                         .setId(root.id)
                         .setTitle(root.type.title())
                         .setModel(root.type.model())
-                        .addAllSlots(root.type.slots())
-                        .build();
-                result.add(worn);
+                        .addAllSlots(root.type.slots());
+                var removal = WearableRemoval.handler(root.stack);
+                var warning = removal == null ? null : removal.warning(root.stack.copy());
+                if (warning != null) {
+                    worn.setRemovalWarning(warning.translationKey())
+                            .setRemovalWarningUntil(warning.untilGameTime());
+                }
+                result.add(worn.build());
             }
         }
         return result;

@@ -18,6 +18,9 @@ message ItemEntry {
   string description_translation_key = 2; // 简介语言键；空字符串表示无补充简介。
   repeated OptionalField optional_fields = 3; // 附属扩展字段，对应 Java 入口的 optional 参数。
   string creative_tab = 4; // 可选创造模式物品栏 ID，如 minecraft:natural；省略时进入 bs3d:containers。
+  // 可选：true 时不进任何创造模式物品栏（creative_tab 也不写）。给只由附属放到身上、玩家拿在手里没用的类型，
+  // 例如医疗附属治疗读满后才穿上的绷带、夹板。
+  bool hidden_from_creative = 5;
   oneof kind {
     PlainItem plain = 10;
     ContainerItem container = 11;
@@ -57,6 +60,9 @@ message WearableItem {
   string model = 2; // 必填完整模型 ID，与 config.toml 中 [[models]] 的 id 相同。
   repeated kizuna.backpack3d.v1.WearableSlot slots = 3; // 外观层、PA 骨名和模型局部偏移。
   ModelAsset asset = 4; // 可选：随附属 JAR 分发的模型资产。
+  // 可选：穿着这件时别人不能占的层（反过来，这些层上已有东西时这件也穿不上）；甲层同时挡住对应的原版装备槽。
+  // 比如夹板挡同一段的臂甲、腿甲。写的层本身不被占用。
+  repeated string excludes = 5;
 }
 
 // 挂件：绑在挂件层上，自带 1..9 个有过滤条件的快捷格；不可堆叠，有实例身份，不能当收纳目标。

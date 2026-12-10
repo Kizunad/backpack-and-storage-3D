@@ -37,6 +37,61 @@ public final class InventoryAccess {
         return true;
     }
 
+    /**
+     * 附属在服务端替玩家穿上一件穿戴物（比如治疗读条读满后缠上的绷带）：走和拖到人物模型同一套占层、互斥、
+     * 原版甲槽校验，{@link dev.kizuna.backpack3d.item.WearableRemoval} 登记的类型也能穿。stack 不会被改动，
+     * 成功后由调用方自己扣掉来源；失败抛出 {@link IllegalArgumentException}，库存不动。
+     *
+     * @param layer 这件类型声明的层之一，穿上时原子占用它的全部层
+     * @return 身上这件的实例 UUID（同 {@code WornWearable.id}）
+     */
+    public static String wear(ServerPlayer player, ItemStack stack, String layer) throws IOException {
+        var account = new PlayerAccount(player);
+        var before = new java.util.HashSet<String>();
+        account.data().getWornWearablesList().forEach(worn -> before.add(worn.getId()));
+        var candidate = prepareWear(player, account, stack, layer);
+        // 只写 BS3D 的穿戴存档，不回写原版槽：调用方常在物品用完的回调里代穿（比如读条读满），
+        // 那时手里的栈还没扣，整份回写会把旧栈的副本放回手里，扣的是被换掉的那份。
+        ((PlayerStorage) player).bs3d$setInventory(candidate.data());
+        return candidate.data().getWornWearablesList().stream()
+                .map(worn -> worn.getId())
+                .filter(id -> !before.contains(id))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("代穿后找不到新穿上的那件"));
+    }
+
+    /**
+     * 先问一声能不能穿：和 {@link #wear} 同一套校验，但不写任何东西。比如治疗读条开始前先查夹板会不会被臂甲挡住。
+     *
+     * @return 穿不上的原因（和失败时异常里的话一样）；穿得上时为空
+     */
+    public static java.util.Optional<String> wearRefusal(ServerPlayer player, ItemStack stack, String layer) {
+        try {
+            prepareWear(player, new PlayerAccount(player), stack, layer);
+            return java.util.Optional.empty();
+        } catch (IllegalArgumentException refused) {
+            return java.util.Optional.of(refused.getMessage());
+        }
+    }
+
+    private static CursorTransfer.Candidate prepareWear(
+            ServerPlayer player, PlayerAccount account, ItemStack stack, String layer) {
+        if (!player.level().getServer().isSameThread()) {
+            throw new IllegalStateException("代穿必须在服务器主线程执行");
+        }
+        if (!player.isAlive() || player.isSpectator()) {
+            throw new IllegalArgumentException("玩家当前无法操作物品");
+        }
+        if (dev.kizuna.backpack3d.item.WearableItems.definition(stack) == null) {
+            throw new IllegalArgumentException("不是登记过的穿戴物：" + stack);
+        }
+        var placement = dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Placement.newBuilder()
+                .setWearableLayer(layer).build();
+        var request = CursorTransfer.Request.wear(account.data().getRevision(), placement);
+        return CursorTransfer.prepareOwnerWear(account, stack.copyWithCount(1), request,
+                value -> VolumeServer.RULES.material(value).size());
+    }
+
     public static CursorTransfer.Candidate previewCursor(
             ServerPlayer player, CursorTransfer.Request request, ByteString fingerprint) {
         // 调用者必须持有当前原版页面；所有检查在主线程读取真实栈，客户端不能传 NBT。
@@ -190,6 +245,20 @@ public final class InventoryAccess {
             // 每次交换使用前一步的地面候选，避免同一拖放跨容器时读回旧内容。
             var cursor = player.containerMenu.getCarried();
             var candidate = CursorTransfer.prepare(account, cursor, request,
+                    stack -> VolumeServer.RULES.material(stack).size(), ground);
+            applyCursor(player, candidate);
+            ground = candidate.ground();
+            return candidate.moved();
+        }
+
+        /**
+         * 「脱掉」列表取下一件到光标，供在原版页面里放这个列表的附属用。主人附属接管的穿戴物
+         * （{@link dev.kizuna.backpack3d.item.WearableRemoval}）光标上得到的是它给的东西，可能是空的；别的物品和 exchange 一样。
+         *
+         * @return 取下前的那件
+         */
+        public ItemStack takeOff(CursorTransfer.Request request) {
+            var candidate = CursorTransfer.prepareTakeOff(account, player.containerMenu.getCarried(), request,
                     stack -> VolumeServer.RULES.material(stack).size(), ground);
             applyCursor(player, candidate);
             ground = candidate.ground();

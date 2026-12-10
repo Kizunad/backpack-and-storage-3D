@@ -38,6 +38,21 @@ public final class WearableLayers {
                 || first.equals(ARMOR_BODY) && second.equals(LEFT_SHOULDER);
     }
 
+    /** 声明的互斥层：语法同层名，不能重复，不能是自己占的层，也不能是挂件层。 */
+    public static void validateExcludes(List<WearableSlot> slots, List<String> excludes) {
+        Set<String> own = new HashSet<>();
+        slots.forEach(slot -> own.add(slot.getLayer()));
+        Set<String> seen = new HashSet<>();
+        for (String layer : excludes) {
+            if (!layer.matches("[a-z][a-z0-9_:./-]*") || AccessoryLayers.contains(layer)) {
+                throw new IllegalArgumentException("wearable.excludes 层名不合法：" + layer);
+            }
+            if (own.contains(layer) || !seen.add(layer)) {
+                throw new IllegalArgumentException("wearable.excludes 重复或与自己占的层相同：" + layer);
+            }
+        }
+    }
+
     public static void validate(List<WearableSlot> slots) {
         // 清单和 Java 注册共用校验，有限坐标与有界数量避免非法挂点进入存档及渲染。
         if (slots.isEmpty() || slots.size() > MAX_SLOTS) {

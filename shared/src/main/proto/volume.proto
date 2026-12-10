@@ -210,6 +210,10 @@ message Wearable {
   string title = 2;
   string model = 3;
   repeated WearableSlot slots = 4;
+  // 主人附属接管取下（WearableRemoval）时：「脱掉」前先显示的话的翻译键，空串表示不提示；
+  // 到了 removal_warning_until 这一游戏刻（含）以后不再提示。
+  string removal_warning = 5;
+  int64 removal_warning_until = 6;
 }
 // 世界外观只公开已装备物品的类型与挂点，不携带实例身份、内容或 ItemStack NBT。
 message WornModel {

@@ -13,6 +13,10 @@ public final class TestWearables {
     public static final Identifier LEFT_WRIST = id("left_wrist");
     public static final Identifier SHOULDER = id("shoulder");
     public static final Identifier ARMOR = id("armor");
+    public static final Identifier ARM_ARMOR = id("arm_armor");
+    /** 主人附属接管的两件：夹板挡臂甲和身甲，取下换回一根木棍；缠布取下什么也不回。 */
+    public static final Identifier SPLINT = id("splint");
+    public static final Identifier WRAP = id("wrap");
     private static boolean registered;
 
     private TestWearables() {}
@@ -54,6 +58,18 @@ public final class TestWearables {
                 } }
                 items { id: "bs3d_test_wear:armor" wearable {
                   title: "身甲" model: "bs3d_test_wear:armor" slots { layer: "armor_body" bone: "chest" }
+                } }
+                items { id: "bs3d_test_wear:arm_armor" wearable {
+                  title: "臂甲" model: "bs3d_test_wear:arm_armor" slots { layer: "armor_arms" bone: "l_forearm" }
+                } }
+                items { id: "bs3d_test_wear:splint" wearable {
+                  title: "左前臂夹板" model: "bs3d_test_wear:splint"
+                  slots { layer: "test_medical:splint/left_forearm" bone: "l_forearm" }
+                  excludes: "armor_arms" excludes: "armor_body"
+                } }
+                items { id: "bs3d_test_wear:wrap" wearable {
+                  title: "左前臂缠布" model: "bs3d_test_wear:wrap"
+                  slots { layer: "test_medical:wrap/left_forearm" bone: "l_forearm" }
                 } }
                 """);
         TestRegistries.bindComponents();

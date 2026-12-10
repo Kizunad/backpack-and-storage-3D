@@ -231,7 +231,12 @@ public final class ItemRegistrations {
         }
         // 省略 creative_tab 时进入 bs3d 专属物品栏；显式写别的栏则只进那个栏。
         Identifier tab;
-        if (entry.getCreativeTab().isEmpty()) {
+        if (entry.getHiddenFromCreative()) {
+            if (!entry.getCreativeTab().isEmpty()) {
+                throw new IllegalArgumentException(location + "：hidden_from_creative 和 creative_tab 不能同时写");
+            }
+            tab = null;
+        } else if (entry.getCreativeTab().isEmpty()) {
             tab = ContainerItems.TAB.identifier();
         } else {
             tab = identifier(location, "creative_tab", entry.getCreativeTab());
@@ -467,7 +472,8 @@ public final class ItemRegistrations {
         } else if (entry.hasWearable()) {
             var wearable = entry.getWearable();
             var definition = new WearableItems.Definition(
-                    prepared.id(), wearable.getTitle(), wearable.getModel(), wearable.getSlotsList());
+                    prepared.id(), wearable.getTitle(), wearable.getModel(), wearable.getSlotsList(),
+                    wearable.getExcludesList());
             item = WearableItems.register(
                     definition,
                     entry.getDescriptionTranslationKey(),
@@ -485,8 +491,10 @@ public final class ItemRegistrations {
             ItemMetadata.register(item, entry.getDescriptionTranslationKey(), prepared.optional());
         }
         Item registered = item;
-        CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, prepared.tab()))
-                .register(entries -> entries.accept(registered));
+        if (prepared.tab() != null) {
+            CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, prepared.tab()))
+                    .register(entries -> entries.accept(registered));
+        }
         return item;
     }
 
@@ -542,7 +550,7 @@ public final class ItemRegistrations {
             Identifier id,
             ItemEntry entry,
             Map<Identifier, JsonObject> optional,
-            // 条目所在的创造模式物品栏；清单省略时为 ContainerItems.TAB。
+            // 条目所在的创造模式物品栏；清单省略时为 ContainerItems.TAB，hidden_from_creative 时为 null（不进任何栏）。
             Identifier tab,
             // null 表示没有随 JAR 分发的模型资产。
             BundledModel bundled) {}

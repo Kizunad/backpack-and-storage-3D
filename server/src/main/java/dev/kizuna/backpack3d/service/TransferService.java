@@ -1,6 +1,9 @@
 package dev.kizuna.backpack3d.service;
 
+import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.WearableItems;
+import dev.kizuna.backpack3d.item.WearableRemoval;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.OrthogonalRotation;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
@@ -130,7 +133,19 @@ public final class TransferService {
         ContainerTree.Entry source = takeSource(account, request, tree, originalInventory);
         ItemStack moved = tree.stack(source);
         String sourceContainer = source.item().getContainer();
-        placeTarget(account, request, tree, new PlayerDestination(vanilla, moved, source));
+        var removal = WearableRemoval.handler(moved);
+        if (removal != null && request.getTarget().equals(Volumes.WORN)) {
+            throw new IllegalArgumentException("这件不能自己穿上");
+        }
+        if (removal != null && sourceContainer.equals(Volumes.WORN)) {
+            // 主人附属接管：只能取回原版背包，放回的东西由它定；来源节点不再放回树里，等于从身上卸掉。
+            if (!request.getTarget().equals(Volumes.PLAYER)) {
+                throw new IllegalArgumentException("这件只能从「脱掉」列表取下");
+            }
+            takeOff(account, request, vanilla, takenOff(removal, moved));
+        } else {
+            placeTarget(account, request, tree, new PlayerDestination(vanilla, moved, source));
+        }
         SavedInventory next = withReceipt(previous, tree, request);
         // 重新解析候选同时验证嵌套深度、唯一身份和原版槽位里的整个子树。
         validate(next, account.registries());
@@ -219,6 +234,28 @@ public final class TransferService {
             case Volumes.CARRIED -> tree.placeCarried(source, request);
             case Volumes.QUICK -> tree.placeQuick(source, request.getQuickTarget());
             default -> tree.place(source, request);
+        }
+    }
+
+    /** 主人附属给的、取下后放回的东西；空栈表示用掉了。 */
+    static ItemStack takenOff(WearableRemoval.Handler removal, ItemStack worn) {
+        ItemStack result = removal.takenOff(worn.copy());
+        if (ContainerItems.definition(result) != null || WearableItems.definition(result) != null
+                || AccessoryItems.definition(result) != null) {
+            throw new IllegalStateException("取下后放回的必须是普通物品：" + result);
+        }
+        return result;
+    }
+
+    private static void takeOff(Account account, MoveRequest request, List<ItemStack> vanilla, ItemStack result) {
+        if (result.isEmpty()) {
+            return;
+        }
+        if (request.hasTargetPlayerSlot()) {
+            requireInteractiveSlot(account, request.getTargetPlayerSlot());
+            insertInPlayerSlot(vanilla, request.getTargetPlayerSlot(), result);
+        } else {
+            account.insertPlayer(vanilla, result);
         }
     }
 

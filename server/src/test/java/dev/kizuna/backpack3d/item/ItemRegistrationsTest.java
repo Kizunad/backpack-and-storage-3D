@@ -221,6 +221,17 @@ class ItemRegistrationsTest {
     }
 
     @Test
+    void hiddenFromCreativeEntriesJoinNoTab() {
+        // 只由附属放到身上的类型不进任何创造栏；同时写栏名属于写错，拒绝。
+        var prepared = ItemRegistrations.prepare("test:hidden", registry(
+                plain("test_hidden:worn").toBuilder().setHiddenFromCreative(true).build()), null);
+        assertNull(prepared.get(0).tab());
+        assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.prepare("test:hidden_tab", registry(
+                plain("test_hidden_tab:worn").toBuilder().setHiddenFromCreative(true)
+                        .setCreativeTab("minecraft:natural").build()), null));
+    }
+
+    @Test
     void rejectsUnknownFieldsInvalidJsonAndMounts() {
         assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.registerText(
                 "test:unknown_text", "version: 1\nitems { id: \"test_unknown:a\" plain { size: 2 } }"));

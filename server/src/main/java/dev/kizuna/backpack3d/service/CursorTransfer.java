@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.service;
 
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.WearableRemoval;
 import dev.kizuna.backpack3d.protocol.Volumes;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Cell;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.MoveRequest;
@@ -27,6 +28,34 @@ public final class CursorTransfer {
 
     public static Candidate prepare(Account account, ItemStack cursor, Request request,
                                     Function<ItemStack, Size> sizes, Map<String, ItemStack> ground) {
+        return prepare(account, cursor, request, sizes, ground, false);
+    }
+
+    /** 附属在服务端替玩家穿上：允许 {@link WearableRemoval} 登记的类型，其余校验照旧。 */
+    public static Candidate prepareOwnerWear(Account account, ItemStack stack, Request request,
+                                             Function<ItemStack, Size> sizes) {
+        if (request.wornTarget() == null) {
+            throw new IllegalArgumentException("代穿必须指定穿戴层");
+        }
+        return prepare(account, stack, request, sizes, account.ground(), true);
+    }
+
+    /**
+     * 「脱掉」列表取下一件，光标必须是空的。主人附属接管的穿戴物（{@link WearableRemoval}）到光标上的是它给的东西，
+     * 给空栈时光标也是空的；别的物品和普通取出一样。返回的 moved 一直是取下前的那件。
+     */
+    public static Candidate prepareTakeOff(Account account, ItemStack cursor, Request request,
+                                           Function<ItemStack, Size> sizes, Map<String, ItemStack> ground) {
+        if (request.item().isEmpty()) {
+            throw new IllegalArgumentException("取下必须指定物品");
+        }
+        return prepare(account, cursor, request, sizes, ground, true);
+    }
+
+    /** ownerRules：代穿和「脱掉」列表这两条路，允许动主人附属接管的穿戴物。 */
+    private static Candidate prepare(Account account, ItemStack cursor, Request request,
+                                     Function<ItemStack, Size> sizes, Map<String, ItemStack> ground,
+                                     boolean ownerRules) {
         // 光标作为临时根参与整棵树的唯一身份、嵌套和占格校验，不能绕过容器规则。
         SavedInventory previous = account.data();
         validateRequest(request, previous);
@@ -43,8 +72,11 @@ public final class CursorTransfer {
         var context = new CursorContext(tree, inventory, cursorIndex, cursor);
         ItemStack moved;
         if (taking) {
-            moved = takeCursor(context, request.item());
+            moved = takeCursor(context, request.item(), ownerRules);
         } else {
+            if (request.wornTarget() != null && WearableRemoval.managed(cursor) && !ownerRules) {
+                throw new IllegalArgumentException("这件不能自己穿上");
+            }
             moved = storeCursor(context, request, sizes);
         }
         var next = saveCandidate(previous, tree);
@@ -84,7 +116,7 @@ public final class CursorTransfer {
     private record CursorContext(ContainerTree tree, List<ItemStack> inventory,
                                  int cursorIndex, ItemStack cursor) {}
 
-    private static ItemStack takeCursor(CursorContext context, String item) {
+    private static ItemStack takeCursor(CursorContext context, String item, boolean ownerRules) {
         // 取出只生成唯一光标候选，原库存保持不变。
         var cursor = context.cursor();
         var tree = context.tree();
@@ -95,6 +127,15 @@ public final class CursorTransfer {
         }
         var entry = tree.take(item);
         ItemStack moved = tree.stack(entry);
+        var removal = entry.item().getContainer().equals(Volumes.WORN) ? WearableRemoval.handler(moved) : null;
+        if (removal != null) {
+            if (!ownerRules) {
+                throw new IllegalArgumentException("这件只能从「脱掉」列表取下");
+            }
+            // 来源节点不再放回树里，等于从身上卸掉；光标上只有主人附属给的东西。
+            inventory.set(cursorIndex, TransferService.takenOff(removal, moved));
+            return moved;
+        }
         inventory.set(cursorIndex, moved.copy());
         tree.putPlayer(entry, cursorIndex);
         return moved;

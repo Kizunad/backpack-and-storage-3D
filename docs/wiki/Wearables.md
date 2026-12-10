@@ -28,6 +28,34 @@ items {
 
 Java 注册入口为 `WearableItems.register(Definition, descriptionTranslationKey, optional)`；`Definition` 包含物品 ID、标题、模型 ID 和 slots，并复制绑定列表。推荐仍使用两端共享 protobuf 清单，以便先完整校验再注册、统一提供创造栏与资源。
 
+## 互斥层、代穿与主人接管取下
+
+给附属的三个口子，医疗附属的夹板、绷带最先用：
+
+- **类型声明的互斥层**：清单里 `wearable { … excludes: "armor_arms" excludes: "armor_body" }`（Java 为
+  `WearableItems.Definition` 的第五个参数）。穿着这件时别的物品不能占这些层；反过来这些层上已有东西时，这件也穿不上，
+  与先后无关。写的是甲层时，对应的原版装备槽同样挡住，两个方向都算（原版右键、菜单放入、发射器等入口经
+  `WearableEquipment.blocks` 一起拒绝）。互斥层不算这件占用的层，不参与渲染挂点；不能写自己占的层、挂件层或重复的层。
+- **服务端代穿**：`InventoryAccess.wear(player, stack, layer)` 在服务器主线程把一件穿戴物穿到玩家身上，返回身上这件的
+  实例 UUID。走和拖到人物模型同一套候选树：占层、互斥层、原版甲槽全部照查，失败抛 `IllegalArgumentException`，
+  库存不动。传入的栈不会被改，原版槽也不回写（物品用完的回调里代穿时手里的栈还没扣），扣掉来源由调用方负责。`InventoryAccess.wearRefusal(player, stack, layer)` 用同一套校验先问一声，不写任何东西，
+  穿不上时返回原因，比如读条开始前先查夹板会不会被甲挡住。
+- **主人附属接管取下**：`WearableRemoval.register(类型, Handler)` 在物品登记后、服务器开始前调用。登记了的类型：
+  - 玩家不能自己穿：拖到人物模型、光标穿戴一律拒绝，只能经代穿上身；
+  - 穿在身上时只能经「脱掉」列表取回原版背包，不能拖进容器、拿到光标上；
+  - 取下时放回背包的是 `Handler.takenOff(栈)` 给的东西：必须是普通物品，空栈表示用掉了、不放回；
+    死亡掉落（`keepInventory` 关）也照这个，掉的是它给的东西；
+  - `Handler.warning(栈)` 不为 null 时，本人快照 `State.wearables` 里这件带 `removal_warning`（翻译键）和
+    `removal_warning_until`（世界游戏刻）。「脱掉」列表在那一刻之前点这件，先在底行显示那句话，行文字变成「再次点击以取下」，
+    同一行再点一次才取下；列表刷新或关闭后要重新确认。
+  - 在原版页面里放「脱掉」列表的附属，取下走 `InventoryAccess.CursorTransaction.takeOff(Request.take(…))`：
+    光标上得到的就是 `takenOff` 给的东西（可能是空的），没登记的物品和 `exchange` 一样；
+  - 两个方法只读传入的栈、不能有副作用；时间这类依据写在穿戴栈自己的数据里。取下的后果（比如提前拆夹板骨伤打回）
+    由附属在 `WearableEquipment.CHANGED` 里按真实穿戴状态处理。
+
+`State.wearables` 加的两个字段是新编号（5、6），旧客户端读不到只是不提示；物品清单的 `excludes` 也是新编号（5）。
+保存格式不变。
+
 ## 穿脱、保存与同步
 
 `MoveRequest.target=worn` 时提供 `worn_target.wearable_layer`。指定层必须属于该类型；服务器同时占用全部层，不接受客户端提交骨名、偏移或 NBT。穿戴物请求不能同时带容器 mount 或腰角；容器请求不能带穿戴层。
