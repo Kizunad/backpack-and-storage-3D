@@ -1,6 +1,8 @@
 {
   "key.bs3d.open": "打开 3D 背包",
   "key.category.bs3d.general": "3D 背包",
+  "feature.bs3d.open.title": "3D 背包",
+  "feature.bs3d.open.category": "库存",
   "itemGroup.bs3d.containers": "背包与收纳",
   "block.bs3d.placed_bag": "地面背包",
   "item.bs3d.gu_jia_bei_lou": "骨架背篓",

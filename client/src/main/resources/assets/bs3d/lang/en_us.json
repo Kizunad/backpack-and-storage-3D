@@ -85,5 +85,7 @@
   "bs3d.help.line.ground": "Out in the world, Shift+right-click with a bag in hand to set it down, and right-click it to open. Once you close the inside view, Shift+right-click empty-handed to pick the whole bag back up.",
   "bs3d.help.line.windows": "Drag the thin title bar to move a window, use − to minimise, and × to close. ESC closes this help first, then the lids and screen; tapping %1$s also closes it, unless you clicked an item while holding it.",
   "bs3d.help.line.keys": "Vanilla controls like Shift, double-click, drag-split and number keys work the same way here. You can rebind the turn keys under controls in config/bs3d/config.toml and reload with F3+T, or change the open key in game settings.",
-  "bs3d.help.status": "Status: %s"
+  "bs3d.help.status": "Status: %s",
+  "feature.bs3d.open.title": "3D backpack",
+  "feature.bs3d.open.category": "Storage"
 }
