@@ -5,8 +5,8 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.State;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Wearable;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
 import dev.kizuna.inventoryui.theme.ThemeTokens;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -19,6 +19,8 @@ final class EquipmentMenu {
     private static final int ROW_PIXELS = 20;
     private static final int TEXT_INSET_PIXELS = 5;
     private static final int MAX_ROWS = 8;
+    /** 一行高里上下叠两行字正好放满，所以行名最多折成两行，列表不用跟着往下挪。 */
+    private static final int MAX_LABEL_LINES = 2;
     private static final int RESERVED_ROWS = 3;
     private final VolumeModule module;
     private final WornPreview.EquipmentActions actions;
@@ -85,37 +87,32 @@ final class EquipmentMenu {
         scroll = Math.min(scroll, Math.max(0, entries.size() - rows));
         String status = confirming == null ? actions.status() : Component.translatable(warning(confirming).getRemovalWarning()).getString();
         // 取下提醒是整句话，底行放不下就往下折行，面板跟着加高，不截断。
-        List<String> statusLines = wrap(font, status, width - TEXT_INSET_PIXELS * 2);
+        List<String> statusLines = statusLines(status, width - TEXT_INSET_PIXELS * 2, font::width);
         int listRows = Math.min(rows, Math.max(1, entries.size())) + 1;
         int height = (listRows + statusLines.size()) * ROW_PIXELS;
         panel = new Rect(viewport.x() + MARGIN_PIXELS, viewport.y() + MARGIN_PIXELS, width, height);
         context.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), color(ThemeTokens.PANEL));
         context.outline(panel.x(), panel.y(), width, height, color(ThemeTokens.BORDER));
-        text(context, font, "已穿戴装备 · 滚轮翻页", 0, ThemeTokens.MUTED_TEXT);
+        text(context, font, Component.translatable("bs3d.equipment.title").getString(), 0, ThemeTokens.MUTED_TEXT);
         drawRows(context, font, mouseX, mouseY);
         if (entries.isEmpty()) {
-            text(context, font, "没有可脱下的装备", 1, ThemeTokens.MUTED_TEXT);
+            text(context, font, Component.translatable("bs3d.equipment.empty").getString(), 1, ThemeTokens.MUTED_TEXT);
         }
         for (int line = 0; line < statusLines.size(); line++) {
             text(context, font, statusLines.get(line), listRows + line, ThemeTokens.ACCENT);
         }
     }
 
-    private static List<String> wrap(Font font, String value, int width) {
-        List<String> lines = new ArrayList<>();
-        String rest = value;
-        while (!rest.isEmpty()) {
-            String line = font.plainSubstrByWidth(rest, width);
-            if (line.isEmpty()) {
-                line = rest.substring(0, 1);
-            }
-            lines.add(line);
-            rest = rest.substring(line.length());
-        }
-        if (lines.isEmpty()) {
-            lines.add("");
-        }
-        return lines;
+    /** 底行的字：单词不拆开，放不下就多折几行；没有字也占一行。 */
+    static List<String> statusLines(String value, int width, ToIntFunction<String> measure) {
+        List<String> lines = HelpTextWrap.wrap(value, width, measure);
+        return lines.isEmpty() ? List.of("") : lines;
+    }
+
+    /** 列表里一件的行名：一行放不下就在这一行的高度里叠成两行；再长的名字只留前两行。 */
+    static List<String> labelLines(String label, int width, ToIntFunction<String> measure) {
+        List<String> lines = HelpTextWrap.wrap(label, width, measure);
+        return lines.size() <= MAX_LABEL_LINES ? lines : lines.subList(0, MAX_LABEL_LINES);
     }
 
     private void drawRows(GuiGraphicsExtractor context, Font font, int mouseX, int mouseY) {
@@ -129,10 +126,18 @@ final class EquipmentMenu {
             if (actions.busy()) {
                 token = ThemeTokens.MUTED_TEXT;
             }
-            String label = entry.id().equals(confirming)
-                    ? Component.translatable("bs3d.equipment.confirm_remove", entry.title()).getString()
-                    : "脱掉 " + entry.title();
-            text(context, font, label, row + 1, token);
+            String key = entry.id().equals(confirming) ? "bs3d.equipment.confirm_remove" : "bs3d.equipment.take_off";
+            label(context, font, Component.translatable(key, entry.title()).getString(), top, token);
+        }
+    }
+
+    private void label(GuiGraphicsExtractor context, Font font, String value, int top, String token) {
+        List<String> lines = labelLines(value, panel.width() - TEXT_INSET_PIXELS * 2, font::width);
+        // 只有一行时和别的字同一条基线；两行时在行高里上下居中。
+        int y = top + (lines.size() == 1 ? TEXT_INSET_PIXELS : (ROW_PIXELS - font.lineHeight * lines.size()) / 2);
+        for (String line : lines) {
+            context.text(font, line, panel.x() + TEXT_INSET_PIXELS, y, color(token));
+            y += font.lineHeight;
         }
     }
 

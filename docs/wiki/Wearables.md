@@ -48,6 +48,7 @@ Java 注册入口为 `WearableItems.register(Definition, descriptionTranslationK
   - `Handler.warning(栈)` 不为 null 时，本人快照 `State.wearables` 里这件带 `removal_warning`（翻译键）和
     `removal_warning_until`（世界游戏刻）。「脱掉」列表在那一刻之前点这件，先在底行显示那句话，行文字变成「再次点击以取下」，
     同一行再点一次才取下；列表刷新或关闭后要重新确认。
+    提示放不下往下折行，行名放不下在本行里叠成两行，都不拆开英文单词；行名超过两行的部分不显示。
   - 在原版页面里放「脱掉」列表的附属，取下走 `InventoryAccess.CursorTransaction.takeOff(Request.take(…))`：
     光标上得到的就是 `takenOff` 给的东西（可能是空的），没登记的物品和 `exchange` 一样；
   - 两个方法只读传入的栈、不能有副作用；时间这类依据写在穿戴栈自己的数据里。取下的后果（比如提前拆夹板骨伤打回）
