@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** F 键和副手交换：挂件栏激活时按挂件格的过滤整笔交换或拒绝，不走原版的两步写入。 */
+/** F 键和副手交换：挂件栏激活时手里那件是绑定的，一律不换，不走原版的两步写入。 */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class OffhandSwapMixin {
     @Shadow public ServerPlayer player;

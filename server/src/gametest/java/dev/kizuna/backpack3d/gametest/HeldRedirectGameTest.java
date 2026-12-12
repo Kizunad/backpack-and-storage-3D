@@ -161,30 +161,22 @@ public final class HeldRedirectGameTest {
     }
 
     @GameTest
-    public void offhandSwapFollowsSlotFilter(GameTestHelper context) {
-        // F 换副手三种情况：副手空就过去、格变空；副手的东西放得进就互换；放不进就拒绝、都不动。
+    public void offhandSwapIsRefusedForBoundItem(GameTestHelper context) {
+        // 从挂件拿到手里的东西是绑定的：F 换副手三种情况（副手空、放得进、放不进）都不换，挂件和副手都不动。
         ServerPlayer player = player(context);
         try {
             String pouch = wear(player, pouch(player, new ItemStack(Items.BREAD, BREAD)), FOOD_LAYER);
             HeldRedirect.switchBar(player, true, ref(pouch, 0));
             var swap = action(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND);
-
-            player.connection.handlePlayerAction(swap);
-            context.assertTrue(player.getOffhandItem().is(Items.BREAD) && player.getOffhandItem().getCount() == BREAD,
-                    "副手空时面包没过去");
-            context.assertTrue(slot(player, FOOD_LAYER, 0).isEmpty(), "副手空时格没变空");
-
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.APPLE, APPLES));
-            player.connection.handlePlayerAction(swap);
-            ItemStack inPouch = slot(player, FOOD_LAYER, 0);
-            context.assertTrue(inPouch.is(Items.APPLE) && inPouch.getCount() == APPLES, "放得进的副手物品没换进来");
-            context.assertTrue(player.getOffhandItem().isEmpty(), "互换后副手不是格里原来的东西（空）");
-
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SWORD));
-            SavedInventory before = data(player);
-            player.connection.handlePlayerAction(swap);
-            context.assertTrue(player.getOffhandItem().is(Items.IRON_SWORD), "放不进的剑离开了副手");
-            context.assertTrue(data(player).equals(before), "放不进时挂件变了");
+            for (ItemStack offhand : List.of(ItemStack.EMPTY, new ItemStack(Items.APPLE, APPLES),
+                    new ItemStack(Items.IRON_SWORD))) {
+                player.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
+                SavedInventory before = data(player);
+                player.connection.handlePlayerAction(swap);
+                context.assertTrue(ItemStack.matches(player.getOffhandItem(), offhand), "副手变了：" + offhand);
+                context.assertTrue(data(player).equals(before), "F 之后挂件变了：副手 " + offhand);
+                context.assertTrue(player.getMainHandItem().is(Items.BREAD), "F 之后主手不是食物囊里的面包");
+            }
         } finally {
             remove(context, player);
         }

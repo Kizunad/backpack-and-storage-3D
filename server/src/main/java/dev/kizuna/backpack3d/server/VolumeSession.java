@@ -6,6 +6,7 @@ import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.backpack3d.protocol.StackCodec;
+import dev.kizuna.backpack3d.api.HandUse;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.BarRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CancelRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
@@ -26,6 +27,7 @@ import dev.kizuna.inventoryui.server.ServerModuleSession;
 import dev.kizuna.inventoryui.server.ServerRequest;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import java.io.IOException;
@@ -53,6 +55,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     private boolean lastCreative;
     private long lastRevision = -1;
     private boolean lastDrawing;
+    private String lastMainBlocked = "";
+    private String lastOffBlocked = "";
     private final VolumeTreeView treeView = new VolumeTreeView();
 
     public VolumeSession(
@@ -302,9 +306,16 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                 || inventoryChanged(player)
                 || lastCreative != player.isCreative()
                 || lastRevision != revision
-                || lastDrawing != AccessoryDraws.drawing(player))) {
+                || lastDrawing != AccessoryDraws.drawing(player)
+                || !lastMainBlocked.equals(blocked(player, InteractionHand.MAIN_HAND))
+                || !lastOffBlocked.equals(blocked(player, InteractionHand.OFF_HAND)))) {
             send();
         }
+    }
+
+    /** 这只手拿不住东西的原因（翻译键）；能用为空串。 */
+    private static String blocked(ServerPlayer player, InteractionHand hand) {
+        return HandUse.check(player, hand).reason();
     }
 
     private static boolean available(ServerPlayer player) {
@@ -367,6 +378,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         lastRevision = saved.getRevision();
         var player = connection.context();
         lastDrawing = AccessoryDraws.drawing(player);
+        lastMainBlocked = blocked(player, InteractionHand.MAIN_HAND);
+        lastOffBlocked = blocked(player, InteractionHand.OFF_HAND);
         // 新获得的容器在第一次快照前生成真实身份，后续同步不重复分配。
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -381,6 +394,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                         .setRevision(saved.getRevision())
                         .setWaistLimit(ContainerTree.waistLimit(saved))
                         .setBar(saved.getBar().toBuilder().setDrawing(lastDrawing))
+                        .setMainHandBlocked(lastMainBlocked)
+                        .setOffHandBlocked(lastOffBlocked)
                         .putAllSlingLayers(SlingLayers.current())
                         .setTransfer(transfer);
         try {

@@ -155,6 +155,9 @@ message State {
   repeated Accessory accessories = 10; // 身上的挂件及其快捷格，按挂件栏顺序排列。
   QuickBar bar = 11; // 当前栏与挂件栏选中格；服务端权威，客户端据此重定向主手。
   map<string, string> sling_layers = 12; // 能直挂的物品 ID → 挂件层；客户端拖到人物身上时据此选层。
+  // 这只手此刻拿不住东西的原因（翻译键）；空串表示能用。来自登记的 HandUse 判定，轮盘据此置灰。
+  string main_hand_blocked = 13;
+  string off_hand_blocked = 14;
 }
 // 挂件快捷格的过滤条件，三选一：物品标签、物品 ID、物品带有的数据组件。
 message QuickSlotFilter {
@@ -199,6 +202,7 @@ message QuickBar {
   bool accessory = 1;
   QuickSlotRef selected = 2; // 挂件栏的选中格；切回原版栏时保留，下次切回接着用。
   bool drawing = 3; // 只在 State 里用，不存档：选中格正在取用、还没到手，主手是空的。
+  bool off_hand = 4; // 用副手拿着（主手拿不住时）：副手读写落到选中格，主手照旧是原版选中格。
 }
 // 切换快捷栏或改挂件栏选中格。服务端核对挂件确实在身上、格序号存在。
 message BarRequest {

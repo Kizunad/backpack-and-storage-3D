@@ -3,6 +3,7 @@
   "package": "dev.kizuna.backpack3d.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["PlayerStorageMixin", "ScreenHandlerAccess", "ArmorEquipmentMixin", "ArmorInventoryMixin",
-    "CreativeArmorMixin", "PlayerDeathMixin", "PlayerSaveMixin", "SelectedItemMixin", "OffhandSwapMixin"],
+    "CreativeArmorMixin", "PlayerDeathMixin", "PlayerSaveMixin", "SelectedItemMixin", "OffhandSwapMixin",
+    "CarriedSlotMixin", "OffhandRedirectMixin"],
   "injectors": {"defaultRequire": 1}
 }

@@ -1,5 +1,7 @@
 {
   "key.bs3d.open": "打开 3D 背包",
+  "key.bs3d.accessory_wheel": "挂件轮盘",
+  "bs3d.accessory_wheel.none": "身上没有挂件",
   "key.category.bs3d.general": "3D 背包",
   "feature.bs3d.open.title": "3D 背包",
   "feature.bs3d.open.category": "库存",

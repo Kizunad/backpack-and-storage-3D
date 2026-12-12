@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.server;
 
 import dev.kizuna.backpack3d.api.AccessoryDraw;
+import dev.kizuna.backpack3d.api.HandUse;
 import dev.kizuna.backpack3d.hand.HeldHands;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.AccessoryType;
@@ -29,14 +30,24 @@ public final class HeldRedirect {
     private HeldRedirect() {}
 
     public static void register() {
-        HeldHands.register(player -> player instanceof ServerPlayer server ? hand(server) : null);
+        HeldHands.register((player, which) ->
+                player instanceof ServerPlayer server && heldBy(server) == which ? hand(server) : null);
     }
 
     public static boolean active(ServerPlayer player) {
         return storage(player).bs3d$storedInventory().getBar().getAccessory();
     }
 
-    /** 挂件栏激活时的主手；原版栏时为 null。 */
+    /** 拿着挂件里东西的那只手；原版栏时为 null。 */
+    public static InteractionHand heldBy(ServerPlayer player) {
+        QuickBar bar = storage(player).bs3d$storedInventory().getBar();
+        if (!bar.getAccessory()) {
+            return null;
+        }
+        return bar.getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    /** 挂件栏激活时拿着挂件格的那只手；原版栏时为 null。 */
     static HeldHands.Hand hand(ServerPlayer player) {
         Live live = live(player);
         if (live == null) {
@@ -45,7 +56,7 @@ public final class HeldRedirect {
         return new HeldHands.Hand() {
             @Override
             public ItemStack held() {
-                // 取用还没完成：东西仍在挂件里，主手是空的。
+                // 取用还没完成：东西仍在挂件里，手是空的。
                 return AccessoryDraws.drawing(player) ? ItemStack.EMPTY : live(player).stack;
             }
 
@@ -228,7 +239,8 @@ public final class HeldRedirect {
 
     /**
      * 切换快捷栏或改挂件栏选中格。select 为 null 时沿用上次的选中格，没有就选第一格。
-     * 身上没有挂件、挂件不在身上或格序号不存在都拒绝，存档不变。
+     * 取到哪只手按 {@link HandUse}：主手能用就主手，不能用就副手；两只手都拿不住、身上没有挂件、
+     * 挂件不在身上或格序号不存在都拒绝，存档不变。
      */
     public static void switchBar(ServerPlayer player, boolean accessory, QuickSlotRef select) {
         flush(player);
@@ -248,14 +260,26 @@ public final class HeldRedirect {
         } else if (accessory && !bar.hasSelected()) {
             next.setSelected(order.get(0));
         }
+        if (accessory) {
+            // 已经拿在手里的格不换手（手变成拿不住时另由 checkGrip 处理）；新取的格先问主手再问副手。
+            boolean keep = bar.getAccessory() && bar.getSelected().equals(next.getSelected());
+            if (!keep) {
+                next.setOffHand(grippingHand(player) == InteractionHand.OFF_HAND);
+            }
+        } else {
+            next.setOffHand(false);
+        }
         QuickBar changed = next.build();
         if (changed.equals(bar)) {
             return;
         }
-        // 和原版滚轮换格一样，主手换了东西就打断正在吃、拉弓、举盾。
-        boolean handChanged = bar.getAccessory() != accessory
+        // 和原版滚轮换格一样，拿着挂件的手换了东西就打断这只手正在吃、拉弓、举盾。
+        InteractionHand before = bar.getAccessory() ? (bar.getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND) : null;
+        InteractionHand after = accessory ? (changed.getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND) : null;
+        boolean handChanged = bar.getAccessory() != accessory || before != after
                 || accessory && !bar.getSelected().equals(changed.getSelected());
-        if (handChanged && player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
+        if (handChanged && player.isUsingItem()
+                && (player.getUsedItemHand() == before || player.getUsedItemHand() == after)) {
             player.stopUsingItem();
         }
         storage.bs3d$setInventory(data.toBuilder()
@@ -264,8 +288,10 @@ public final class HeldRedirect {
                 .setBar(changed)
                 .build());
         if (handChanged) {
-            AccessoryDraws.start(player, changed.getSelected(),
-                    accessory ? draw(player, changed.getSelected()) : null);
+            AccessoryDraw.Draw draw = accessory ? draw(player, changed.getSelected(), after) : null;
+            AccessoryDraws.start(player, changed.getSelected(), draw);
+            AccessoryUses.selected(player, accessory ? changed.getSelected() : null,
+                    draw == null ? ItemStack.EMPTY : draw.stack());
         }
     }
 
@@ -282,34 +308,65 @@ public final class HeldRedirect {
         return worn ? slot(player.registryAccess(), data, ref).content() : ItemStack.EMPTY;
     }
 
-    private static AccessoryDraw.Draw draw(ServerPlayer player, QuickSlotRef ref) {
+    private static AccessoryDraw.Draw draw(ServerPlayer player, QuickSlotRef ref, InteractionHand hand) {
         Slot slot = slot(player.registryAccess(), storage(player).bs3d$storedInventory(), ref);
-        return new AccessoryDraw.Draw(ref.getAccessory(), slot.type(), ref.getSlot(), slot.content().copy());
+        return new AccessoryDraw.Draw(ref.getAccessory(), slot.type(), ref.getSlot(), slot.content().copy(), hand);
+    }
+
+    /** 取东西用哪只手：主手能用用主手，否则副手；两只手都拿不住时拒绝。 */
+    private static InteractionHand grippingHand(ServerPlayer player) {
+        HandUse.Verdict main = HandUse.check(player, InteractionHand.MAIN_HAND);
+        if (main.usable()) {
+            return InteractionHand.MAIN_HAND;
+        }
+        if (HandUse.check(player, InteractionHand.OFF_HAND).usable()) {
+            return InteractionHand.OFF_HAND;
+        }
+        throw new IllegalArgumentException("两只手都拿不住东西");
     }
 
     /**
-     * F 键：副手空，物品去副手、格变空；副手的东西放得进这一格就互换；放不进或东西还没到手就拒绝，什么都不动。
+     * 每刻末：拿着挂件里东西的那只手变成拿不住了，东西脱手掉在脚边，挂件里那一格变空，回到原版栏。
+     * 还没到手（取用途中）就只是取消、回原版栏，东西留在挂件里。
+     */
+    static void checkGrip(ServerPlayer player) {
+        InteractionHand hand = heldBy(player);
+        if (hand == null || !player.isAlive()) {
+            return;
+        }
+        HandUse.Verdict verdict = HandUse.check(player, hand);
+        if (verdict.usable()) {
+            return;
+        }
+        if (!AccessoryDraws.drawing(player)) {
+            flush(player);
+            PlayerStorage storage = storage(player);
+            SavedInventory data = storage.bs3d$storedInventory();
+            QuickSlotRef ref = data.getBar().getSelected();
+            ItemStack held = slot(player.registryAccess(), data, ref).content();
+            if (!held.isEmpty()) {
+                player.stopUsingItem();
+                storage.bs3d$setInventory(withSlot(player.registryAccess(), data, ref, ItemStack.EMPTY));
+                storage.bs3d$setHand(null);
+                player.drop(held.copy(), false, true);
+            }
+        }
+        if (active(player)) {
+            switchBar(player, false, null);
+        }
+        player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(verdict.reason()));
+    }
+
+    /**
+     * F 键：从挂件拿到手里的东西是绑定的，不和副手互换，什么都不动；换装只在 BS3D 界面里。Q 照原版丢得出去。
      *
-     * @return 是否交换了
+     * @return 是否交换了，总是 false
      */
     public static boolean swapOffhand(ServerPlayer player) {
-        Live live = live(player);
-        if (live == null) {
+        if (live(player) == null) {
             throw new IllegalStateException("挂件栏没有激活");
         }
-        if (AccessoryDraws.drawing(player)) {
-            return false;
-        }
-        ItemStack offhand = player.getOffhandItem();
-        if (!fits(live.spec, offhand)) {
-            return false;
-        }
-        ItemStack held = live.stack;
-        live.stack = offhand;
-        player.setItemInHand(InteractionHand.OFF_HAND, held);
-        player.stopUsingItem();
-        flush(player);
-        return true;
+        return false;
     }
 
     private static Slot slot(HolderLookup.Provider registries, SavedInventory data, QuickSlotRef ref) {

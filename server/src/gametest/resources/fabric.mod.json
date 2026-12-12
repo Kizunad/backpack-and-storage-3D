@@ -6,9 +6,11 @@
   "environment": "server",
   "entrypoints": {
     "fabric-gametest": [
+      "dev.kizuna.backpack3d.gametest.AccessoryWheelGameTest",
       "dev.kizuna.backpack3d.gametest.ContainerRecipeGameTest",
       "dev.kizuna.backpack3d.gametest.DeathDropGameTest",
       "dev.kizuna.backpack3d.gametest.GroundMarkerGameTest",
+      "dev.kizuna.backpack3d.gametest.HandUseGameTest",
       "dev.kizuna.backpack3d.gametest.PlayerSaveGameTest",
       "dev.kizuna.backpack3d.gametest.QuickStoreGameTest",
       "dev.kizuna.backpack3d.gametest.StoredTakeGameTest",

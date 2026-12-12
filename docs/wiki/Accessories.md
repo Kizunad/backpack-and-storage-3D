@@ -102,12 +102,12 @@ items {
 - 手上的栈是同一个对象，原版「正在使用的物品是不是还是手上那个」的判断照常成立。改动先留在内存里，
   在玩家打开库存、保存、每个服务端 tick 末尾写回挂件，不每刻提交文件。
 - 格里放进了不合过滤的东西（例如原版逻辑把别的物品塞进主手），写回时这件挪到原版物品栏，满了就掉在脚下。
-- F 换副手：副手的东西合这一格的过滤才换；不合就不换。三种情况：副手空、副手合过滤、副手不合过滤。
+- F 换副手：从挂件拿到手里的东西是绑定的，一律不换（第 7 刀起；第 4 刀时按过滤换）。
 - 切栏或换选中格时，正在用的物品（进食、拉弓）中断。
 - 存档里记当前栏和挂件栏选中格，重新登录后照旧。脱下挂件后选中格自动挪到相邻的格，挂件全脱光就回原版栏。
 - 客户端发 `bs3d:bar`（`BarRequest{accessory, select}`）切栏。选中格必须在当前挂件栏里：伪造的格序号、
   没挂着的挂件一律拒绝，状态不变。
-- 本刀还没有界面和按键，用指令切：`/bs3d bar vanilla`、`/bs3d bar accessory [格 1..64]`。
+- 玩家用挂件轮盘（第 7 刀）取、收；指令 `/bs3d bar vanilla`、`/bs3d bar accessory [格 1..64]` 留给调试。
 
 ## 取用：切格到拿在手里（第 6 刀）
 
@@ -127,6 +127,47 @@ AccessoryDraw.register(new AccessoryDraw.Handler() {
 - 不存档：重新登录时选中格里的东西直接在手上。
 - 客户端从 `QuickBar.drawing = 3`（只在 `State` 里有）知道还没到手。
 - 到手以后，身上不再画手里那件：背上的弓不画，登记挂件的那一格对 `AccessoryAppearance` 报空（剑鞘只剩鞘）。
+
+## 挂件轮盘（第 7 刀）
+
+按住「挂件轮盘」键（缺省 V，在按键设置的「3D 背包」组里可改）弹出轮盘，松开键确认。不开界面：移动照常、游戏不暂停，
+只有转视角的鼠标移动被拿去当轮盘光标（`WheelMouseMixin`），左右键在轮盘开着时作废。
+
+- 每个挂件格一个扇区，按挂件栏顺序从正上方顺时针排，挂件之间多留一段空；格框是原版快捷栏的格，
+  里面一圈描清单的格边色，组图标（清单 `icon`，9×9 精灵，画成 18×18）画在这组的外侧。
+- 空格画清单的空格底图（`outline`），不可选；光标停在中心松开不选；当前拿在手里的那格提亮。
+- 选中的不是手里那格：取它（发 `BarRequest{accessory=true, select}`，服务端播取用动作，到手刻进手）。
+  拿着 A 选 B 直接换，中间不经过原版栏。选中的正是手里那格（含取用途中）：收回，回到原版栏（`accessory=false`）。
+  收回不播动作，东西直接回挂件。
+- 一次性：格里的东西带 `minecraft:consumable` 组件（食物、药水）时，选中就是用一次：到手刻服务端照右键走
+  `ServerPlayerGameMode.useItem`，进食、饮用时长照原版；用完、吃不下或被打断都自动回原版栏。不另加清单字段。
+- 拿着挂件里的东西时按原版数字键或滚轮：先收回，再照原版换格（服务端收到原版换格包就收回，`CarriedSlotMixin`；
+  按的正是原版当前格时原版不发包，客户端补发一次收回）。
+- 身上没有挂件时按键不弹轮盘，动作栏提示一句。
+- Q 照原版丢得出去：丢出的是普通物品，挂件那格变空。F 不和副手互换。拿在手里的那件不在原版背包里，界面里拖不走；
+  换装只能在 BS3D 界面里放进、取出挂件。
+
+### 持物手：`HandUse`
+
+BS3D 自己不认身体。「这只手现在能不能拿东西」由一个附属登记（伤势由人体附属判定）：
+
+```java
+HandUse.register("meridian_human", (ServerPlayer player, InteractionHand hand) ->
+        broken(player, hand) ? HandUse.Verdict.blocked("meridian_human.hand.broken") : HandUse.Verdict.USABLE);
+```
+
+- 签名：`Verdict check(ServerPlayer player, InteractionHand hand)`，不得返回 null；拿不住时给原因的**翻译键**
+  （客户端照键显示，没有译文就露出键名）。全服只能登记一个，重复登记抛 `IllegalStateException`，消息里写出两边模组名。
+  没人登记时两只手都算能用。
+- 线程与时机：只在服务端主线程调用。① 轮盘取一格时（`HeldRedirect.switchBar`）先问主手、再问副手；
+  ② 每个服务端刻末对正拿着挂件物品的那只手问一次；③ 给本人发背包快照时（`VolumeSession.tick`）两只手各问一次，
+  结果随 `State.main_hand_blocked`、`off_hand_blocked` 发给客户端。每刻每位玩家最多三次，判定要便宜、不改状态。
+- 主手拿不住、副手能用：用副手取。副手重定向（`OffhandRedirectMixin`）让 `getItemBySlot(OFFHAND)`、`setItemSlot(OFFHAND)`
+  落到挂件格，原版副手格里的东西原地不动（界面里看到的副手格还是它），收回后照旧在副手。`QuickBar.off_hand = 4` 记用的是副手。
+  取用动作该是镜像的同一段；PA 现在只按玩家自己的惯用手镜像、没有「这一段镜像播」的口，所以副手暂时不播动作、立刻到手。
+- 两只手都拿不住：服务端拒绝取，轮盘整个置灰，中心显示主手的原因。
+- 拿着的那只手变成拿不住（判定由能变不能）：下一个刻末东西脱手掉在脚边，挂件那格变空，回原版栏，动作栏显示原因。
+  取用途中就只是取消，东西留在挂件里。普通主手、副手物品拿不住时怎么办不归 BS3D 管。
 
 ## 身上怎么画（第 5 刀）
 
@@ -183,6 +224,9 @@ AccessoryAppearance.register(Identifier.parse("meridian_story:grave_scabbard"), 
   直挂物品换成空就整件离身。
 
 ## 协议与存档版本
+
+- 第 7 刀只加字段、不改版本号：`State.main_hand_blocked = 13`、`off_hand_blocked = 14`、`QuickBar.off_hand = 4`（存档里也有）。
+  旧客户端不认这几个字段：照常能用，只是不会置灰；旧版 BS3D 读到 `off_hand` 的存档会把那件当主手。
 
 - 业务协议 v9 → v10（v9 被简化页先占用）：`State.accessories = 10`、`State.bar = 11`、`State.sling_layers = 12`、`MoveRequest.quick_source = 14` 和 `quick_target = 15`、`WornModel.visible_segments = 6`、`WearableSlot.rotation = 5`（新消息 `WearableRotation`），新消息 `bs3d:bar`。
 - 保存格式 4 → 5：`SavedInventory.worn_accessories = 9`、`bar = 10`。格式 4（以及 3）的存档照旧读入，

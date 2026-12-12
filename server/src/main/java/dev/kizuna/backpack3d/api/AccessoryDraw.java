@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.api;
 import dev.kizuna.backpack3d.item.AccessoryType;
 import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -22,8 +23,13 @@ public final class AccessoryDraw {
      * @param type 挂件类型，drawTicks、drawAnimation、drawMuscles 都在里面
      * @param index 格序，从 0 数
      * @param stack 格内物品的副本，改它不影响身上的物品
+     * @param hand 拿到哪只手：主手拿不住时用副手（见 {@link HandUse}），动作应左右镜像
      */
-    public record Draw(String accessoryId, AccessoryType type, int index, ItemStack stack) {}
+    public record Draw(String accessoryId, AccessoryType type, int index, ItemStack stack, InteractionHand hand) {
+        public Draw(String accessoryId, AccessoryType type, int index, ItemStack stack) {
+            this(accessoryId, type, index, stack, InteractionHand.MAIN_HAND);
+        }
+    }
 
     public interface Handler {
         /** 开始取用，返回几刻后到手；0 表示立刻到手，不会再有 {@link #cancelled}。 */

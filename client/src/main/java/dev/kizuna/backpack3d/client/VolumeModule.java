@@ -120,6 +120,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         outgoing(bindings, Messages.CLOSE_GROUND, CloseGroundRequest.getDefaultInstance());
         outgoing(bindings, Messages.BAR, BarRequest.getDefaultInstance());
         new ClientHeldHand(this::state).register();
+        new AccessoryWheel(this).register();
         message(
                 bindings,
                 Messages.GROUND_OPENED,
@@ -167,6 +168,16 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
                 });
     }
 
+    private static KeyMapping.Category keyCategory;
+
+    /** BS3D 的按键分组只能注册一次（原版重复注册直接抛异常）；打开键和挂件轮盘键共用。 */
+    static synchronized KeyMapping.Category keyCategory() {
+        if (keyCategory == null) {
+            keyCategory = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bs3d", "general"));
+        }
+        return keyCategory;
+    }
+
     private void registerOpenKey() {
         // 世界快捷键和工作台场景推进共享客户端 tick，不引入转移计时。
         openKey =
@@ -175,7 +186,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
                                 "key.bs3d.open",
                                 InputConstants.Type.KEYSYM,
                                 GLFW.GLFW_KEY_B,
-                                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bs3d", "general"))));
+                                keyCategory()));
         ClientTickEvents.END_CLIENT_TICK.register(
                 client -> {
                     // 工作台退出时结束背包访问；仅最小化窗口仍保留原有转移语义。

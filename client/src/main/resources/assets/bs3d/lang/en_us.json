@@ -1,5 +1,7 @@
 {
   "key.bs3d.open": "Open 3D backpack",
+  "key.bs3d.accessory_wheel": "Accessory Wheel",
+  "bs3d.accessory_wheel.none": "No accessories worn",
   "key.category.bs3d.general": "Backpack and Storage 3D",
   "itemGroup.bs3d.containers": "Packs & Storage",
   "block.bs3d.placed_bag": "Placed Backpack",
