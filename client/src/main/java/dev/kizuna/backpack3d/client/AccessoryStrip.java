@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.client;
 import dev.kizuna.backpack3d.client.InteriorRenderer.Rect;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Accessory;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.AccessorySlot;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.State;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
@@ -15,17 +16,22 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 三维页人物脚下的挂件条：每件身上的挂件一个标签（色条加名字），点开后在标签上方弹出它的一排二维格子。
+ * 三维页人物脚下的挂件条：每件身上的挂件一个标签（色条、组图标加名字），点开后在标签上方弹出它的一排二维格子。
  *
  * <p>挂件格不是三维内景，物品一格一个、不分朝向。点格子：手上选着东西就整栈放进这一格，没选东西就把格里的取回物品栏。
  * 过滤、容量和是否穿着都由服务器判定，客户端只发意图。
  */
 final class AccessoryStrip {
     static final int SLOT_PIXELS = 20;
-    private static final int TAB_HEIGHT = 12;
+    private static final int TAB_HEIGHT = 18;
+    /** 组图标和格里的物品图标一样大，画在色条和名字之间。 */
+    private static final int ICON = 16;
+    private static final int ICON_GAP = 2;
     private static final int TAB_GAP = 4;
     private static final int TAB_PADDING = 4;
     private static final int COLOR_BAR = 2;
@@ -68,7 +74,7 @@ final class AccessoryStrip {
         int total = -TAB_GAP;
         List<Integer> widths = new ArrayList<>();
         for (Accessory accessory : worn) {
-            int width = COLOR_BAR + TAB_PADDING * 2 + font.width(accessory.getTitle());
+            int width = COLOR_BAR + TAB_PADDING * 2 + iconWidth(accessory) + font.width(accessory.getTitle());
             widths.add(width);
             total += width + TAB_GAP;
         }
@@ -82,13 +88,32 @@ final class AccessoryStrip {
             context.fill(rect.x(), rect.y(), rect.right(), rect.bottom(),
                     color(active || hover ? ThemeTokens.CONTROL_HOVER : ThemeTokens.PANEL));
             context.fill(rect.x(), rect.y(), rect.x() + COLOR_BAR, rect.bottom(), OPAQUE | accessory.getColor());
-            context.text(font, accessory.getTitle(), rect.x() + COLOR_BAR + TAB_PADDING, rect.y() + 2,
+            int textX = rect.x() + COLOR_BAR + TAB_PADDING;
+            if (!accessory.getIcon().isEmpty()) {
+                context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.parse(accessory.getIcon()),
+                        textX, rect.y() + (TAB_HEIGHT - ICON) / 2, ICON, ICON);
+            }
+            context.text(font, accessory.getTitle(), textX + iconWidth(accessory),
+                    rect.y() + (TAB_HEIGHT - font.lineHeight) / 2 + 1,
                     color(active ? ThemeTokens.ACCENT : ThemeTokens.TEXT));
             if (active) {
                 drawStrip(context, accessory, rect, mouseX, mouseY);
             }
             x += widths.get(index) + TAB_GAP;
         }
+    }
+
+    private static String outline(Accessory accessory, int index) {
+        for (AccessorySlot slot : accessory.getSlotsList()) {
+            if (slot.getIndex() == index) {
+                return slot.getSpec().getOutline();
+            }
+        }
+        return "";
+    }
+
+    private static int iconWidth(Accessory accessory) {
+        return accessory.getIcon().isEmpty() ? 0 : ICON + ICON_GAP;
     }
 
     private void drawStrip(GuiGraphicsExtractor context, Accessory accessory, Rect tab, int mouseX, int mouseY) {
@@ -108,6 +133,12 @@ final class AccessoryStrip {
             }
             context.outline(rect.x(), rect.y(), rect.width(), rect.height(), border);
             ItemStack stack = index < stacks.size() ? stacks.get(index) : ItemStack.EMPTY;
+            String outline = stack.isEmpty() ? outline(accessory, index) : "";
+            if (!outline.isEmpty()) {
+                // 空格画这一格的底图（和轮盘同一套），一眼看出该放什么。
+                context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.parse(outline),
+                        rect.x() + (SLOT_PIXELS - ICON) / 2, rect.y() + (SLOT_PIXELS - ICON) / 2, ICON, ICON);
+            }
             ItemDrawing.drawStack(context, stack, rect.x(), rect.y(), rect.width(), rect.height());
         }
     }

@@ -15,9 +15,11 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -40,7 +42,8 @@ public final class AccessoryWheel {
     private static final int SELECTION_WIDTH = 24;
     private static final int SELECTION_HEIGHT = 23;
     // 组图标是 9×9 精灵，画成两倍大放在组的外侧。
-    private static final int ICON = 18;
+    /** 组图标按原版物品图标的大小画，和格里的物品一样大。 */
+    private static final int ICON = 16;
     private static final int ICON_GAP = 6;
     private static final int OPAQUE = 0xFF000000;
     private static final int HELD_TINT = 0x60FFFFFF;
@@ -51,7 +54,15 @@ public final class AccessoryWheel {
     private static final int NAME_GAP = 4;
     // 屏幕底部留给快捷栏、血条饥饿、经验条和身体状态一排的高度（界面像素），轮盘不进这一块。
     private static final int HUD_RESERVE = 56;
+    /** 原版聊天框底边离屏幕底边的距离（ChatComponent.BOTTOM_MARGIN，私有）。 */
+    private static final int CHAT_BOTTOM = 40;
     private static final int MARGIN = 2;
+    /** 聊天框设得很高时轮盘不再往下缩，宁可压一点聊天也要格子看得清。 */
+    private static final float MIN_SCALE = 0.55F;
+    /** 「身上没有挂件」在准星上方停留的刻数，最后一段淡出。 */
+    private static final int NONE_TICKS = 40;
+    private static final int NONE_FADE = 10;
+    private static final int NONE_ABOVE_CROSSHAIR = 20;
     // 鼠标移动（窗口像素）折成轮盘光标（界面像素）时再乘的灵敏度。
     private static final double SENSITIVITY = 0.6;
 
@@ -66,6 +77,7 @@ public final class AccessoryWheel {
     private long retractSentAt = -1;
     private double cursorX;
     private double cursorY;
+    private int noneTicks;
 
     AccessoryWheel(VolumeModule module) {
         this.module = module;
@@ -168,6 +180,9 @@ public final class AccessoryWheel {
     }
 
     private void tick(Minecraft client) {
+        if (noneTicks > 0) {
+            noneTicks--;
+        }
         boolean usable = client.player != null && module.ready() && client.gui.screen() == null
                 && !client.player.isSpectator();
         boolean down = key.isDown();
@@ -186,7 +201,8 @@ public final class AccessoryWheel {
         }
         if (!open && usable && down && pressed) {
             if (module.state().getAccessoriesCount() == 0) {
-                client.player.sendOverlayMessage(Component.translatable("bs3d.accessory_wheel.none"));
+                // 不走原版动作栏：那里正好写着手里物品的名字，两行会叠在一起。改在轮盘本该出现的准星上方写一句。
+                noneTicks = NONE_TICKS;
                 return;
             }
             open = true;
@@ -214,21 +230,25 @@ public final class AccessoryWheel {
     }
 
     private void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+        Minecraft client = Minecraft.getInstance();
         if (!open) {
+            if (noneTicks > 0) {
+                extractNone(graphics, client);
+            }
             return;
         }
-        Minecraft client = Minecraft.getInstance();
         State state = module.state();
         decode(state, client);
         layout = new WheelLayout(state.getAccessoriesList());
         double radius = layout.radius();
-        // 轮盘放在 HUD 下方几行（快捷栏、血条、身体状态）以上的空当正中；放不下就整体缩小，
-        // 免得下沿的格子和组图标压到 HUD 上。光标仍按轮盘自己的单位算，缩放不影响选择。
-        int above = graphics.guiHeight() - HUD_RESERVE;
+        // 轮盘放在 HUD 下方几行（快捷栏、血条、身体状态）和左下聊天框以上的空当正中；放不下就整体缩小，
+        // 免得下沿的格子和组图标压到 HUD 和聊天、教程提示上。光标仍按轮盘自己的单位算，缩放不影响选择。
+        int above = graphics.guiHeight() - bottomReserve(client);
         double extent = radius + WheelLayout.CELL / 2.0 + ICON_GAP + ICON;
-        float scale = (float) Math.min(1.0, (above / 2.0 - MARGIN) / extent);
+        float scale = (float) Math.max(MIN_SCALE, Math.min(1.0, (above / 2.0 - MARGIN) / extent));
         int screenX = graphics.guiWidth() / 2;
-        int screenY = above / 2;
+        // 缩到下限仍放不下时贴着顶边放，只让下沿压一点。
+        int screenY = (int) Math.max(above / 2.0, MARGIN + extent * scale);
         graphics.pose().pushMatrix();
         graphics.pose().translate(screenX, screenY);
         graphics.pose().scale(scale, scale);
@@ -293,6 +313,25 @@ public final class AccessoryWheel {
             // 名字不跟着缩小，照旧写在轮盘中心下方。
             graphics.text(client.font, hoveredName, screenX - width / 2, screenY + CURSOR_SIZE + NAME_GAP, TEXT);
         }
+    }
+
+    /** 屏幕底下要让出来的高度：HUD 几行，和没打开聊天时也会显示消息的聊天框，取高的那个。 */
+    private static int bottomReserve(Minecraft client) {
+        int reserve = HUD_RESERVE;
+        if (client.options.chatVisibility().get() != ChatVisiblity.HIDDEN) {
+            double chat = ChatComponent.getHeight(client.options.chatHeightUnfocused().get())
+                    * client.options.chatScale().get();
+            reserve = Math.max(reserve, CHAT_BOTTOM + (int) Math.ceil(chat) + MARGIN);
+        }
+        return reserve;
+    }
+
+    private void extractNone(GuiGraphicsExtractor graphics, Minecraft client) {
+        String text = Component.translatable("bs3d.accessory_wheel.none").getString();
+        int alpha = Math.min(255, 255 * noneTicks / NONE_FADE);
+        int width = client.font.width(text);
+        graphics.text(client.font, text, graphics.guiWidth() / 2 - width / 2,
+                graphics.guiHeight() / 2 - NONE_ABOVE_CROSSHAIR, (alpha << 24) | (TEXT & 0xFFFFFF));
     }
 
     /** 两只手都拿不住东西：整个轮盘置灰，什么都选不了。只有一只手拿不住时服务端用另一只手取。 */
