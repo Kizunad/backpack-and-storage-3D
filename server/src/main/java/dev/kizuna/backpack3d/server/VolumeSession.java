@@ -52,6 +52,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     private List<ItemStack> lastInventory = List.of();
     private boolean lastCreative;
     private long lastRevision = -1;
+    private boolean lastDrawing;
     private final VolumeTreeView treeView = new VolumeTreeView();
 
     public VolumeSession(
@@ -300,7 +301,8 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                 || lastSelectedSlot != player.getInventory().getSelectedSlot()
                 || inventoryChanged(player)
                 || lastCreative != player.isCreative()
-                || lastRevision != revision)) {
+                || lastRevision != revision
+                || lastDrawing != AccessoryDraws.drawing(player))) {
             send();
         }
     }
@@ -364,6 +366,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         SavedInventory saved = storage.bs3d$getInventory();
         lastRevision = saved.getRevision();
         var player = connection.context();
+        lastDrawing = AccessoryDraws.drawing(player);
         // 新获得的容器在第一次快照前生成真实身份，后续同步不重复分配。
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -377,7 +380,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                         .setSession(connection.id())
                         .setRevision(saved.getRevision())
                         .setWaistLimit(ContainerTree.waistLimit(saved))
-                        .setBar(saved.getBar())
+                        .setBar(saved.getBar().toBuilder().setDrawing(lastDrawing))
                         .putAllSlingLayers(SlingLayers.current())
                         .setTransfer(transfer);
         try {

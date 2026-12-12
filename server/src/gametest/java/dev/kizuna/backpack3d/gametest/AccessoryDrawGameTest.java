@@ -1,0 +1,125 @@
+package dev.kizuna.backpack3d.gametest;
+
+import static dev.kizuna.backpack3d.gametest.AccessoryFixtures.*;
+
+import dev.kizuna.backpack3d.api.AccessoryDraw;
+import dev.kizuna.backpack3d.server.HeldRedirect;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** 取用：到手前主手为空、东西仍在挂件里、打不出去；换格、切栏、脱下都取消；空格和没登记的人不等。 */
+public final class AccessoryDrawGameTest {
+    private static final int DRAW_TICKS = 8;
+    private static final int APPLES = 4;
+    // 只接管本组用例的玩家，别的用例照旧立刻到手。
+    private static final Map<UUID, Log> LOGS = new ConcurrentHashMap<>();
+
+    private record Log(List<AccessoryDraw.Draw> begun, List<AccessoryDraw.Draw> cancelled) {}
+
+    static {
+        AccessoryDraw.register(new AccessoryDraw.Handler() {
+            @Override
+            public int begin(ServerPlayer player, AccessoryDraw.Draw draw) {
+                Log log = LOGS.get(player.getUUID());
+                if (log == null) {
+                    return 0;
+                }
+                log.begun.add(draw);
+                return DRAW_TICKS;
+            }
+
+            @Override
+            public void cancelled(ServerPlayer player, AccessoryDraw.Draw draw) {
+                LOGS.get(player.getUUID()).cancelled.add(draw);
+            }
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void handStaysEmptyUntilTheDrawEnds(GameTestHelper context) {
+        ServerPlayer player = player(context);
+        Log log = watch(player);
+        String roll = wear(player, accessory(player, TOOL_ROLL, tools(new ItemStack(Items.IRON_PICKAXE))), TOOL_LAYER);
+        HeldRedirect.switchBar(player, true, ref(roll, PICKAXE_SLOT));
+        context.assertTrue(player.getMainHandItem().isEmpty(), "刚切格镐就在手里了");
+        context.assertTrue(slot(player, TOOL_LAYER, PICKAXE_SLOT).is(Items.IRON_PICKAXE), "取用途中镐不在挂件里");
+        context.assertTrue(log.begun.size() == 1 && log.begun.getFirst().type().id().equals(TOOL_ROLL)
+                && log.begun.getFirst().index() == PICKAXE_SLOT, "处理者没收到这一格：" + log.begun);
+
+        // 到手前攻击不算数；别的逻辑往主手塞东西进原版栏，不顶掉挂件里的镐。
+        var target = context.spawn(EntityTypes.PIG, STAND.east());
+        float health = target.getHealth();
+        player.attack(target);
+        context.assertTrue(target.getHealth() == health, "还没到手就打中了");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE, APPLES));
+        context.assertTrue(player.getInventory().contains(new ItemStack(Items.APPLE))
+                && slot(player, TOOL_LAYER, PICKAXE_SLOT).is(Items.IRON_PICKAXE), "塞进主手的苹果没进原版栏或顶掉了镐");
+
+        context.runAfterDelay(DRAW_TICKS - 2, () ->
+                context.assertTrue(player.getMainHandItem().isEmpty(), "没到时刻镐就到手了"));
+        context.runAfterDelay(DRAW_TICKS + 2, () -> {
+            context.assertTrue(player.getMainHandItem().is(Items.IRON_PICKAXE), "到了时刻镐还没到手");
+            context.assertTrue(log.cancelled.isEmpty(), "正常到手却报了取消");
+            finish(context, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void changingSlotOrBarCancelsTheDraw(GameTestHelper context) {
+        ServerPlayer player = player(context);
+        Log log = watch(player);
+        List<ItemStack> tools = new ArrayList<>(tools(new ItemStack(Items.IRON_PICKAXE)));
+        tools.set(AXE_SLOT, new ItemStack(Items.IRON_AXE));
+        String roll = wear(player, accessory(player, TOOL_ROLL, tools), TOOL_LAYER);
+        HeldRedirect.switchBar(player, true, ref(roll, PICKAXE_SLOT));
+        HeldRedirect.switchBar(player, true, ref(roll, AXE_SLOT));
+        context.assertTrue(log.begun.size() == 2 && log.cancelled.size() == 1
+                && log.cancelled.getFirst().index() == PICKAXE_SLOT, "换格没取消上一次：" + log.cancelled);
+        // 空格不耗时，也不算一次取用。
+        HeldRedirect.switchBar(player, true, ref(roll, SHEARS_SLOT));
+        context.assertTrue(log.begun.size() == 2 && log.cancelled.size() == 2, "切到空格还在取用");
+        HeldRedirect.switchBar(player, true, ref(roll, AXE_SLOT));
+        HeldRedirect.switchBar(player, false, null);
+        context.assertTrue(log.begun.size() == 3 && log.cancelled.size() == 3, "切回原版栏没取消");
+        context.runAfterDelay(DRAW_TICKS + 2, () -> {
+            context.assertTrue(player.getMainHandItem().isEmpty(), "取消以后斧头还是到了手里");
+            finish(context, player);
+        });
+    }
+
+    @GameTest(maxTicks = 60)
+    public void takingTheItemOutCancelsTheDraw(GameTestHelper context) {
+        ServerPlayer player = player(context);
+        Log log = watch(player);
+        ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+        String roll = wear(player, accessory(player, TOOL_ROLL, tools(pickaxe)), TOOL_LAYER);
+        HeldRedirect.switchBar(player, true, ref(roll, PICKAXE_SLOT));
+        context.assertTrue(HeldRedirect.replace(player, roll, PICKAXE_SLOT, pickaxe, ItemStack.EMPTY), "格里的镐拿不走");
+        context.runAfterDelay(2, () -> {
+            context.assertTrue(log.cancelled.size() == 1, "东西没了，取用没取消");
+            finish(context, player);
+        });
+    }
+
+    private static Log watch(ServerPlayer player) {
+        Log log = new Log(new ArrayList<>(), new ArrayList<>());
+        LOGS.put(player.getUUID(), log);
+        return log;
+    }
+
+    private static void finish(GameTestHelper context, ServerPlayer player) {
+        LOGS.remove(player.getUUID());
+        remove(context, player);
+        context.succeed();
+    }
+}

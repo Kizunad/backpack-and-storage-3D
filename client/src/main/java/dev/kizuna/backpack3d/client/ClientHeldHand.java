@@ -69,7 +69,8 @@ final class ClientHeldHand {
         ItemStack next = ItemStack.EMPTY;
         var registries = minecraft.getConnection().registryAccess();
         for (var accessory : state.getAccessoriesList()) {
-            if (!accessory.getId().equals(selected.getAccessory())) {
+            // 服务端说还没到手，主手就是空的；到手时会再来一份快照。
+            if (state.getBar().getDrawing() || !accessory.getId().equals(selected.getAccessory())) {
                 continue;
             }
             for (var slot : accessory.getSlotsList()) {

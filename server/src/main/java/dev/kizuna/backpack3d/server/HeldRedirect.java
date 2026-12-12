@@ -1,5 +1,6 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.api.AccessoryDraw;
 import dev.kizuna.backpack3d.hand.HeldHands;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.AccessoryType;
@@ -44,7 +45,8 @@ public final class HeldRedirect {
         return new HeldHands.Hand() {
             @Override
             public ItemStack held() {
-                return live(player).stack;
+                // 取用还没完成：东西仍在挂件里，主手是空的。
+                return AccessoryDraws.drawing(player) ? ItemStack.EMPTY : live(player).stack;
             }
 
             @Override
@@ -87,6 +89,11 @@ public final class HeldRedirect {
     }
 
     private static ItemStack set(ServerPlayer player, ItemStack stack) {
+        // 取用途中主手是空的：塞过来的东西进原版背包，不顶掉还在挂件里的那件。
+        if (AccessoryDraws.drawing(player)) {
+            give(player, stack);
+            return ItemStack.EMPTY;
+        }
         // 原版 setItemInHand：吃完留下的碗、装满的桶、换手。放不进这一格的东西进原版背包，满了掉在脚边。
         Live live = live(player);
         ItemStack previous = live.stack;
@@ -102,7 +109,7 @@ public final class HeldRedirect {
 
     private static ItemStack remove(ServerPlayer player, boolean all) {
         Live live = live(player);
-        if (live.stack.isEmpty()) {
+        if (live.stack.isEmpty() || AccessoryDraws.drawing(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack removed = live.stack.split(all ? live.stack.getCount() : 1);
@@ -256,10 +263,32 @@ public final class HeldRedirect {
                 .setRevision(Math.addExact(data.getRevision(), 1))
                 .setBar(changed)
                 .build());
+        if (handChanged) {
+            AccessoryDraws.start(player, changed.getSelected(),
+                    accessory ? draw(player, changed.getSelected()) : null);
+        }
+    }
+
+    /** 挂件栏激活时的选中格；原版栏为 null。 */
+    static QuickSlotRef selected(ServerPlayer player) {
+        QuickBar bar = storage(player).bs3d$storedInventory().getBar();
+        return bar.getAccessory() ? bar.getSelected() : null;
+    }
+
+    /** 身上这一格里的东西；挂件已经不在身上时为空。 */
+    static ItemStack content(ServerPlayer player, QuickSlotRef ref) {
+        SavedInventory data = storage(player).bs3d$storedInventory();
+        boolean worn = data.getWornAccessoriesList().stream().anyMatch(value -> value.getId().equals(ref.getAccessory()));
+        return worn ? slot(player.registryAccess(), data, ref).content() : ItemStack.EMPTY;
+    }
+
+    private static AccessoryDraw.Draw draw(ServerPlayer player, QuickSlotRef ref) {
+        Slot slot = slot(player.registryAccess(), storage(player).bs3d$storedInventory(), ref);
+        return new AccessoryDraw.Draw(ref.getAccessory(), slot.type(), ref.getSlot(), slot.content().copy());
     }
 
     /**
-     * F 键：副手空，物品去副手、格变空；副手的东西放得进这一格就互换；放不进就拒绝，什么都不动。
+     * F 键：副手空，物品去副手、格变空；副手的东西放得进这一格就互换；放不进或东西还没到手就拒绝，什么都不动。
      *
      * @return 是否交换了
      */
@@ -267,6 +296,9 @@ public final class HeldRedirect {
         Live live = live(player);
         if (live == null) {
             throw new IllegalStateException("挂件栏没有激活");
+        }
+        if (AccessoryDraws.drawing(player)) {
+            return false;
         }
         ItemStack offhand = player.getOffhandItem();
         if (!fits(live.spec, offhand)) {
@@ -289,13 +321,13 @@ public final class HeldRedirect {
             AccessoryType type = AccessoryItems.definition(stack);
             if (type != null) {
                 return new Slot(AccessoryItems.contents(stack, registries).get(ref.getSlot()),
-                        type.slots().get(ref.getSlot()));
+                        type.slots().get(ref.getSlot()), type);
             }
             type = AccessoryItems.type(stack);
             if (type == null) {
                 type = dev.kizuna.backpack3d.item.SlingRules.retained(stack, worn.getLayer());
             }
-            return new Slot(stack, type.slots().get(0));
+            return new Slot(stack, type.slots().get(0), type);
         }
         throw new IllegalArgumentException("挂件栏选中格不在身上");
     }
@@ -304,7 +336,7 @@ public final class HeldRedirect {
         return (PlayerStorage) player;
     }
 
-    private record Slot(ItemStack content, QuickSlotSpec spec) {}
+    private record Slot(ItemStack content, QuickSlotSpec spec, AccessoryType type) {}
 
     /** 一位玩家当前挂件格的活栈；source 是它对应的存档引用，original 是上次写回时的内容。 */
     static final class Live {

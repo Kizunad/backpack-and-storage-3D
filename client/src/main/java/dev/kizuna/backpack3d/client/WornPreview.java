@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 与世界外观共用躯干挂点；UI 预览额外启用开盖动画、轮廓与精确命中。
@@ -43,6 +44,8 @@ public final class WornPreview {
     private static final RenderStateDataKey<WornPreview> PREVIEW =
             RenderStateDataKey.create(() -> "bs3d worn preview");
     private static final List<AttachmentTransform> ATTACHMENT_TRANSFORMS = new ArrayList<>();
+    private static BoneTransform boneTransform;
+    private static String boneTransformOwner;
     private static final float INITIAL_YAW_DEGREES = 145;
     private static final float MAX_PITCH_DEGREES = 55;
     private static final float DRAG_DEGREES_PER_PIXEL = 0.7f;
@@ -132,6 +135,27 @@ public final class WornPreview {
     public static void registerAttachmentTransform(AttachmentTransform transform) {
         // 附属只提供挂点前的身体增量，容器的缩放、朝向和偏移仍由 BS3D 维护。
         ATTACHMENT_TRANSFORMS.add(transform);
+    }
+
+    /**
+     * 登记身上挂件的跟骨变换，整个客户端只有一个。人物由动作模组蒙皮时，原版部件不带动作姿态，
+     * 不登记的话身体动了、挂件还停在原版姿势的位置。第二个来登记的直接抛异常，不覆盖前一个。
+     *
+     * @param modId 登记方的模组 ID，重复登记时写进异常
+     */
+    public static void registerBoneTransform(String modId, BoneTransform transform) {
+        Objects.requireNonNull(modId, "modId");
+        Objects.requireNonNull(transform, "transform");
+        if (boneTransform != null) {
+            throw new IllegalStateException("挂件的跟骨变换只能登记一个：" + boneTransformOwner + " 已经登记，" + modId
+                    + " 又来登记");
+        }
+        boneTransform = transform;
+        boneTransformOwner = modId;
+    }
+
+    static BoneTransform boneTransform() {
+        return boneTransform;
     }
 
     public static void applyAttachmentTransforms(
@@ -442,6 +466,12 @@ public final class WornPreview {
     @FunctionalInterface
     public interface AttachmentTransform {
         void apply(PoseStack matrices, AvatarRenderState state, Mount mount);
+    }
+
+    /** 人物根矩阵到骨枢轴的变换，出来的单位是模型像素、y 向上；骨名见 {@code AccessoryBones}。 */
+    @FunctionalInterface
+    public interface BoneTransform {
+        Matrix4f transform(AvatarRenderState state, PlayerModel model, String bone);
     }
 
     private void renderAttachmentModels(SubmitNodeCollector collector, float textureScale) {

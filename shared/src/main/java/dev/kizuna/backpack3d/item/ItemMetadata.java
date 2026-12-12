@@ -50,7 +50,12 @@ public final class ItemMetadata {
     }
 
     public static ItemMetadata of(ItemStack stack) {
-        return ITEMS.getOrDefault(stack.getItem(), EMPTY);
+        return of(stack.getItem());
+    }
+
+    /** 按物品种类取，手上没有栈时用；没登记过的物品返回空元数据。 */
+    public static ItemMetadata of(Item item) {
+        return ITEMS.getOrDefault(item, EMPTY);
     }
 
     public String descriptionTranslationKey() {

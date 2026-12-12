@@ -7,6 +7,7 @@ import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipmentAppearance;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornModel;
 import dev.kizuna.backpack3d.service.ContainerTree;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.Level;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /** 每条观察者连接只缓存其能看见的玩家外观；库存内容始终留在本人会话内。 */
@@ -75,24 +77,28 @@ final class WornEquipmentSync {
         SavedInventory saved = ((PlayerStorage) player).bs3d$getInventory();
         Observed previous = known.get(player.getUUID());
         var level = player.level().dimension();
+        // 到手的那件在手上，身上不再画一份；取用途中还在挂件里，照画。
+        QuickSlotRef inHand = AccessoryDraws.drawing(player) ? null : HeldRedirect.selected(player);
         // protobuf 存档不可变；未变更时不反复解码 NBT，重生实体仍会触发完整同步。
         if (previous != null
                 && previous.saved() == saved
+                && Objects.equals(previous.inHand(), inHand)
                 && previous.appearance().getEntityId() == player.getId()
                 && previous.level() == level) {
             return;
         }
         String dimension = level.identifier().toString();
         EquipmentAppearance next =
-                appearance(player.getUUID(), player.getId(), dimension, saved, player.registryAccess());
+                appearance(player.getUUID(), player.getId(), dimension, saved, inHand, player.registryAccess());
         if (previous == null || !previous.appearance().equals(next)) {
             connection.send(Messages.APPEARANCE, next);
         }
-        known.put(player.getUUID(), new Observed(saved, level, next));
+        known.put(player.getUUID(), new Observed(saved, inHand, level, next));
     }
 
     static EquipmentAppearance appearance(
-            UUID player, int entityId, String dimension, SavedInventory saved, HolderLookup.Provider registries) {
+            UUID player, int entityId, String dimension, SavedInventory saved, QuickSlotRef inHand,
+            HolderLookup.Provider registries) {
         var appearance =
                 EquipmentAppearance.newBuilder()
                         .setPlayerUuid(player.toString())
@@ -111,12 +117,13 @@ final class WornEquipmentSync {
             }
         }
         addWearables(appearance, saved, registries);
-        addAccessories(appearance, saved, registries);
+        addAccessories(appearance, saved, inHand, registries);
         return appearance.build();
     }
 
     private static void addAccessories(EquipmentAppearance.Builder appearance,
-                                        SavedInventory saved, HolderLookup.Provider registries) {
+                                        SavedInventory saved, QuickSlotRef inHand,
+                                        HolderLookup.Provider registries) {
         // 旁观者看得到挂件模型和格里是什么种类（露出的剑柄、背上的弓），不带数量、附魔与名称。
         if (saved.getWornAccessoriesCount() == 0) {
             return;
@@ -125,6 +132,11 @@ final class WornEquipmentSync {
         // 背后背着容器时，背上的挂件改用清单里的第二组偏移，挂到背包外沿，不穿模。
         boolean pack = saved.getWornList().stream().anyMatch(worn -> worn.getMount() == Mount.TORSO_BACK);
         for (var accessory : tree.accessories()) {
+            boolean holding = inHand != null && inHand.getAccessory().equals(accessory.getId());
+            if (holding && accessory.getSling()) {
+                // 背上的弓拿在手里，背上就没有了。
+                continue;
+            }
             var binding = accessory.getBinding();
             if (pack) {
                 binding = binding.toBuilder().setOffset(accessory.getOffsetWithPack()).build();
@@ -136,7 +148,8 @@ final class WornEquipmentSync {
             for (var slot : accessory.getSlotsList()) {
                 String shown = "";
                 ItemStack stack = ItemStack.EMPTY;
-                if (!slot.getStackNbt().isEmpty()) {
+                boolean taken = holding && slot.getIndex() == inHand.getSlot();
+                if (!taken && !slot.getStackNbt().isEmpty()) {
                     stack = StackCodec.decode(slot.getStackNbt(), registries);
                     shown = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                 }
@@ -170,6 +183,6 @@ final class WornEquipmentSync {
         }
     }
 
-    /** saved 是不可变存档引用；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
-    private record Observed(SavedInventory saved, ResourceKey<Level> level, EquipmentAppearance appearance) {}
+    /** saved 是不可变存档引用；inHand 是正拿在手里的挂件格，没有为 null；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
+    private record Observed(SavedInventory saved, QuickSlotRef inHand, ResourceKey<Level> level, EquipmentAppearance appearance) {}
 }

@@ -198,6 +198,7 @@ message Accessory {
 message QuickBar {
   bool accessory = 1;
   QuickSlotRef selected = 2; // 挂件栏的选中格；切回原版栏时保留，下次切回接着用。
+  bool drawing = 3; // 只在 State 里用，不存档：选中格正在取用、还没到手，主手是空的。
 }
 // 切换快捷栏或改挂件栏选中格。服务端核对挂件确实在身上、格序号存在。
 message BarRequest {

@@ -45,7 +45,7 @@ class WornEquipmentSyncTest {
                 .build();
         SavedInventory saved = TransferService.empty().toBuilder().addWornWearables(worn).build();
         UUID player = UUID.randomUUID();
-        var appearance = WornEquipmentSync.appearance(player, 1, "minecraft:overworld", saved,
+        var appearance = WornEquipmentSync.appearance(player, 1, "minecraft:overworld", saved, null /* inHand */,
                 TestRegistries.VANILLA);
         assertEquals(2, appearance.getModelsCount());
         assertEquals("hood", appearance.getModels(0).getWearableSlot().getSegment());
@@ -54,7 +54,7 @@ class WornEquipmentSyncTest {
         assertFalse(appearance.toString().contains(identity));
         assertFalse(appearance.toString().contains("private-cloak-name"));
         SavedInventory removed = saved.toBuilder().clearWornWearables().build();
-        assertEquals(0, WornEquipmentSync.appearance(player, 1, "minecraft:overworld", removed,
+        assertEquals(0, WornEquipmentSync.appearance(player, 1, "minecraft:overworld", removed, null /* inHand */,
                 TestRegistries.VANILLA).getModelsCount());
     }
 
@@ -83,7 +83,7 @@ class WornEquipmentSyncTest {
                                         .setMount(Mount.TORSO_BACK))
                         .build();
         var player = UUID.randomUUID();
-        var appearance = WornEquipmentSync.appearance(player, 12, "minecraft:overworld", saved, TestRegistries.VANILLA);
+        var appearance = WornEquipmentSync.appearance(player, 12, "minecraft:overworld", saved, null /* inHand */, TestRegistries.VANILLA);
         assertEquals(1, appearance.getModelsCount());
         assertEquals(BASKET.toString(), appearance.getModels(0).getItemType());
         assertEquals(Mount.TORSO_BACK, appearance.getModels(0).getMount());
@@ -99,7 +99,7 @@ class WornEquipmentSyncTest {
                         .build();
         assertEquals(
                 appearance,
-                WornEquipmentSync.appearance(player, 12, "minecraft:overworld", emptied, TestRegistries.VANILLA));
+                WornEquipmentSync.appearance(player, 12, "minecraft:overworld", emptied, null /* inHand */, TestRegistries.VANILLA));
     }
 
     @Test
@@ -115,7 +115,7 @@ class WornEquipmentSyncTest {
                                         .setWaistAngleDegrees(117.5f))
                         .build();
         var player = UUID.randomUUID();
-        var appearance = WornEquipmentSync.appearance(player, 1, "minecraft:overworld", saved, TestRegistries.VANILLA);
+        var appearance = WornEquipmentSync.appearance(player, 1, "minecraft:overworld", saved, null /* inHand */, TestRegistries.VANILLA);
         assertEquals(117.5f, appearance.getModels(0).getWaistAngleDegrees());
         assertEquals(
                 0,
@@ -123,7 +123,7 @@ class WornEquipmentSyncTest {
                                 player,
                                 1,
                                 "minecraft:overworld",
-                                saved.toBuilder().clearWorn().build(), TestRegistries.VANILLA)
+                                saved.toBuilder().clearWorn().build(), null /* inHand */, TestRegistries.VANILLA)
                         .getModelsCount());
     }
 }

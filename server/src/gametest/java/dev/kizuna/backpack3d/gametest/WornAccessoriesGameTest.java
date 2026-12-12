@@ -11,6 +11,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableSlot;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.service.ContainerTree;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.server.HeldRedirect;
 import java.lang.reflect.Method;
@@ -166,6 +167,29 @@ public final class WornAccessoriesGameTest {
         context.succeed();
     }
 
+    @GameTest
+    public void heldItemLeavesTheBody(GameTestHelper context) throws ReflectiveOperationException {
+        // 拿到手里的弓背上不再画一份；切回原版栏又回到背上。
+        ServerPlayer player = player(context);
+        try {
+            player.getInventory().setItem(SOURCE_SLOT, new ItemStack(Items.BOW));
+            wearFromSlot(player, SOURCE_SLOT, BOW_LAYER);
+            context.assertTrue(drawsBow(player), "挂上以后外观里没有弓");
+            HeldRedirect.switchBar(player, true, ref(worn(player, BOW_LAYER).getId(), 0));
+            context.assertTrue(!drawsBow(player), "弓在手里，背上还画着一把");
+            HeldRedirect.switchBar(player, false, null);
+            context.assertTrue(drawsBow(player), "切回原版栏，弓没回到背上");
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    private static boolean drawsBow(ServerPlayer player) throws ReflectiveOperationException {
+        return appearance(player).getModelsList().stream()
+                .anyMatch(model -> model.getItemType().equals("minecraft:bow"));
+    }
+
     private static float bowOffsetZ(ServerPlayer player) throws ReflectiveOperationException {
         return bowSlot(player).getOffset().getZ();
     }
@@ -185,10 +209,11 @@ public final class WornAccessoriesGameTest {
     private static EquipmentAppearance appearance(ServerPlayer player) throws ReflectiveOperationException {
         Class<?> sync = Class.forName("dev.kizuna.backpack3d.server.WornEquipmentSync");
         Method build = sync.getDeclaredMethod("appearance", UUID.class, int.class, String.class,
-                SavedInventory.class, HolderLookup.Provider.class);
+                SavedInventory.class, QuickSlotRef.class, HolderLookup.Provider.class);
         build.setAccessible(true);
+        var bar = data(player).getBar();
         return (EquipmentAppearance) build.invoke(null, player.getUUID(), player.getId(), "test",
-                data(player), player.registryAccess());
+                data(player), bar.getAccessory() ? bar.getSelected() : null, player.registryAccess());
     }
 
     private static List<String> segments(ServerPlayer player, Identifier type) throws ReflectiveOperationException {

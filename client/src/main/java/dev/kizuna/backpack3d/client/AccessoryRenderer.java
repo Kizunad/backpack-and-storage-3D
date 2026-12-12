@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 按权威外观把身上的挂件画在它绑的骨上：登记挂件画清单里的模型（服务端给了可见段就只画那几组），
- * 直挂物品（背上的弓）画物品本身。骨跟着原版人物部件动，走路、蹲下、挥手都跟着。
+ * 直挂物品（背上的弓）画物品本身。骨跟着人物这一帧的姿势动，走路、蹲下、挥手、取用动作都跟着。
  */
 final class AccessoryRenderer {
     private static final Logger LOG = LoggerFactory.getLogger("backpack_storage_3d");
@@ -67,7 +67,7 @@ final class AccessoryRenderer {
                 continue;
             }
             var bound = ModelAsset.copy(matrices);
-            toBone(bound, model, AccessoryBones.get(slot.getBone()));
+            toBone(bound, state, model, AccessoryBones.get(slot.getBone()));
             var offset = slot.getOffset();
             bound.translate(offset.getX() * PIXELS_PER_BLOCK, offset.getY() * PIXELS_PER_BLOCK,
                     offset.getZ() * PIXELS_PER_BLOCK);
@@ -79,6 +79,17 @@ final class AccessoryRenderer {
                 renderSling(bound, worn.getItemType(), collector, light, overlay, state.id);
             }
         }
+    }
+
+    /** 有附属登记跟骨变换就用它的（带着动作姿态），没有才跟原版部件。 */
+    private static void toBone(PoseStack matrices, AvatarRenderState state, PlayerModel model,
+                               AccessoryBones.Bone bone) {
+        var transform = WornPreview.boneTransform();
+        if (transform == null) {
+            toBone(matrices, model, bone);
+            return;
+        }
+        matrices.mulPose(transform.transform(state, model, bone.name()));
     }
 
     /**

@@ -109,10 +109,33 @@ items {
   没挂着的挂件一律拒绝，状态不变。
 - 本刀还没有界面和按键，用指令切：`/bs3d bar vanilla`、`/bs3d bar accessory [格 1..64]`。
 
+## 取用：切格到拿在手里（第 6 刀）
+
+清单的 `draw_ticks`、`draw_animation`、`draw_muscles` 解析成 `AccessoryType.drawTicks()`、`drawAnimation()`、
+`drawMuscles()`。BS3D 自己不认身体、不播动作，只在挂件栏换到有东西的格时问一次登记的附属：
+
+```java
+AccessoryDraw.register(new AccessoryDraw.Handler() {
+    public int begin(ServerPlayer player, AccessoryDraw.Draw draw) { return 8; } // 几刻后到手，0 为立刻
+    public void cancelled(ServerPlayer player, AccessoryDraw.Draw draw) { }      // 没到手就中断
+});
+```
+
+- 全服只能登记一个（Quickbar 登记了它：按肌肉此刻的爆发定快慢，播 `draw_animation`）。没人登记就立刻到手。
+- 到手前主手为空，东西仍在挂件里、身上照画；攻击实体被拒，F 换副手不换，别的逻辑塞进主手的东西进原版物品栏。
+- 换格、切回原版栏、挂件离身、格空了、人死了都取消。收回不耗时；空格不耗时，不算取用；同一格重复选不重来。
+- 不存档：重新登录时选中格里的东西直接在手上。
+- 客户端从 `QuickBar.drawing = 3`（只在 `State` 里有）知道还没到手。
+- 到手以后，身上不再画手里那件：背上的弓不画，登记挂件的那一格对 `AccessoryAppearance` 报空（剑鞘只剩鞘）。
+
 ## 身上怎么画（第 5 刀）
 
 - BS3D 客户端的人物渲染层按权威外观画挂件，不看本地库存猜别人身上有什么。每件挂件画在 `binding.bone` 上：
-  骨跟着一个原版人物部件动（走路、蹲下、挥臂都跟着），再加 `binding.offset`（单位方块），再按 `binding.rotation` 转。
+  骨跟着人物这一帧的姿势动（走路、蹲下、挥臂、取用动作都跟着），再加 `binding.offset`（单位方块），再按 `binding.rotation` 转。
+- 跟骨变换由附属登记：`WornPreview.registerBoneTransform(modId, (state, model, bone) -> Matrix4f)`（客户端初始化时调），返回人物根矩阵到骨枢轴的变换，
+  出来的单位是模型像素、y 向上。**整个客户端只许一个，现在由 Quickbar（`bs3d_quickbar`）登记**，接的是 Gear 的
+  `RigidBindings`（取 PA 这一帧的骨骼），别的附属不用也不能再登记：第二个登记的抛 `IllegalStateException`，
+  消息里带双方的模组 ID，不会覆盖前一个。没人登记就跟原版人物部件；那时 PA 播动作，身体动了挂件不动。
 - 坐标系：骨枢轴为原点，y 向上，**+x 是人物左侧**，+z 是背后（躯干背面在 z = 2 像素）。层名的左右以人物自己为准，
   `acc_back_left` 的东西就画在 +x 一侧。
 - `binding.rotation` 是欧拉角，单位为度，和 Blockbench 一样按 ZYX 合成：顶点先绕 x、再绕 y、最后绕 z 转，

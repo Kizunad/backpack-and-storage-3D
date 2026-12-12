@@ -60,6 +60,7 @@ class ItemMetadataTest {
         assertSame(Items.FLINT, BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "flint")));
         assertTrue(ItemStack.matches(original, stack));
         assertEquals("item.example.flint.description", ItemMetadata.of(stack).descriptionTranslationKey());
+        assertSame(ItemMetadata.of(stack), ItemMetadata.of(Items.FLINT));
         assertThrows(IllegalArgumentException.class,
                 () -> ItemMetadata.register(Items.FLINT, "replacement", Map.of()));
         assertEquals("item.example.flint.description", ItemMetadata.of(stack).descriptionTranslationKey());

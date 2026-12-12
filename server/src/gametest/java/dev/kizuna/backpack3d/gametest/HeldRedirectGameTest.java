@@ -266,14 +266,6 @@ public final class HeldRedirectGameTest {
         context.succeed();
     }
 
-    private static List<ItemStack> tools(ItemStack pickaxe) {
-        return tools(pickaxe, ItemStack.EMPTY);
-    }
-
-    private static List<ItemStack> tools(ItemStack pickaxe, ItemStack axe) {
-        return List.of(pickaxe, axe, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
-    }
-
     private static ItemStack pouch(ServerPlayer player, ItemStack first) {
         return accessory(player, FOOD_POUCH, List.of(first, ItemStack.EMPTY, ItemStack.EMPTY));
     }

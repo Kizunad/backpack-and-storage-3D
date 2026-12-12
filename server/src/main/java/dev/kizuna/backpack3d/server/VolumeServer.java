@@ -25,6 +25,7 @@ public final class VolumeServer implements ModInitializer, FabricServerModule {
     public void onInitialize() {
         PlayerContainerLimits.register();
         HeldRedirect.register();
+        AccessoryDraws.register();
         QuickBarCommand.register();
         GroundInventory.register();
         TrackedPlayers.register();
@@ -36,6 +37,7 @@ public final class VolumeServer implements ModInitializer, FabricServerModule {
                 server -> {
                     // 挂件栏的活栈每 tick 末写回一次，掉耐久、吃掉一个都能及时同步给客户端。
                     server.getPlayerList().getPlayers().forEach(HeldRedirect::flush);
+                    server.getPlayerList().getPlayers().forEach(AccessoryDraws::tick);
                     // 关闭回调可能移除会话，遍历快照避免同 tick 的回收影响其他玩家。
                     for (var session : List.copyOf(SESSIONS)) {
                         if (session.server() == server) {

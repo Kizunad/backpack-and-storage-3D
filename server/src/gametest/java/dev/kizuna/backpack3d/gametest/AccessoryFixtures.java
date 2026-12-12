@@ -93,6 +93,15 @@ final class AccessoryFixtures {
                 .setRevision(data(player).getRevision());
     }
 
+    /** 工具套五格的内容，后三格空着。 */
+    static List<ItemStack> tools(ItemStack pickaxe) {
+        return tools(pickaxe, ItemStack.EMPTY);
+    }
+
+    static List<ItemStack> tools(ItemStack pickaxe, ItemStack axe) {
+        return List.of(pickaxe, axe, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+    }
+
     /** 把原版槽里的物品穿到指定挂件层，走正式转移。 */
     static void wearFromSlot(ServerPlayer player, int slot, String layer) {
         ItemStack stack = player.getInventory().getItem(slot);
