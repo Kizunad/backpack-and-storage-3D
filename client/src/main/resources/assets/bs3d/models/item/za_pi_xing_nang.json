@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "bs3d:item/za_pi_xing_nang"
+  },
   "display": {
     "gui": {
       "rotation": [

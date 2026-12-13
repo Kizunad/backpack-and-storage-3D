@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "bs3d:item/xiu_kuang_bei_jia"
+  },
   "display": {
     "gui": {
       "rotation": [

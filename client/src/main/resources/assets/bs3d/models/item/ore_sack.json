@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "bs3d:item/ore_sack"
+  },
   "display": {
     "gui": {
       "rotation": [

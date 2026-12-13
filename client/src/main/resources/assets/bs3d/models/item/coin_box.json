@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "bs3d:item/coin_box"
+  },
   "display": {
     "gui": {
       "rotation": [

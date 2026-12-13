@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "bs3d:item/ku_teng_yao_dai"
+  },
   "display": {
     "gui": {
       "rotation": [
