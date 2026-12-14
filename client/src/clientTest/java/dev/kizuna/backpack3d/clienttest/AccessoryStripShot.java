@@ -12,6 +12,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornAccessory;
 import dev.kizuna.backpack3d.server.PlayerStorage;
 import dev.kizuna.backpack3d.service.TransferService;
 import dev.kizuna.inventoryui.client.ClientModule;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -68,12 +69,27 @@ public final class AccessoryStripShot implements FabricClientGameTest {
             host.runCommand("weather clear");
             host.runCommand("gamemode survival @a");
             context.waitFor(client -> module().ready());
+            // 先空身打开一次三维页，留一张人物预览作对照；穿上挂件后预览里要多出挂件的像素。
+            // 药水先拿到手上：对照和穿上后手里是同一件，人物区域只差挂件。
+            host.runOnServer(AccessoryStripShot::givePotion);
+            context.waitFor(client -> !client.player.getMainHandItem().isEmpty());
+            context.runOnClient(client -> module().open());
+            context.waitFor(client -> client.gui.screen() instanceof VolumeScreen);
+            context.waitTicks(SETTLE_TICKS);
+            Path bare = context.takeScreenshot("volume-preview-bare");
+            context.runOnClient(client -> ((VolumeScreen) client.gui.screen()).onClose());
+            context.waitFor(client -> client.gui.screen() == null);
             host.runOnServer(AccessoryStripShot::wear);
             context.runOnClient(client -> module().open());
             context.waitFor(client -> client.gui.screen() instanceof VolumeScreen
                     && module().state().getAccessoriesCount() == 4);
             context.waitTicks(SETTLE_TICKS);
-            context.takeScreenshot("volume-accessory-strip-closed");
+            Path worn = context.takeScreenshot("volume-accessory-strip-closed");
+            int changed = PreviewPixels.changedInFigure(bare, worn);
+            if (changed < PreviewPixels.MIN_ACCESSORY_PIXELS) {
+                throw new AssertionError("三维页人物预览穿上挂件前后人物区域只变了 " + changed + " 个像素，预览没有画挂件");
+            }
+            System.out.println("BS3D_PREVIEW_ACCESSORY_PIXELS " + changed);
 
             String roll = accessoryId(context, TOOL_ROLL);
             context.runOnClient(client -> ((VolumeScreen) client.gui.screen()).openAccessory(roll));
@@ -226,6 +242,10 @@ public final class AccessoryStripShot implements FabricClientGameTest {
                 .addWornAccessories(worn(food, AccessoryLayers.LEFT_HIP, registries))
                 .build());
         // 药匣不挂：截图里只有四件，另一件的位置空着。
+    }
+
+    private static void givePotion(MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         player.getInventory().add(PotionContents.createItemStack(Items.POTION, Potions.HEALING));
     }
 

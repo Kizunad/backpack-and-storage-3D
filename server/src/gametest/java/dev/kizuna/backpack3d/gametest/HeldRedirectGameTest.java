@@ -7,6 +7,7 @@ import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.server.HeldRedirect;
+import dev.kizuna.backpack3d.server.PlayerStorage;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -44,6 +45,8 @@ public final class HeldRedirectGameTest {
     private static final int FULL_DRAW_TICKS = 20;
     private static final double SEARCH_BLOCKS = 6;
     private static final int VANILLA_SLOT = 0;
+    /** 背包里、不在快捷栏的一格：拿走的面包放这里，不和主手重定向混在一起数。 */
+    private static final int BACKPACK_SLOT = 20;
 
     @GameTest
     public void pickaxeFromToolRollMinesStoneAndWearsInPlace(GameTestHelper context) {
@@ -83,6 +86,69 @@ public final class HeldRedirectGameTest {
             context.assertTrue(player.getFoodData().getFoodLevel() > HUNGRY, "吃了没长饱食度");
             context.assertTrue(slot(player, FOOD_LAYER, 0).getCount() == BREAD - 1,
                     "食物囊里的面包没减一：" + slot(player, FOOD_LAYER, 0).getCount());
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void takingOneAfterAnotherSaveWriteStillCounts(GameTestHelper context) {
+        // 别的附属在同一刻里先改了 BS3D 存档（例如医疗附属读满时先穿上绷带），再扣手里那一件：扣的这一件也要记进挂件。
+        ServerPlayer player = player(context);
+        try {
+            String pouch = wear(player, pouch(player, new ItemStack(Items.BREAD, BREAD)), FOOD_LAYER);
+            HeldRedirect.switchBar(player, true, ref(pouch, 0));
+            ItemStack held = player.getMainHandItem();
+            context.assertTrue(held.is(Items.BREAD), "主手应当是食物囊里的面包");
+            PlayerStorage storage = (PlayerStorage) player;
+            SavedInventory before = storage.bs3d$getInventory();
+            storage.bs3d$setInventory(before.toBuilder().setRevision(before.getRevision() + 1).build());
+            held.shrink(1);
+            context.assertTrue(player.getMainHandItem().getCount() == BREAD - 1,
+                    "主手应当还是扣过的那一摞：" + player.getMainHandItem().getCount());
+            context.assertTrue(slot(player, FOOD_LAYER, 0).getCount() == BREAD - 1,
+                    "存档被换过之后扣的那一件没记进食物囊：" + slot(player, FOOD_LAYER, 0).getCount());
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void slotChangedBySaveWriteWinsOverHand(GameTestHelper context) {
+        // 反向：同一刻里别人换存档时也改了这一格（拿走两个面包进背包），手里那一摞再扣一个。
+        // 以存档为准：格里剩一个、手里跟着变成一个、背包里两个，面包不多出来也不少。
+        ServerPlayer player = player(context);
+        try {
+            String pouch = wear(player, pouch(player, new ItemStack(Items.BREAD, BREAD)), FOOD_LAYER);
+            HeldRedirect.switchBar(player, true, ref(pouch, 0));
+            ItemStack held = player.getMainHandItem();
+            context.assertTrue(held.is(Items.BREAD), "主手应当是食物囊里的面包");
+            PlayerStorage storage = (PlayerStorage) player;
+            SavedInventory before = storage.bs3d$getInventory();
+            var builder = before.toBuilder().setRevision(before.getRevision() + 1);
+            for (int index = 0; index < builder.getWornAccessoriesCount(); index++) {
+                var worn = builder.getWornAccessories(index);
+                if (!worn.getId().equals(pouch)) {
+                    continue;
+                }
+                ItemStack stack = StackCodec.decode(worn.getStackNbt(), player.registryAccess());
+                List<ItemStack> contents = AccessoryItems.contents(stack, player.registryAccess());
+                contents.set(0, new ItemStack(Items.BREAD, 1));
+                AccessoryItems.setContents(stack, contents, player.registryAccess());
+                builder.setWornAccessories(index,
+                        worn.toBuilder().setStackNbt(StackCodec.encode(stack, player.registryAccess())));
+            }
+            storage.bs3d$setInventory(builder.build());
+            player.getInventory().setItem(BACKPACK_SLOT, new ItemStack(Items.BREAD, BREAD - 1));
+            held.shrink(1);
+            context.assertTrue(slot(player, FOOD_LAYER, 0).getCount() == 1,
+                    "这一格被存档改过，应当以存档为准剩一个：" + slot(player, FOOD_LAYER, 0).getCount());
+            context.assertTrue(player.getMainHandItem().getCount() == 1,
+                    "主手应当跟着存档变成一个：" + player.getMainHandItem().getCount());
+            int total = slot(player, FOOD_LAYER, 0).getCount() + player.getInventory().getItem(BACKPACK_SLOT).getCount();
+            context.assertTrue(total == BREAD, "面包总数应当还是 " + BREAD + "，实际 " + total);
         } finally {
             remove(context, player);
         }

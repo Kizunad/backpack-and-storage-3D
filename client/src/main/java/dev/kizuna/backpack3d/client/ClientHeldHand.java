@@ -1,12 +1,12 @@
 package dev.kizuna.backpack3d.client;
 
 import dev.kizuna.backpack3d.hand.HeldHands;
+import dev.kizuna.backpack3d.item.OneShotUses;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.State;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +33,7 @@ public final class ClientHeldHand {
     }
 
     /**
-     * 本人正用着挂件格里一次性的东西（吃的、喝的，轮盘选中时服务端替他开始用）：这时不按右键也不算松手。
+     * 本人正用着挂件格里一次性的东西（吃的、喝的或登记成一次性的东西，轮盘选中时服务端替他开始用）：这时不按右键也不算松手。
      */
     public static boolean oneShotInUse(Player player) {
         ClientHeldHand self = instance;
@@ -45,7 +45,7 @@ public final class ClientHeldHand {
             return false;
         }
         InteractionHand redirected = state.getBar().getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        return player.getUsedItemHand() == redirected && player.getUseItem().has(DataComponents.CONSUMABLE);
+        return player.getUsedItemHand() == redirected && OneShotUses.oneShot(player.getUseItem());
     }
 
     private HeldHands.Hand hand(Player player, InteractionHand which) {

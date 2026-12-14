@@ -1,15 +1,15 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.item.OneShotUses;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 一次性取用：格里是吃的、喝的（带可食用组件）时，选中它就是用一次。取用动作放完、东西到手那一刻开始吃或喝，
+ * 一次性取用：格里是吃的、喝的（带可食用组件）或登记成一次性的东西（{@link OneShotUses}）时，选中它就是用一次。取用动作放完、东西到手那一刻开始吃或喝，
  * 进食、饮用时长照原版；用完、吃不下或被打断都自动切回原版栏，原来的主手回到手上。不存档。
  */
 final class AccessoryUses {
@@ -29,7 +29,7 @@ final class AccessoryUses {
 
     /** 这件东西选中就用掉一次，不留在手里。 */
     static boolean oneShot(ItemStack stack) {
-        return !stack.isEmpty() && stack.has(DataComponents.CONSUMABLE);
+        return OneShotUses.oneShot(stack);
     }
 
     /** 挂件栏刚换到 ref（null 是切回原版栏）：格里是一次性的东西就记下，等到手再用。 */

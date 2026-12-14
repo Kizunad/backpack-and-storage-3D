@@ -543,11 +543,12 @@ public final class WornPreview {
             WornPreview preview = state.getData(PREVIEW);
             if (preview != null) {
                 preview.renderPreview(matrices, collector, state, getParentModel());
-                return;
+            } else {
+                var body = ModelAsset.copy(matrices);
+                getParentModel().body.translateAndRotate(body);
+                worldRenderer.render(state, body, collector, light);
             }
-            var body = ModelAsset.copy(matrices);
-            getParentModel().body.translateAndRotate(body);
-            worldRenderer.render(state, body, collector, light);
+            // 挂件不属于预览的容器动画，界面里的人物和世界里一样按权威外观画在骨上。
             accessoryRenderer.render(state, getParentModel(), matrices, collector, light);
         }
     }

@@ -86,6 +86,20 @@ public final class HeldRedirect {
         if (live != null && live.source == data) {
             return live;
         }
+        if (live != null && !ItemStack.matches(live.stack, live.original)) {
+            // 别人在活栈改动之后、写回之前换了存档：先把这次改动接进新存档，再往下对。
+            flush(player);
+            data = storage.bs3d$storedInventory();
+            bar = data.getBar();
+            live = (Live) storage.bs3d$hand();
+            if (!bar.getAccessory()) {
+                storage.bs3d$setHand(null);
+                return null;
+            }
+            if (live != null && live.source == data) {
+                return live;
+            }
+        }
         QuickSlotRef ref = bar.getSelected();
         Slot slot = slot(player.registryAccess(), data, ref);
         if (live != null && live.ref.equals(ref) && ItemStack.matches(live.stack, slot.content())) {
@@ -144,7 +158,12 @@ public final class HeldRedirect {
         PlayerStorage storage = storage(player);
         Live live = (Live) storage.bs3d$hand();
         SavedInventory data = storage.bs3d$storedInventory();
-        if (live == null || live.source != data || ItemStack.matches(live.stack, live.original)) {
+        if (live == null || ItemStack.matches(live.stack, live.original)) {
+            return;
+        }
+        if (live.source != data && !untouched(player, data, live)) {
+            // 这一格在新存档里也被别人改过：以存档为准，活栈的改动作废，下次读手时按新存档重建。
+            storage.bs3d$setHand(null);
             return;
         }
         SavedInventory next;
@@ -387,6 +406,22 @@ public final class HeldRedirect {
             return new Slot(stack, type.slots().get(0), type);
         }
         throw new IllegalArgumentException("挂件栏选中格不在身上");
+    }
+
+    /**
+     * 活栈读出之后存档被别人换过（例如医疗附属读满时先写身上的绷带、再扣手里那一件）：
+     * 挂件栏还选着这一格、这一格内容仍是读出时的样子，活栈的改动就照样写进新存档。
+     */
+    private static boolean untouched(ServerPlayer player, SavedInventory data, Live live) {
+        QuickBar bar = data.getBar();
+        if (!bar.getAccessory() || !bar.getSelected().equals(live.ref)) {
+            return false;
+        }
+        try {
+            return ItemStack.matches(slot(player.registryAccess(), data, live.ref).content(), live.original);
+        } catch (IllegalArgumentException | IndexOutOfBoundsException gone) {
+            return false;
+        }
     }
 
     private static PlayerStorage storage(ServerPlayer player) {

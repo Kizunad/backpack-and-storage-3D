@@ -139,8 +139,10 @@ AccessoryDraw.register(new AccessoryDraw.Handler() {
 - 选中的不是手里那格：取它（发 `BarRequest{accessory=true, select}`，服务端播取用动作，到手刻进手）。
   拿着 A 选 B 直接换，中间不经过原版栏。选中的正是手里那格（含取用途中）：收回，回到原版栏（`accessory=false`）。
   收回不播动作，东西直接回挂件。
-- 一次性：格里的东西带 `minecraft:consumable` 组件（食物、药水）时，选中就是用一次：到手刻服务端照右键走
-  `ServerPlayerGameMode.useItem`，进食、饮用时长照原版；用完、吃不下或被打断都自动回原版栏。不另加清单字段。
+- 一次性：格里的东西带 `minecraft:consumable` 组件（食物、药水），或在物品标签 `bs3d:one_shot_use` 里时，选中就是
+  用一次：到手刻服务端照右键走 `ServerPlayerGameMode.useItem`，使用时长照物品自己的；用完、用不了或被打断都自动回原版栏。
+  不另加清单字段。标签给附属登记自己的「一次右键就能用」的物品（例如医疗附属的布条、绷带：右键自己挑伤处），
+  在自己的仓写 `data/bs3d/tags/item/one_shot_use.json`（`"replace": false`）；要再对着方块或实体点的东西不要登记。
 - 拿着挂件里的东西时按原版数字键或滚轮：先收回，再照原版换格（服务端收到原版换格包就收回，`CarriedSlotMixin`；
   按的正是原版当前格时原版不发包，客户端补发一次收回）。
 - 身上没有挂件时按键不弹轮盘，动作栏提示一句。
