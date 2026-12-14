@@ -60,6 +60,8 @@ message Container {
   float waist_angle_degrees = 9;
   Size outer_size = 10; // 实物占格，与 size 内部容量独立。
   bool grounded = 11; // 已获准访问的地面根容器；不属于身体或原版槽位。
+  // 容器物品类型 ID（例如 bs3d:herb_pouch）。客户端显示名称先查 item.<ns>.<path> 语言键，缺键回落 title。
+  string item_type = 12;
 }
 message EquipRequest {
   string session = 1;
@@ -219,6 +221,8 @@ message Wearable {
   // 到了 removal_warning_until 这一游戏刻（含）以后不再提示。
   string removal_warning = 5;
   int64 removal_warning_until = 6;
+  // 穿戴物品类型 ID。客户端显示名称先查 item.<ns>.<path> 语言键，缺键回落 title。
+  string item_type = 7;
 }
 // 世界外观只公开已装备物品的类型与挂点，不携带实例身份、内容或 ItemStack NBT。
 message WornModel {

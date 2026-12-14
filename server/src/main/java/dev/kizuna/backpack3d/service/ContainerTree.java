@@ -1029,6 +1029,7 @@ public final class ContainerTree {
                 var worn = Wearable.newBuilder()
                         .setId(root.id)
                         .setTitle(root.type.title())
+                        .setItemType(root.type.id().toString())
                         .setModel(root.type.model())
                         .addAllSlots(root.type.slots());
                 var removal = WearableRemoval.handler(root.stack);
@@ -1049,6 +1050,7 @@ public final class ContainerTree {
                 Container.newBuilder()
                         .setId(node.id)
                         .setTitle(node.type.title())
+                        .setItemType(node.type.id().toString())
                         .setSize(node.type.inside())
                         .setOuterSize(node.type.outside())
                         .setModel(node.type.model());

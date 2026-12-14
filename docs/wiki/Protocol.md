@@ -43,7 +43,7 @@ Framework 握手完成后，即使尚未打开背包 UI 也同步本人和原版
 
 ## 容器身份与位置
 
-每件容器是真实、不可堆叠的 ItemStack。类型 ID（例如 `bs3d:herb_pouch`）与实例 UUID 不同，移动实物时保留 UUID。`Container.id` 为实例 UUID，不再使用固定的 `pouch`、`basket` 作为实例身份。
+每件容器是真实、不可堆叠的 ItemStack。类型 ID（例如 `bs3d:herb_pouch`）与实例 UUID 不同，移动实物时保留 UUID。`Container.id` 为实例 UUID，不再使用固定的 `pouch`、`basket` 作为实例身份。`Container.item_type`、`Wearable.item_type` 是物品类型 ID（与 `Accessory.item_type` 同义）；客户端界面上的名称先查该物品的语言键 `item.<命名空间>.<路径>`，缺键才显示 `title`，所以英文下显示各附属 en_us 的物品名，中文与 `title` 相同。
 
 坐标为 x=宽、y=从底部向上的高度、z=深度，单位为格。`Item.cell` 是闭开长方体的最小角。`Container.size` 是内部容量，`outer_size` 是整件物品的外部占格，两者独立。
 

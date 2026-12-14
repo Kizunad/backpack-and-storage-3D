@@ -354,7 +354,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         context.text(
                 font,
                 font.plainSubstrByWidth(
-                        container.getTitle() + " " + ContainerDetails.container(id).getString(),
+                        ItemTitles.of(container.getItemType(), container.getTitle()) + " " + ContainerDetails.container(id).getString(),
                         Math.max(0, bounds.width() - CONTROL_HEIGHT * 2 - TEXT_INSET * 2)),
                 bounds.x() + TEXT_INSET,
                 bounds.y() + TEXT_INSET,
@@ -418,7 +418,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
                 context.text(
                         font,
                         font.plainSubstrByWidth(
-                                module.container(id).getTitle(), RESTORE_WIDTH - GAP * 2),
+                                title(module.container(id)), RESTORE_WIDTH - GAP * 2),
                         x + GAP,
                         y + TEXT_INSET,
                         color(ThemeTokens.TEXT),
@@ -1280,4 +1280,9 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     }
 
     private record Button(String owner, Rect rect, Runnable action, boolean always) {}
+
+    private static String title(Container container) {
+        // 容器名先查物品语言键，缺键回落目录 title（ItemTitles）。
+        return ItemTitles.of(container.getItemType(), container.getTitle());
+    }
 }

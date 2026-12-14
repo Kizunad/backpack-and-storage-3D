@@ -53,14 +53,17 @@ public final class ModelEquipment {
         var entries = new LinkedHashMap<String, Entry>();
         for (var container : state.getContainersList()) {
             if (container.getWorn()) {
-                entries.put(container.getId(), new Entry(container.getId(), container.getTitle()));
+                entries.put(container.getId(), new Entry(container.getId(),
+                        ItemTitles.of(container.getItemType(), container.getTitle())));
             }
         }
         for (var wearable : state.getWearablesList()) {
-            entries.put(wearable.getId(), new Entry(wearable.getId(), wearable.getTitle()));
+            entries.put(wearable.getId(), new Entry(wearable.getId(),
+                    ItemTitles.of(wearable.getItemType(), wearable.getTitle())));
         }
         for (var accessory : state.getAccessoriesList()) {
-            entries.put(accessory.getId(), new Entry(accessory.getId(), accessory.getTitle()));
+            entries.put(accessory.getId(), new Entry(accessory.getId(), accessory.getSling() ? accessory.getTitle()
+                    : ItemTitles.of(accessory.getItemType(), accessory.getTitle())));
         }
         return List.copyOf(entries.values());
     }

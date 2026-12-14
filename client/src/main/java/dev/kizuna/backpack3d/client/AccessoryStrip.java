@@ -74,7 +74,7 @@ final class AccessoryStrip {
         int total = -TAB_GAP;
         List<Integer> widths = new ArrayList<>();
         for (Accessory accessory : worn) {
-            int width = COLOR_BAR + TAB_PADDING * 2 + iconWidth(accessory) + font.width(accessory.getTitle());
+            int width = COLOR_BAR + TAB_PADDING * 2 + iconWidth(accessory) + font.width(title(accessory));
             widths.add(width);
             total += width + TAB_GAP;
         }
@@ -93,7 +93,7 @@ final class AccessoryStrip {
                 context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.parse(accessory.getIcon()),
                         textX, rect.y() + (TAB_HEIGHT - ICON) / 2, ICON, ICON);
             }
-            context.text(font, accessory.getTitle(), textX + iconWidth(accessory),
+            context.text(font, title(accessory), textX + iconWidth(accessory),
                     rect.y() + (TAB_HEIGHT - font.lineHeight) / 2 + 1,
                     color(active ? ThemeTokens.ACCENT : ThemeTokens.TEXT));
             if (active) {
@@ -201,5 +201,10 @@ final class AccessoryStrip {
         Hit(QuickSlotRef ref, ItemStack stack) {
             this(ref, stack, "");
         }
+    }
+
+    private static String title(Accessory accessory) {
+        // 直挂物品的名字是那件东西自己的（可能改过名），登记挂件按物品类型查语言键。
+        return accessory.getSling() ? accessory.getTitle() : ItemTitles.of(accessory.getItemType(), accessory.getTitle());
     }
 }

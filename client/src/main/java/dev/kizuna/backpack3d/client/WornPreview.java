@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Placement;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
@@ -115,7 +116,7 @@ public final class WornPreview {
             return;
         }
         if (!dropSource.isEmpty() && !hovered.isEmpty() && !dropSource.equals(hovered)) {
-            context.text(font, module.container(hovered).getTitle(), x, y + font.lineHeight,
+            context.text(font, title(module.container(hovered)), x, y + font.lineHeight,
                     InventoryUiClient.runtime().color(ThemeTokens.INVENTORY_DROP_VALID));
         }
     }
@@ -551,5 +552,10 @@ public final class WornPreview {
             // 挂件不属于预览的容器动画，界面里的人物和世界里一样按权威外观画在骨上。
             accessoryRenderer.render(state, getParentModel(), matrices, collector, light);
         }
+    }
+
+    private static String title(Container container) {
+        // 容器名先查物品语言键，缺键回落目录 title（ItemTitles）。
+        return ItemTitles.of(container.getItemType(), container.getTitle());
     }
 }
