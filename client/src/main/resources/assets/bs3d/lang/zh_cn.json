@@ -92,5 +92,18 @@
   "bs3d.help.line.ground": "在世界里拿着背包按 Shift+右键能放到地上，右键点它能打开。关掉内景后再空手 Shift+右键，就能收回整包。",
   "bs3d.help.line.windows": "拖住细标题能挪动窗口，点−最小化，点×关闭。按 ESC 会先关帮助再合盖退出；轻按一下 %1$s 松开也能关界面，但按着它点过物品那次不关。",
   "bs3d.help.line.keys": "原版那些按键（Shift、双击、拖动分堆、数字键）用法不变。旋转键去 config/bs3d/config.toml 的 controls 表里改，改完按 F3+T 重载；开背包的键在游戏设置里改。",
-  "bs3d.help.status": "当前状态：%s"
+  "bs3d.help.status": "当前状态：%s",
+  "bs3d.view.full": "改用完整视图",
+  "bs3d.view.simple": "返回简化视图",
+  "bs3d.status.waiting": "等待服务器同步",
+  "bs3d.status.missing_module": "服务器缺少 3D 背包模块：%s",
+  "bs3d.status.ready": "就绪",
+  "bs3d.status.slot_empty": "这个部位没有物品",
+  "bs3d.status.failed": "操作未完成：%s",
+  "bs3d.status.disconnected": "连接已断开",
+  "bs3d.place.pending": "待放置 %s×%s×%s · 点击目标格确认",
+  "bs3d.place.hidden_layers": "物品超出可见层，请先扩大上方范围条",
+  "bs3d.place.blocked": "目标格被占用或旋转后超出边界",
+  "bs3d.worn.wear": "穿戴 %s",
+  "bs3d.pack.imported": "Backpack and Storage 3D · 导入资源"
 }

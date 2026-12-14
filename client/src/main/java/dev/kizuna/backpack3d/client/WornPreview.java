@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -111,7 +112,7 @@ public final class WornPreview {
         // 提示与释放目标一致，装备拖到人物时不能仍显示存入背包。
         var stack = dropStack;
         if (interactive && equipmentAt(x, y, stack) != null) {
-            context.text(font, "穿戴 " + stack.getHoverName().getString(), x, y + font.lineHeight,
+            context.text(font, I18n.get("bs3d.worn.wear", stack.getHoverName().getString()), x, y + font.lineHeight,
                     InventoryUiClient.runtime().color(ThemeTokens.INVENTORY_DROP_VALID));
             return;
         }

@@ -96,7 +96,7 @@ public final class ModelResources implements ResourceManagerReloadListener {
         var location =
                 new PackLocationInfo(
                         PACK_NAME,
-                        Component.literal("Backpack and Storage 3D · 导入资源"),
+                        Component.translatable("bs3d.pack.imported"),
                         PackSource.BUILT_IN,
                         Optional.empty());
         // 导入内容是内存快照，读取元数据和正式加载打开同一份只读资源。

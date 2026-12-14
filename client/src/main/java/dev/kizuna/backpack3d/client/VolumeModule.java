@@ -43,8 +43,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
@@ -71,7 +73,8 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
     private String completionPlayed = "";
     private String pendingItem = "";
     private String pendingPreview = "";
-    private String error = "等待服务器同步";
+    /** 状态行：语言键或已经是成句的文字（服务端给的原因原样显示），见 {@link #status()}。 */
+    private String error = "bs3d.status.waiting";
     private Map<String, ItemStack> stacks = Map.of();
     private long generation;
     private KeyMapping openKey;
@@ -366,12 +369,17 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
     public String status() {
         if (!ready()) {
             String protocol = InventoryUiClient.runtime().protocolError();
-            return protocol == null || protocol.isBlank() ? error : "服务器缺少 3D 背包模块：" + protocol;
+            return protocol == null || protocol.isBlank() ? text(error) : I18n.get("bs3d.status.missing_module", protocol);
         }
         if (!error.isEmpty()) {
-            return error;
+            return text(error);
         }
-        return state.getTransfer().getDetail().isBlank() ? "就绪" : state.getTransfer().getDetail();
+        return state.getTransfer().getDetail().isBlank() ? I18n.get("bs3d.status.ready") : state.getTransfer().getDetail();
+    }
+
+    /** 本模块自己的状态存语言键，显示时才按当前语言取；不是登记过的键（服务端原因、已取好的句子）原样返回。 */
+    private static String text(String keyOrText) {
+        return Language.getInstance().has(keyOrText) ? I18n.get(keyOrText) : keyOrText;
     }
 
     private void accept(State next) {
@@ -705,7 +713,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
             return false;
         }
         if (source.getStackNbt().isEmpty()) {
-            error = "这个部位没有物品";
+            error = "bs3d.status.slot_empty";
             return false;
         }
         return true;
@@ -749,7 +757,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
                                 }
                                 requestedOperation = "";
                                 pendingItem = "";
-                                error = "操作未完成：" + outcome.code();
+                                error = I18n.get("bs3d.status.failed", outcome.code());
                                 if (!id.equals(Messages.OPEN)) {
                                     send(Messages.OPEN, OpenRequest.getDefaultInstance());
                                 }
@@ -776,7 +784,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         pendingPreview = "";
         completionPlayed = "";
         preferred = "";
-        error = "连接已断开";
+        error = "bs3d.status.disconnected";
     }
 
     public void containerSound(String containerId, Action action) {

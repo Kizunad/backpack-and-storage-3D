@@ -92,5 +92,18 @@
   "bs3d.help.line.keys": "Vanilla controls like Shift, double-click, drag-split and number keys work the same way here. You can rebind the turn keys under controls in config/bs3d/config.toml and reload with F3+T, or change the open key in game settings.",
   "bs3d.help.status": "Status: %s",
   "feature.bs3d.open.title": "3D backpack",
-  "feature.bs3d.open.category": "Storage"
+  "feature.bs3d.open.category": "Storage",
+  "bs3d.view.full": "Switch to full view",
+  "bs3d.view.simple": "Back to simple view",
+  "bs3d.status.waiting": "Waiting for server sync",
+  "bs3d.status.missing_module": "Server is missing the 3D backpack module: %s",
+  "bs3d.status.ready": "Ready",
+  "bs3d.status.slot_empty": "Nothing in this slot",
+  "bs3d.status.failed": "Action not completed: %s",
+  "bs3d.status.disconnected": "Disconnected",
+  "bs3d.place.pending": "Placing %s×%s×%s · Click a cell to confirm",
+  "bs3d.place.hidden_layers": "Item extends past the visible layers; widen the range bar above first",
+  "bs3d.place.blocked": "Target cells are taken, or the item goes out of bounds when rotated",
+  "bs3d.worn.wear": "Wear %s",
+  "bs3d.pack.imported": "Backpack and Storage 3D · Imported Resources"
 }

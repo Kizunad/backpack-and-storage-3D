@@ -33,6 +33,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 /** 人物装备预览与多个轻量容器窗口；窗口管理能力复用 Framework。 */
@@ -552,14 +553,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         }
         orientation = OrthogonalRotation.turn(orientation, vertical, minecraft.hasShiftDown());
         Size size = OrthogonalRotation.size(Volumes.baseSize(item), orientation);
-        hint =
-                "待放置 "
-                        + size.getWidth()
-                        + "×"
-                        + size.getHeight()
-                        + "×"
-                        + size.getDepth()
-                        + " · 点击目标格确认";
+        hint = I18n.get("bs3d.place.pending", size.getWidth(), size.getHeight(), size.getDepth());
     }
 
     private void drop(String target, double x, double y) {
@@ -571,7 +565,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         var size = OrthogonalRotation.size(Volumes.baseSize(item), orientation);
         if (!interiors.get(target).layers().contains(cell.getY(), size.getHeight())) {
             // 手动放置要求完整占格可见，避免切片时把部分物品悄悄放到隐藏层。
-            hint = "物品超出可见层，请先扩大上方范围条";
+            hint = I18n.get("bs3d.place.hidden_layers");
             return;
         }
         if (!Volumes.fits(
@@ -581,7 +575,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
                 cell,
                 size,
                 selected)) {
-            hint = "目标格被占用或旋转后超出边界";
+            hint = I18n.get("bs3d.place.blocked");
             return;
         }
         if (selectedPlayerStack != null) {

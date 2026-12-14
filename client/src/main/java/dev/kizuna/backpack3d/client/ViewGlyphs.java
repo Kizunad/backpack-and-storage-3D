@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.language.I18n;
 
 /** 切换视图的两个按钮图形，直接用像素画，不依赖字体里有没有这两个符号。按钮是 12×12 GUI 像素。 */
 public final class ViewGlyphs {
@@ -12,19 +13,20 @@ public final class ViewGlyphs {
 
     public enum Glyph {
         /** 四个角向外张开：换到完整视图，自己摆放。 */
-        FULL("改用完整视图"),
+        FULL("bs3d.view.full"),
         /** 四个角向里收拢：回到简化视图。 */
-        SIMPLE("返回简化视图");
+        SIMPLE("bs3d.view.simple");
 
-        private final String hint;
+        /** 悬停提示的语言键。 */
+        private final String hintKey;
 
-        Glyph(String hint) {
-            this.hint = hint;
+        Glyph(String hintKey) {
+            this.hintKey = hintKey;
         }
 
         /** 鼠标停在按钮上时的提示；同一个按钮画在哪一页都是这一句。 */
         public String hint() {
-            return hint;
+            return I18n.get(hintKey);
         }
     }
 
