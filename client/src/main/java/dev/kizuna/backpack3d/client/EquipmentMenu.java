@@ -21,7 +21,8 @@ final class EquipmentMenu {
     private static final int MAX_ROWS = 8;
     /** 一行高里上下叠两行字正好放满，所以行名最多折成两行，列表不用跟着往下挪。 */
     private static final int MAX_LABEL_LINES = 2;
-    private static final int RESERVED_ROWS = 3;
+    /** 列表盖在别的字和格子上面，底色一律不透明，主题色只取颜色不取透明度。 */
+    private static final int OPAQUE = 0xFF000000;
     private final VolumeModule module;
     private final WornPreview.EquipmentActions actions;
     private List<ModelEquipment.Entry> entries = List.of();
@@ -83,15 +84,15 @@ final class EquipmentMenu {
         refresh();
         var font = net.minecraft.client.Minecraft.getInstance().font;
         int width = Math.min(WIDTH_PIXELS, viewport.width() - MARGIN_PIXELS * 2);
-        rows = Math.min(MAX_ROWS, Math.max(1, viewport.height() / ROW_PIXELS - RESERVED_ROWS));
-        scroll = Math.min(scroll, Math.max(0, entries.size() - rows));
         String status = confirming == null ? actions.status() : Component.translatable(warning(confirming).getRemovalWarning()).getString();
         // 取下提醒是整句话，底行放不下就往下折行，面板跟着加高，不截断。
         List<String> statusLines = statusLines(status, width - TEXT_INSET_PIXELS * 2, font::width);
+        rows = rows(viewport.height(), statusLines.size());
+        scroll = Math.min(scroll, Math.max(0, entries.size() - rows));
         int listRows = Math.min(rows, Math.max(1, entries.size())) + 1;
         int height = (listRows + statusLines.size()) * ROW_PIXELS;
         panel = new Rect(viewport.x() + MARGIN_PIXELS, viewport.y() + MARGIN_PIXELS, width, height);
-        context.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), color(ThemeTokens.PANEL));
+        context.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), color(ThemeTokens.PANEL) | OPAQUE);
         context.outline(panel.x(), panel.y(), width, height, color(ThemeTokens.BORDER));
         text(context, font, Component.translatable("bs3d.equipment.title").getString(), 0, ThemeTokens.MUTED_TEXT);
         drawRows(context, font, mouseX, mouseY);
@@ -101,6 +102,15 @@ final class EquipmentMenu {
         for (int line = 0; line < statusLines.size(); line++) {
             text(context, font, statusLines.get(line), listRows + line, ThemeTokens.ACCENT);
         }
+    }
+
+    /**
+     * 列表这一屏放几行：标题一行、底行的字折几行就占几行，剩下的高度连同上下边距都给列表，
+     * 面板不超出给它的区域；区域再小也留一行。
+     */
+    static int rows(int viewportHeight, int statusLines) {
+        int free = (viewportHeight - MARGIN_PIXELS * 2) / ROW_PIXELS - 1 - Math.max(1, statusLines);
+        return Math.min(MAX_ROWS, Math.max(1, free));
     }
 
     /** 底行的字：单词不拆开，放不下就多折几行；没有字也占一行。 */
