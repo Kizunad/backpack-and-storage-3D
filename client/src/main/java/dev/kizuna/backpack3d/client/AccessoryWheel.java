@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 挂件轮盘：按住切换键（缺省 V）弹出，身上每个挂件格一个扇区，鼠标移到哪格哪格高亮，松开键就选它；
+ * 挂件轮盘：按住切换键（缺省 C）弹出，身上每个挂件格一个扇区，鼠标移到哪格哪格高亮，松开键就选它；
  * 停在中心松开不选。不开界面：移动照常、游戏不暂停，只把转视角的鼠标移动拿来当轮盘光标。
  *
  * <p>选中的不是手里那格就取它（服务端播取用动作，到手刻进主手；吃的喝的到手就用掉一次）；
@@ -93,7 +93,7 @@ public final class AccessoryWheel {
         key = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.bs3d.accessory_wheel",
                 InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_V,
+                GLFW.GLFW_KEY_C,
                 VolumeModule.keyCategory()));
         ClientTickEvents.START_CLIENT_TICK.register(this::beforeInput);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
