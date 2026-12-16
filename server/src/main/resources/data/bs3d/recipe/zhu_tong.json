@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "B": "minecraft:bamboo"
+  },
+  "pattern": [
+    "SB",
+    "BB"
+  ],
+  "result": {
+    "id": "bs3d:zhu_tong"
+  }
+}

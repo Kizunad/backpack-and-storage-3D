@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "#minecraft:wool",
+    "D": "minecraft:blue_dye",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "WDW",
+    "S S"
+  ],
+  "result": {
+    "id": "bs3d:chan_yao"
+  }
+}

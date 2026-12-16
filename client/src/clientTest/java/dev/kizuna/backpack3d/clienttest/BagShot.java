@@ -22,23 +22,21 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * 新背包当批的实拍：每种单独穿上，第三人称拍背面、左后 45°、右侧、正面、走路中、蹲下；小件再拉近拍一张特写
- * （镜头挂在一个隐形标记盔甲架上，对着那件东西）。
+ * （玩家仍是镜头实体，第三人称；CloseCameraMixin 把镜头挪到给定位置对着那件东西）。
  * 再把它们放进物品栏拍 2D 图标（旧 10 种另拍一张物品栏），拿一件在手上拍第三人称正面和第一人称，最后扔在地上拍掉落物。
  * 只有穿在身上画 3D，其余都是 2D 图标（照原版盔甲）。
  */
 public final class BagShot implements FabricClientGameTest {
-    // 第三批 10 种，加上补过细节的荷包、褡裢。特写镜头：看的点和镜头相对脚底的位置（米；x 正 = 人物左手边，z 正 = 人物前方）。
+    // 第四批 10 种（12-17 按装备档少块数重做）。特写镜头：看的点和镜头相对脚底的位置（米；x 正 = 人物左手边，z 正 = 人物前方）。
     private static final List<Bag> BAGS = List.of(
-            new Bag("mu_bei_xiang", Mount.TORSO_BACK), new Bag("bao_fu", Mount.TORSO_BACK),
-            new Bag("lie_hu_bei_jia", Mount.TORSO_BACK), new Bag("niu_pi_bei_nang", Mount.TORSO_BACK),
-            new Bag("xiong_dou", Mount.TORSO_FRONT, new Close(0, 1.15, 0.2, 0, 1.25, 1.2)),
-            new Bag("pi_kua_bao", Mount.TORSO_FRONT, new Close(-0.33, 0.6, 0.05, -1.15, 0.8, 0.45)),
-            new Bag("kua_lan", Mount.TORSO_FRONT, new Close(0.33, 0.55, 0.05, 1.15, 0.8, 0.45)),
-            new Bag("qian_dai", Mount.WAIST_LEFT_FRONT, new Close(0.3, 0.6, 0.15, 1.0, 0.8, 0.85)),
-            new Bag("yao_hu_lu", Mount.WAIST_LEFT_BACK, new Close(0.3, 0.6, -0.15, 1.0, 0.8, -0.85)),
-            new Bag("ping_tao_yao_dai", Mount.WAIST_RIGHT_FRONT, new Close(0, 0.72, 0, -0.85, 1.0, 0.95)),
-            new Bag("he_bao", Mount.WAIST_LEFT_FRONT, new Close(0.3, 0.6, 0.15, 1.0, 0.8, 0.85)),
-            new Bag("da_lian", Mount.TORSO_FRONT, new Close(0, 1.15, 0.1, 0.55, 1.3, 1.15)));
+            new Bag("teng_xiang", Mount.TORSO_BACK), new Bag("you_bu_xing_nang", Mount.TORSO_BACK),
+            new Bag("xing_jun_bei_nang", Mount.TORSO_BACK), new Bag("tie_gu_bei_xiang", Mount.TORSO_BACK),
+            new Bag("shu_dai", Mount.TORSO_FRONT, new Close(0.36, 0.6, 0.02, 1.2, 0.85, 0.45)),
+            new Bag("wang_dou", Mount.TORSO_FRONT, new Close(0.34, 0.58, 0.05, 1.15, 0.8, 0.5)),
+            new Bag("zhu_tong", Mount.WAIST_LEFT_FRONT, new Close(0.3, 0.6, 0.15, 1.0, 0.8, 0.85)),
+            new Bag("mao_pi_dai", Mount.WAIST_LEFT_BACK, new Close(0.3, 0.6, -0.15, 1.0, 0.8, -0.85)),
+            new Bag("niu_jiao_tong", Mount.WAIST_RIGHT_FRONT, new Close(-0.3, 0.6, 0.15, -1.0, 0.8, 0.85)),
+            new Bag("chan_yao", Mount.WAIST_RIGHT_FRONT, new Close(0, 0.72, 0, -0.85, 1.0, 0.95)));
     // 旧 10 种：物品栏里另拍一张，看换成 2D 图标后的样子。
     private static final List<String> OLD_ALL = List.of("gu_jia_bei_lou", "xiu_kuang_bei_jia", "za_pi_xing_nang",
             "pi_nang_xiong_gua", "herb_pouch", "ore_sack", "water_skin", "moisture_guard", "coin_box",

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "#minecraft:planks",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:chest",
+    "D": "minecraft:black_dye"
+  },
+  "pattern": [
+    "PIP",
+    "ICI",
+    "PDP"
+  ],
+  "result": {
+    "id": "bs3d:tie_gu_bei_xiang"
+  }
+}

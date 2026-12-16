@@ -58,6 +58,20 @@ items {
 }
 
 items {
+  id: "bs3d:you_bu_xing_nang"
+  description_translation_key: "item.bs3d.you_bu_xing_nang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 900}' }
+  container {
+    title: "油布行囊"
+    model: "bs3d:you_bu_xing_nang"
+    inside { width: 2 height: 4 depth: 2 }
+    outside { width: 2 height: 4 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/YouBuXingNang.bbmodel" }
+  }
+}
+
+items {
   id: "bs3d:lie_hu_bei_jia"
   description_translation_key: "item.bs3d.lie_hu_bei_jia.description"
   optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1800}' }
@@ -100,6 +114,20 @@ items {
 }
 
 items {
+  id: "bs3d:tie_gu_bei_xiang"
+  description_translation_key: "item.bs3d.tie_gu_bei_xiang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 5000}' }
+  container {
+    title: "铁箍背箱"
+    model: "bs3d:tie_gu_bei_xiang"
+    inside { width: 4 height: 3 depth: 3 }
+    outside { width: 4 height: 3 depth: 4 }
+    mounts: TORSO_BACK
+    asset { file: "models/TieGuBeiXiang.bbmodel" }
+  }
+}
+
+items {
   id: "bs3d:zhan_juan"
   description_translation_key: "item.bs3d.zhan_juan.description"
   optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1500}' }
@@ -110,6 +138,34 @@ items {
     outside { width: 4 height: 2 depth: 3 }
     mounts: TORSO_BACK
     asset { file: "models/ZhanJuan.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:teng_xiang"
+  description_translation_key: "item.bs3d.teng_xiang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1600}' }
+  container {
+    title: "藤箱"
+    model: "bs3d:teng_xiang"
+    inside { width: 3 height: 3 depth: 2 }
+    outside { width: 3 height: 3 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/TengXiang.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:xing_jun_bei_nang"
+  description_translation_key: "item.bs3d.xing_jun_bei_nang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1700}' }
+  container {
+    title: "行军背囊"
+    model: "bs3d:xing_jun_bei_nang"
+    inside { width: 3 height: 4 depth: 2 }
+    outside { width: 3 height: 4 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/XingJunBeiNang.bbmodel" }
   }
 }
 
@@ -157,6 +213,21 @@ items {
 }
 
 items {
+  id: "bs3d:shu_dai"
+  description_translation_key: "item.bs3d.shu_dai.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 400}' }
+  container {
+    title: "书袋"
+    model: "bs3d:shu_dai"
+    inside { width: 3 height: 2 depth: 1 }
+    outside { width: 3 height: 2 depth: 2 }
+    mounts: TORSO_FRONT
+    torso_fit: TORSO_FIT_SLING
+    asset { file: "models/ShuDai.bbmodel" }
+  }
+}
+
+items {
   id: "bs3d:da_lian"
   description_translation_key: "item.bs3d.da_lian.description"
   optional_fields { id: "bs3d_weights:weight" json: '{"grams": 500}' }
@@ -183,6 +254,21 @@ items {
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
     asset { file: "models/PiKuaBao.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:wang_dou"
+  description_translation_key: "item.bs3d.wang_dou.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 200}' }
+  container {
+    title: "网兜"
+    model: "bs3d:wang_dou"
+    inside { width: 3 height: 2 depth: 2 }
+    outside { width: 3 height: 2 depth: 3 }
+    mounts: TORSO_FRONT
+    torso_fit: TORSO_FIT_SLING
+    asset { file: "models/WangDou.bbmodel" }
   }
 }
 
@@ -270,6 +356,57 @@ items {
 }
 
 items {
+  id: "bs3d:zhu_tong"
+  description_translation_key: "item.bs3d.zhu_tong.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 300}' }
+  container {
+    title: "竹筒"
+    model: "bs3d:zhu_tong"
+    inside { width: 1 height: 2 depth: 1 }
+    outside { width: 1 height: 2 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    asset { file: "models/ZhuTong.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:mao_pi_dai"
+  description_translation_key: "item.bs3d.mao_pi_dai.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 350}' }
+  container {
+    title: "毛皮袋"
+    model: "bs3d:mao_pi_dai"
+    inside { width: 2 height: 2 depth: 1 }
+    outside { width: 2 height: 2 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    asset { file: "models/MaoPiDai.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:niu_jiao_tong"
+  description_translation_key: "item.bs3d.niu_jiao_tong.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 250}' }
+  container {
+    title: "牛角筒"
+    model: "bs3d:niu_jiao_tong"
+    inside { width: 1 height: 2 depth: 1 }
+    outside { width: 1 height: 2 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    asset { file: "models/NiuJiaoTong.bbmodel" }
+  }
+}
+
+items {
   id: "bs3d:duo_dai_yao_dai"
   description_translation_key: "item.bs3d.duo_dai_yao_dai.description"
   optional_fields { id: "bs3d_weights:weight" json: '{"grams": 900}' }
@@ -284,6 +421,24 @@ items {
     mounts: WAIST_RIGHT_BACK
     waist_fit: WAIST_FIT_RING
     asset { file: "models/DuoDaiYaoDai.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:chan_yao"
+  description_translation_key: "item.bs3d.chan_yao.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 200}' }
+  container {
+    title: "缠腰布"
+    model: "bs3d:chan_yao"
+    inside { width: 2 height: 1 depth: 1 }
+    outside { width: 2 height: 1 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    waist_fit: WAIST_FIT_RING
+    asset { file: "models/ChanYao.bbmodel" }
   }
 }
 

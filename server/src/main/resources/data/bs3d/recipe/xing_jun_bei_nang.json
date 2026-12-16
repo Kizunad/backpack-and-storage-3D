@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "minecraft:wheat",
+    "W": "#minecraft:wool",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "HHH",
+    "WCW",
+    "WWW"
+  ],
+  "result": {
+    "id": "bs3d:xing_jun_bei_nang"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "W": "#minecraft:wool",
+    "H": "minecraft:honeycomb"
+  },
+  "pattern": [
+    "SWS",
+    "WHW",
+    "WWW"
+  ],
+  "result": {
+    "id": "bs3d:you_bu_xing_nang"
+  }
+}

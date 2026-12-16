@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "G": "minecraft:goat_horn",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "S",
+    "G",
+    "P"
+  ],
+  "result": {
+    "id": "bs3d:niu_jiao_tong"
+  }
+}

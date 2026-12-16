@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "W": "minecraft:blue_wool",
+    "B": "minecraft:book"
+  },
+  "pattern": [
+    "S S",
+    "WBW",
+    " W "
+  ],
+  "result": {
+    "id": "bs3d:shu_dai"
+  }
+}

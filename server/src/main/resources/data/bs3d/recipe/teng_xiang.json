@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "V": "minecraft:vine",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "VSV",
+    "V V",
+    "VVV"
+  ],
+  "result": {
+    "id": "bs3d:teng_xiang"
+  }
+}
