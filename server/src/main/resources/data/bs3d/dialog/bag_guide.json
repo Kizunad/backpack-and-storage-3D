@@ -1,0 +1,228 @@
+{
+  "type": "minecraft:notice",
+  "title": {
+    "translate": "guide.bs3d.bags.title"
+  },
+  "body": [
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.back"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:zhu_bei_lou"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.zhu_bei_lou",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.zhu_bei_lou.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:shu_ji"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.shu_ji",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.shu_ji.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:yao_xiang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.yao_xiang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.yao_xiang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:zhan_juan"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.zhan_juan",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.zhan_juan.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.sling"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:bu_kua_bao"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.bu_kua_bao",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.bu_kua_bao.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:da_lian"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.da_lian",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.da_lian.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.front"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:an_qi_xiong_gua"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.an_qi_xiong_gua",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.an_qi_xiong_gua.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.waist"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:he_bao"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.he_bao",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.he_bao.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:yu_lou"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.yu_lou",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.yu_lou.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.ring"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:duo_dai_yao_dai"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.duo_dai_yao_dai",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.duo_dai_yao_dai.description"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

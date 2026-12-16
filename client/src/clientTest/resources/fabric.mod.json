@@ -8,7 +8,8 @@
     "fabric-client-gametest": [
       "dev.kizuna.backpack3d.clienttest.DeathDropRecording",
       "dev.kizuna.backpack3d.clienttest.AccessoryStripShot",
-      "dev.kizuna.backpack3d.clienttest.HelpDemoRecording"
+      "dev.kizuna.backpack3d.clienttest.HelpDemoRecording",
+      "dev.kizuna.backpack3d.clienttest.BagShot"
     ]
   },
   "depends": {

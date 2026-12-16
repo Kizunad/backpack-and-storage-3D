@@ -388,6 +388,10 @@ public final class WornPreview {
             // 整圈腰带只有一种戴法：落在躯干任意处都系在腰上，不取腰环角度。
             return Placement.newBuilder().setMount(Mount.WAIST_RIGHT_FRONT).build();
         }
+        if (type.sling()) {
+            // 斜挎也只有一种戴法：落在躯干任意处都挎上，占胸前那一位。
+            return Placement.newBuilder().setMount(Mount.TORSO_FRONT).build();
+        }
         Vector3f local =
                 new Matrix4f(torso.last().pose())
                         .invert()

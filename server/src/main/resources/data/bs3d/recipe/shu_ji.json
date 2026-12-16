@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:bamboo",
+    "P": "#minecraft:planks",
+    "C": "minecraft:chest",
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "BBB",
+    "PCP",
+    "PLP"
+  ],
+  "result": {
+    "id": "bs3d:shu_ji"
+  }
+}

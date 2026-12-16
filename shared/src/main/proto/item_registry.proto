@@ -43,6 +43,15 @@ message ContainerItem {
   repeated kizuna.backpack3d.v1.Mount mounts = 5; // 可装备部位；空列表表示仅可收纳。
   ModelAsset asset = 6; // 可选：随附属 JAR 分发的模型，字段同 config.toml 的 [[models]]。
   WaistFit waist_fit = 7; // 腰挂容器的贴合方式；省略为挂包。整圈腰带要求 mounts 含腰部挂点。
+  TorsoFit torso_fit = 8; // 躯干容器的贴合方式；省略为贴背/贴胸。斜挎要求 mounts 只含胸前挂点。
+}
+
+// 躯干容器在身上的贴合方式；不改变挂点或存档。
+enum TorsoFit {
+  TORSO_FIT_FLAT = 0; // 背负件和胸挂：贴在躯干前后，每模型像素画成 0.8/16 格。
+  // 斜挎：按玩家模型 1:1 建模（坐标同整圈腰带），带子从一肩斜到另一侧腰，包落在身侧；
+  // 占胸前那一位，与胸挂二选一，可与背负件同穿。
+  TORSO_FIT_SLING = 1;
 }
 
 // 腰挂容器在身上的贴合方式，决定客户端绘制、穿戴落点和腰部计数；不改变挂点或存档。

@@ -16,7 +16,7 @@
   ],
   "license": "MIT",
   "custom": {
-    "bs3d:item_registries": ["bs3d/bong-gear/items.txtpb"]
+    "bs3d:item_registries": ["bs3d/bong-gear/items.txtpb", "bs3d/kizuna-bags/items.txtpb"]
   },
   "entrypoints": {
     "main": [

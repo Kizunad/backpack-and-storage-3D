@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.item;
 import com.google.gson.JsonObject;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.*;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import dev.kizuna.backpack3d.world.GroundBags;
 
@@ -196,7 +197,16 @@ public final class ContainerItems implements ModInitializer {
             // 可装备部位；空列表表示不可穿戴。
             List<Mount> mounts,
             // 腰挂容器的贴合方式；非腰挂容器只能是默认的挂包值。
-            WaistFit waistFit) {
+            WaistFit waistFit,
+            // 躯干容器的贴合方式；斜挎只占胸前一位。
+            TorsoFit torsoFit) {
+        /** 旧的七项定义：躯干件按贴背/贴胸画。 */
+        public Definition(
+                Identifier id, String title, String model, Size inside, Size outside, List<Mount> mounts,
+                WaistFit waistFit) {
+            this(id, title, model, inside, outside, mounts, waistFit, TorsoFit.TORSO_FIT_FLAT);
+        }
+
         public Definition {
             // Java 调用与文本清单遵守同一约束，保存副本防止注册后改变挂点。
             requireSize(inside);
@@ -208,6 +218,12 @@ public final class ContainerItems implements ModInitializer {
             if (waistFit == WaistFit.WAIST_FIT_RING && !mounts.contains(Mount.WAIST_RIGHT_FRONT)) {
                 throw new IllegalArgumentException("整圈腰带必须声明腰部挂点");
             }
+            if (torsoFit == TorsoFit.UNRECOGNIZED) {
+                throw new IllegalArgumentException("未知的躯干贴合方式");
+            }
+            if (torsoFit == TorsoFit.TORSO_FIT_SLING && !mounts.equals(List.of(Mount.TORSO_FRONT))) {
+                throw new IllegalArgumentException("斜挎容器的挂点只能是胸前");
+            }
         }
 
         public boolean waist() {
@@ -217,6 +233,11 @@ public final class ContainerItems implements ModInitializer {
         /** 整圈腰带按人体坐标绕腰一圈，只有一种戴法，不沿腰环选角度。 */
         public boolean waistRing() {
             return waistFit == WaistFit.WAIST_FIT_RING;
+        }
+
+        /** 斜挎按人体坐标画，带子过肩、包在身侧，只有一种戴法。 */
+        public boolean sling() {
+            return torsoFit == TorsoFit.TORSO_FIT_SLING;
         }
     }
 

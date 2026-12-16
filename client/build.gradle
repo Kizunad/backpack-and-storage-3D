@@ -69,6 +69,16 @@ loom {
             vmArg '-Dbs3d.clienttest=accessory'
             programArgs '--username', 'AccessoryShot', '--width', '1280', '--height', '720'
         }
+        // 新背包实拍：每次用新的 -PclienttestRunDir，新目录新世界。
+        clientBagShots {
+            client()
+            source sourceSets.clientTest
+            runDir project.findProperty('clienttestRunDir') ?: 'build/clienttest-bags'
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
+            vmArg '-Dbs3d.clienttest=bags'
+            programArgs '--username', 'BagShot', '--width', '1280', '--height', '720'
+        }
         // 帮助面板里的立体示范：每次用新的 -PhelpDemoRun，新目录新世界。
         clientHelpDemos {
             client()
@@ -91,6 +101,13 @@ loom {
 tasks.named('runClientAccessoryStrip') {
     doFirst {
         def directory = file(project.findProperty('clienttestRunDir') ?: 'build/clienttest-accessory')
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
+    }
+}
+tasks.named('runClientBagShots') {
+    doFirst {
+        def directory = file(project.findProperty('clienttestRunDir') ?: 'build/clienttest-bags')
         directory.mkdirs()
         new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
     }

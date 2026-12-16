@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "LCL",
+    "L L"
+  ],
+  "result": {
+    "id": "bs3d:duo_dai_yao_dai"
+  }
+}

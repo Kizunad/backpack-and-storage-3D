@@ -7,6 +7,7 @@ import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ContainerItem;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemEntry;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemRegistry;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.PlainItem;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import com.google.protobuf.UnknownFieldSet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -157,6 +158,49 @@ class ItemRegistrationsTest {
                 List.of(Mount.TORSO_BACK), WaistFit.WAIST_FIT_RING));
         assertFalse(BuiltInRegistries.ITEM.containsKey(Identifier.parse("test_fit:torso_ring")));
         assertFalse(BuiltInRegistries.ITEM.containsKey(Identifier.parse("test_fit:unknown")));
+    }
+
+    @Test
+    void slingFitOnlyOnChestMountAndDefaultsToFlat() {
+        // 省略 torso_fit 的躯干件仍贴背；斜挎只能声明胸前一个挂点，其余组合什么都不注册。
+        ItemRegistrations.registerText("test:sling", """
+                version: 1
+                items { id: "test_sling:satchel" container {
+                  title: "挎包" model: "test_sling:satchel"
+                  inside { width: 1 height: 1 depth: 1 } outside { width: 1 height: 1 depth: 1 }
+                  mounts: TORSO_FRONT
+                  torso_fit: TORSO_FIT_SLING
+                } }
+                items { id: "test_sling:pack" container {
+                  title: "背囊" model: "test_sling:pack"
+                  inside { width: 1 height: 1 depth: 1 } outside { width: 1 height: 1 depth: 1 }
+                  mounts: TORSO_BACK
+                } }
+                """);
+        TestRegistries.bindComponents();
+        var satchel = ContainerItems.definition(ContainerItems.create(Identifier.parse("test_sling:satchel")));
+        var pack = ContainerItems.definition(ContainerItems.create(Identifier.parse("test_sling:pack")));
+        assertTrue(satchel.sling());
+        assertFalse(satchel.waist());
+        assertFalse(pack.sling());
+        assertEquals(TorsoFit.TORSO_FIT_FLAT, pack.torsoFit());
+        for (String mounts : List.of("mounts: TORSO_BACK", "mounts: TORSO_FRONT mounts: TORSO_BACK",
+                "mounts: WAIST_RIGHT_FRONT", "")) {
+            String id = "test_sling:bad" + Math.abs(mounts.hashCode());
+            assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.registerText("test:bad_sling", """
+                    version: 1
+                    items { id: "%s" container {
+                      title: "挎包" model: "%s"
+                      inside { width: 1 height: 1 depth: 1 } outside { width: 1 height: 1 depth: 1 }
+                      %s
+                      torso_fit: TORSO_FIT_SLING
+                    } }
+                    """.formatted(id, id, mounts)), mounts);
+            assertFalse(BuiltInRegistries.ITEM.containsKey(Identifier.parse(id)), mounts);
+        }
+        assertThrows(IllegalArgumentException.class, () -> new ContainerItems.Definition(
+                Identifier.parse("test_sling:java"), "挎包", "test_sling:java", Volumes.UNIT, Volumes.UNIT,
+                List.of(Mount.TORSO_BACK), WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING));
     }
 
     @Test

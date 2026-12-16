@@ -1,0 +1,154 @@
+# Kizuna 自制背包；容量单位为格。由 handoff bags/tools/emit.py 从总表生成，改总表再重生成。
+version: 1
+
+items {
+  id: "bs3d:zhu_bei_lou"
+  description_translation_key: "item.bs3d.zhu_bei_lou.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1200}' }
+  container {
+    title: "竹背篓"
+    model: "bs3d:zhu_bei_lou"
+    inside { width: 3 height: 3 depth: 3 }
+    outside { width: 3 height: 3 depth: 4 }
+    mounts: TORSO_BACK
+    asset { file: "models/ZhuBeiLou.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:shu_ji"
+  description_translation_key: "item.bs3d.shu_ji.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 2800}' }
+  container {
+    title: "书笈"
+    model: "bs3d:shu_ji"
+    inside { width: 3 height: 4 depth: 2 }
+    outside { width: 3 height: 4 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/ShuJi.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:yao_xiang"
+  description_translation_key: "item.bs3d.yao_xiang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 3000}' }
+  container {
+    title: "背式药箱"
+    model: "bs3d:yao_xiang"
+    inside { width: 3 height: 3 depth: 2 }
+    outside { width: 3 height: 3 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/YaoXiang.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:zhan_juan"
+  description_translation_key: "item.bs3d.zhan_juan.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1500}' }
+  container {
+    title: "毡卷"
+    model: "bs3d:zhan_juan"
+    inside { width: 4 height: 2 depth: 2 }
+    outside { width: 4 height: 2 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/ZhanJuan.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:an_qi_xiong_gua"
+  description_translation_key: "item.bs3d.an_qi_xiong_gua.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 700}' }
+  container {
+    title: "暗器胸挂"
+    model: "bs3d:an_qi_xiong_gua"
+    inside { width: 4 height: 2 depth: 1 }
+    outside { width: 4 height: 2 depth: 2 }
+    mounts: TORSO_FRONT
+    asset { file: "models/AnQiXiongGua.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:bu_kua_bao"
+  description_translation_key: "item.bs3d.bu_kua_bao.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 300}' }
+  container {
+    title: "布挎包"
+    model: "bs3d:bu_kua_bao"
+    inside { width: 2 height: 2 depth: 1 }
+    outside { width: 2 height: 2 depth: 2 }
+    mounts: TORSO_FRONT
+    torso_fit: TORSO_FIT_SLING
+    asset { file: "models/BuKuaBao.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:da_lian"
+  description_translation_key: "item.bs3d.da_lian.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 500}' }
+  container {
+    title: "褡裢"
+    model: "bs3d:da_lian"
+    inside { width: 2 height: 3 depth: 1 }
+    outside { width: 2 height: 3 depth: 2 }
+    mounts: TORSO_FRONT
+    torso_fit: TORSO_FIT_SLING
+    asset { file: "models/DaLian.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:he_bao"
+  description_translation_key: "item.bs3d.he_bao.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 50}' }
+  container {
+    title: "荷包"
+    model: "bs3d:he_bao"
+    inside { width: 1 height: 1 depth: 1 }
+    outside { width: 1 height: 1 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    asset { file: "models/HeBao.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:yu_lou"
+  description_translation_key: "item.bs3d.yu_lou.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 500}' }
+  container {
+    title: "鱼篓"
+    model: "bs3d:yu_lou"
+    inside { width: 2 height: 2 depth: 2 }
+    outside { width: 2 height: 2 depth: 3 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    asset { file: "models/YuLou.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:duo_dai_yao_dai"
+  description_translation_key: "item.bs3d.duo_dai_yao_dai.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 900}' }
+  container {
+    title: "多袋皮腰带"
+    model: "bs3d:duo_dai_yao_dai"
+    inside { width: 4 height: 1 depth: 1 }
+    outside { width: 4 height: 1 depth: 2 }
+    mounts: WAIST_RIGHT_FRONT
+    mounts: WAIST_LEFT_FRONT
+    mounts: WAIST_LEFT_BACK
+    mounts: WAIST_RIGHT_BACK
+    waist_fit: WAIST_FIT_RING
+    asset { file: "models/DuoDaiYaoDai.bbmodel" }
+  }
+}

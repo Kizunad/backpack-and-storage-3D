@@ -27,7 +27,9 @@ public final class WornModelTransform {
         // 挂包：挂带顶贴腰、包体下垂，沿腰环按角度摆放。
         WAIST_HANGING(0.5f),
         // 整圈腰带：1:1 绕腰一圈、正面朝前，忽略腰角。
-        WAIST_RING(1);
+        WAIST_RING(1),
+        // 斜挎：1:1 按人体坐标，带子过肩、包在身侧；挂点固定为胸前。
+        SLING(1);
 
         private final float blocksPerModelUnit;
 
@@ -36,6 +38,9 @@ public final class WornModelTransform {
         }
 
         public static Fit of(ContainerItems.Definition type) {
+            if (type.sling()) {
+                return SLING;
+            }
             if (!type.waist()) {
                 return TORSO;
             }
@@ -62,7 +67,8 @@ public final class WornModelTransform {
         switch (fit) {
             case TORSO -> torso(matrices, mount);
             case WAIST_HANGING -> hanging(matrices, asset.topOffset() * scale, angleDegrees);
-            case WAIST_RING -> ring(matrices, asset.topOffset() * scale);
+            // 斜挎与整圈腰带同用人体坐标，不随胸前挂点前移或转身。
+            case WAIST_RING, SLING -> ring(matrices, asset.topOffset() * scale);
         }
         // 导入资产 y 向上，玩家骨架 y 向下；同时翻转 z 保持右手坐标系。
         matrices.scale(scale, -scale, -scale);

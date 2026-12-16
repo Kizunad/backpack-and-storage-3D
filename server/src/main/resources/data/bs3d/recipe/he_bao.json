@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "W": "minecraft:red_wool",
+    "G": "minecraft:gold_nugget"
+  },
+  "pattern": [
+    "S",
+    "W",
+    "G"
+  ],
+  "result": {
+    "id": "bs3d:he_bao"
+  }
+}

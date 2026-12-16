@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "C": "minecraft:copper_ingot",
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "SSS",
+    "PCP",
+    "PLP"
+  ],
+  "result": {
+    "id": "bs3d:yao_xiang"
+  }
+}

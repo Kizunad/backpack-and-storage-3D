@@ -1,7 +1,18 @@
 package dev.kizuna.backpack3d.gametest;
 
+import com.google.protobuf.TextFormat;
+import dev.kizuna.backpack3d.item.ItemRegistrations;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemEntry;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemRegistry;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.CustomValue;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
@@ -26,21 +37,21 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
 /**
- * 十件收纳的生存来源：每件都有一份原版工作台配方，拿到主材料时进配方书。
+ * 每件收纳的生存来源：每件都有一份原版工作台配方，拿到主材料时进配方书。
  *
  * <p>配方和解锁进度都从真服务器加载的数据包里取，主材料读自进度本身，改料只改 JSON。</p>
  */
 public final class ContainerRecipeGameTest {
     private static final String NAMESPACE = "bs3d";
     private static final String ADVANCEMENT_FOLDER = "recipes/tools/";
-    private static final int CONTAINER_COUNT = 10;
     private static final int GRID_SIDE = 3;
 
     @GameTest
     public void everyContainerCraftsFromVanillaMaterialsAndUnlocksOnItsMainMaterial(GameTestHelper context) {
         // 每件：工作台按配方摆料选中的就是这份配方并产出本物品；新玩家拿到主材料后配方书里出现它。
         List<Identifier> items = items();
-        context.assertTrue(items.size() == CONTAINER_COUNT, "收纳物品数量不符：" + items);
+        int declared = declaredContainers();
+        context.assertTrue(items.size() == declared, "收纳物品数量不符：清单写了 " + declared + " 件，注册了 " + items);
         for (Identifier item : items) {
             ResourceKey<Recipe<?>> recipe = ResourceKey.create(Registries.RECIPE, item);
             assertCrafts(context, recipe, item);
@@ -122,5 +133,41 @@ public final class ContainerRecipeGameTest {
             }
         }
         throw new IllegalStateException("解锁进度没有写主材料：" + advancement.id());
+    }
+
+    private static int declaredContainers() {
+        // 件数从各模组声明的物品清单里数，每批加包只改清单，不用回来改这里。
+        int count = 0;
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+            if (!mod.getMetadata().containsCustomValue(ItemRegistrations.CUSTOM_KEY)) {
+                continue;
+            }
+            CustomValue value = mod.getMetadata().getCustomValue(ItemRegistrations.CUSTOM_KEY);
+            List<String> paths = new ArrayList<>();
+            if (value.getType() == CustomValue.CvType.STRING) {
+                paths.add(value.getAsString());
+            } else {
+                value.getAsArray().forEach(element -> paths.add(element.getAsString()));
+            }
+            for (String path : paths) {
+                for (ItemEntry entry : manifest(mod, path).getItemsList()) {
+                    if (entry.hasContainer() && Identifier.parse(entry.getId()).getNamespace().equals(NAMESPACE)) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    private static ItemRegistry manifest(ModContainer mod, String path) {
+        Path file = mod.findPath(path).orElseThrow(() -> new IllegalStateException("找不到清单：" + path));
+        var builder = ItemRegistry.newBuilder();
+        try {
+            TextFormat.getParser().merge(Files.readString(file, StandardCharsets.UTF_8), builder);
+        } catch (IOException failed) {
+            throw new IllegalStateException("读不了清单：" + path, failed);
+        }
+        return builder.build();
     }
 }

@@ -17,6 +17,7 @@ import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelAsset;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelRenderMode;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelSounds;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.OptionalField;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WearableItem;
 
@@ -320,6 +321,14 @@ public final class ItemRegistrations {
         if (fit == WaistFit.WAIST_FIT_RING && !mounts.contains(Mount.WAIST_RIGHT_FRONT)) {
             throw new IllegalArgumentException(location + "：container.waist_fit 为整圈腰带时 mounts 必须含腰部挂点");
         }
+        TorsoFit torsoFit = container.getTorsoFit();
+        if (torsoFit == TorsoFit.UNRECOGNIZED) {
+            throw new IllegalArgumentException(location + "：container.torso_fit 未知");
+        }
+        if (torsoFit == TorsoFit.TORSO_FIT_SLING
+                && !container.getMountsList().equals(List.of(Mount.TORSO_FRONT))) {
+            throw new IllegalArgumentException(location + "：container.torso_fit 为斜挎时 mounts 只能是 TORSO_FRONT");
+        }
     }
 
     private static void requireWearable(String location, WearableItem wearable) {
@@ -464,7 +473,8 @@ public final class ItemRegistrations {
                     container.getInside(),
                     container.getOutside(),
                     container.getMountsList(),
-                    container.getWaistFit());
+                    container.getWaistFit(),
+                    container.getTorsoFit());
             item = ContainerItems.register(
                     definition,
                     entry.getDescriptionTranslationKey(),
