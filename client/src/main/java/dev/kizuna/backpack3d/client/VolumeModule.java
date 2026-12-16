@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.client;
 import com.google.protobuf.Message;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.QuickSlots;
 import dev.kizuna.backpack3d.item.ContainerSounds;
 import dev.kizuna.backpack3d.item.ContainerSounds.Action;
 import dev.kizuna.backpack3d.protocol.Messages;
@@ -11,6 +12,8 @@ import dev.kizuna.backpack3d.protocol.Volumes;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.BarRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CancelRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Accessory;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.AccessorySlot;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Cell;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Container;
@@ -438,9 +441,15 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
     }
 
     public void quickStore(PlayerSlotStack source) {
-        // 自动目标由服务端选：先试「优先存入」的那件，再按腰挂、胸前、背后；每件先试原朝向，放不下再试别的朝向。
+        // 身上挂件有格收这一整栈（剑进剑匣、药进医药匣）就先放挂件（用户 12-16 定）；挂件满了或不收，再收进随身容器。
+        // 随身容器的自动目标由服务端选：先试「优先存入」的那件，再按腰挂、胸前、背后；每件先试原朝向，放不下再试别的朝向。
         // 客户端不使用显示切片计算容量。
         if (!canMovePlayerStack(source)) {
+            return;
+        }
+        QuickSlotRef accessory = quickTarget(source);
+        if (accessory != null) {
+            storeQuick("", source, accessory);
             return;
         }
         request(base().setTarget(Volumes.CARRIED)
@@ -663,6 +672,32 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
             request.setItem(item);
         }
         request(request.build());
+    }
+
+    /**
+     * 身上挂件里第一个能收下这一整栈的格（按挂件栏顺序、格序号）；直挂的弓弩那一格就是它自己，不往里放东西。
+     * 没有返回 null。
+     */
+    public QuickSlotRef quickTarget(PlayerSlotStack source) {
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null || source.getStackNbt().isEmpty()) {
+            return null;
+        }
+        var registries = connection.registryAccess();
+        ItemStack incoming = StackCodec.decode(source.getStackNbt(), registries);
+        for (Accessory accessory : state.getAccessoriesList()) {
+            if (accessory.getSling()) {
+                continue;
+            }
+            for (AccessorySlot slot : accessory.getSlotsList()) {
+                ItemStack held = slot.getStackNbt().isEmpty() ? ItemStack.EMPTY
+                        : StackCodec.decode(slot.getStackNbt(), registries);
+                if (QuickSlots.fits(slot.getSpec(), held, incoming)) {
+                    return QuickSlotRef.newBuilder().setAccessory(accessory.getId()).setSlot(slot.getIndex()).build();
+                }
+            }
+        }
+        return null;
     }
 
     /** 整栈放进身上挂件的一格：来源是内景物品 ID，或按下时的身体栈快照。 */
