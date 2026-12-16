@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "C": "minecraft:chest",
+    "P": "#minecraft:planks",
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "SCS",
+    "PCP",
+    "PLP"
+  ],
+  "result": {
+    "id": "bs3d:mu_bei_xiang"
+  }
+}

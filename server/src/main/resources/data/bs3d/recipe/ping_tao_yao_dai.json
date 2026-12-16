@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glass_bottle",
+    "L": "minecraft:leather",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "GGG",
+    "LCL"
+  ],
+  "result": {
+    "id": "bs3d:ping_tao_yao_dai"
+  }
+}

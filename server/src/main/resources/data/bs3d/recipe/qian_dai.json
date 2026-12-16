@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "L": "minecraft:leather",
+    "N": "minecraft:gold_nugget"
+  },
+  "pattern": [
+    "S",
+    "L",
+    "N"
+  ],
+  "result": {
+    "id": "bs3d:qian_dai"
+  }
+}

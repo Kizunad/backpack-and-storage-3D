@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.kizuna.backpack3d.clienttest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CloseCameraMixin"],
+  "injectors": {"defaultRequire": 1}
+}

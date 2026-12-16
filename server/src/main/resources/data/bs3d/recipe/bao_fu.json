@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "B": "minecraft:blue_wool"
+  },
+  "pattern": [
+    "S S",
+    "BBB"
+  ],
+  "result": {
+    "id": "bs3d:bao_fu"
+  }
+}

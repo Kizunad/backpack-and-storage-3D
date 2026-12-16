@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "#minecraft:wooden_buttons",
+    "P": "minecraft:pumpkin",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "W",
+    "P",
+    "S"
+  ],
+  "result": {
+    "id": "bs3d:yao_hu_lu"
+  }
+}

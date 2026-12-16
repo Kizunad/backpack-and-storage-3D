@@ -8,6 +8,7 @@
     "fabric-client-gametest": [
       "dev.kizuna.backpack3d.clienttest.DeathDropRecording",
       "dev.kizuna.backpack3d.clienttest.AccessoryStripShot",
+      "dev.kizuna.backpack3d.clienttest.QuickAccessoryFirst",
       "dev.kizuna.backpack3d.clienttest.HelpDemoRecording",
       "dev.kizuna.backpack3d.clienttest.BagShot"
     ]
@@ -20,5 +21,8 @@
     "bs3d:item_registries": [
       "bs3d/clienttest_items.txtpb"
     ]
-  }
+  },
+  "mixins": [
+    "bs3d_client_test.mixins.json"
+  ]
 }

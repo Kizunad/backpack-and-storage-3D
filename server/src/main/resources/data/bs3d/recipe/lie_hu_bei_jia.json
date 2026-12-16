@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:stick",
+    "R": "minecraft:string",
+    "H": "minecraft:rabbit_hide"
+  },
+  "pattern": [
+    "S S",
+    "RHR",
+    "S S"
+  ],
+  "result": {
+    "id": "bs3d:lie_hu_bei_jia"
+  }
+}

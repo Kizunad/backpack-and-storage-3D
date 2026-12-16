@@ -1,39 +1,6 @@
 {
-  "gui_light": "front",
+  "parent": "minecraft:item/generated",
   "textures": {
-    "particle": "bs3d:item/gu_jia_bei_lou"
-  },
-  "display": {
-    "gui": {
-      "rotation": [
-        20,
-        35,
-        0
-      ],
-      "scale": [
-        0.64,
-        0.64,
-        0.64
-      ]
-    },
-    "thirdperson_righthand": {
-      "translation": [
-        0,
-        2,
-        0
-      ],
-      "scale": [
-        0.64,
-        0.64,
-        0.64
-      ]
-    },
-    "firstperson_righthand": {
-      "scale": [
-        0.64,
-        0.64,
-        0.64
-      ]
-    }
+    "layer0": "bs3d:item/gu_jia_bei_lou"
   }
 }
