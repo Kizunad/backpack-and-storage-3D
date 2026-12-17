@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "B": "minecraft:black_wool",
+    "L": "minecraft:leather"
+  },
+  "pattern": [
+    "S S",
+    "B B",
+    "BLB"
+  ],
+  "result": {
+    "id": "bs3d:zhai_bei_nang"
+  }
+}

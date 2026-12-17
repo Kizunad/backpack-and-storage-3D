@@ -146,6 +146,25 @@
     {
       "type": "minecraft:item",
       "item": {
+        "id": "bs3d:cao_bei_nang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.cao_bei_nang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.cao_bei_nang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
         "id": "bs3d:niu_pi_bei_nang"
       },
       "description": {
@@ -233,6 +252,44 @@
             },
             {
               "translate": "item.bs3d.xing_jun_bei_nang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:zhai_bei_nang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.zhai_bei_nang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.zhai_bei_nang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:liang_dai"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.liang_dai",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.liang_dai.description"
             }
           ]
         }
@@ -359,6 +416,25 @@
       }
     },
     {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:po_bu_dai"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.po_bu_dai",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.po_bu_dai.description"
+            }
+          ]
+        }
+      }
+    },
+    {
       "type": "minecraft:plain_message",
       "contents": {
         "translate": "guide.bs3d.bags.fit.front"
@@ -397,6 +473,25 @@
             },
             {
               "translate": "item.bs3d.xiong_dou.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:pi_wei_qun"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.pi_wei_qun",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.pi_wei_qun.description"
             }
           ]
         }
@@ -449,6 +544,25 @@
     {
       "type": "minecraft:item",
       "item": {
+        "id": "bs3d:huo_lian_dai"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.huo_lian_dai",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.huo_lian_dai.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
         "id": "bs3d:yu_lou"
       },
       "description": {
@@ -487,6 +601,25 @@
     {
       "type": "minecraft:item",
       "item": {
+        "id": "bs3d:zhen_xian_bao"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.zhen_xian_bao",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.zhen_xian_bao.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
         "id": "bs3d:zhu_tong"
       },
       "description": {
@@ -498,6 +631,25 @@
             },
             {
               "translate": "item.bs3d.zhu_tong.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:pi_yao_nang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.pi_yao_nang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.pi_yao_nang.description"
             }
           ]
         }
@@ -599,6 +751,50 @@
             },
             {
               "translate": "item.bs3d.ping_tao_yao_dai.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.bs3d.bags.fit.store"
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:shi_he"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.shi_he",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.shi_he.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:ti_xiang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.ti_xiang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.ti_xiang.description"
             }
           ]
         }

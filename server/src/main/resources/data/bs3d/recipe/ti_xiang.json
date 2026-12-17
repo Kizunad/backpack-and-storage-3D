@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:bamboo",
+    "S": "minecraft:stick",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "BSB",
+    "B B",
+    "BCB"
+  ],
+  "result": {
+    "id": "bs3d:ti_xiang"
+  }
+}

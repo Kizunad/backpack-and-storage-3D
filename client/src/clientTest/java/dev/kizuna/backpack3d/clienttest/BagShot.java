@@ -27,16 +27,19 @@ import net.minecraft.world.item.ItemStack;
  * 只有穿在身上画 3D，其余都是 2D 图标（照原版盔甲）。
  */
 public final class BagShot implements FabricClientGameTest {
-    // 第四批 10 种（12-17 按装备档少块数重做）。特写镜头：看的点和镜头相对脚底的位置（米；x 正 = 人物左手边，z 正 = 人物前方）。
+    // 第五批 10 种（食盒、竹提箱不能穿：mount 为 null，只进物品栏、手持、掉落），加上 orch 12-17 让顺手改的三种
+    // （铁箍背箱换深褐漆暗铜箍，竹背篓、背式药箱贴图纹路放粗放少）。
+    // 特写镜头：看的点和镜头相对脚底的位置（米；x 正 = 人物左手边，z 正 = 人物前方）。
     private static final List<Bag> BAGS = List.of(
-            new Bag("teng_xiang", Mount.TORSO_BACK), new Bag("you_bu_xing_nang", Mount.TORSO_BACK),
-            new Bag("xing_jun_bei_nang", Mount.TORSO_BACK), new Bag("tie_gu_bei_xiang", Mount.TORSO_BACK),
-            new Bag("shu_dai", Mount.TORSO_FRONT, new Close(0.36, 0.6, 0.02, 1.2, 0.85, 0.45)),
-            new Bag("wang_dou", Mount.TORSO_FRONT, new Close(0.34, 0.58, 0.05, 1.15, 0.8, 0.5)),
-            new Bag("zhu_tong", Mount.WAIST_LEFT_FRONT, new Close(0.3, 0.6, 0.15, 1.0, 0.8, 0.85)),
-            new Bag("mao_pi_dai", Mount.WAIST_LEFT_BACK, new Close(0.3, 0.6, -0.15, 1.0, 0.8, -0.85)),
-            new Bag("niu_jiao_tong", Mount.WAIST_RIGHT_FRONT, new Close(-0.3, 0.6, 0.15, -1.0, 0.8, 0.85)),
-            new Bag("chan_yao", Mount.WAIST_RIGHT_FRONT, new Close(0, 0.72, 0, -0.85, 1.0, 0.95)));
+            new Bag("cao_bei_nang", Mount.TORSO_BACK), new Bag("zhai_bei_nang", Mount.TORSO_BACK),
+            new Bag("liang_dai", Mount.TORSO_BACK), new Bag("pi_wei_qun", Mount.TORSO_FRONT),
+            new Bag("po_bu_dai", Mount.TORSO_FRONT, new Close(0.36, 0.6, 0.02, 1.2, 0.85, 0.45)),
+            new Bag("huo_lian_dai", Mount.WAIST_LEFT_FRONT, new Close(0.3, 0.6, 0.15, 1.0, 0.8, 0.85)),
+            new Bag("zhen_xian_bao", Mount.WAIST_LEFT_BACK, new Close(0.3, 0.6, -0.15, 1.0, 0.8, -0.85)),
+            new Bag("pi_yao_nang", Mount.WAIST_RIGHT_FRONT, new Close(-0.3, 0.6, 0.15, -1.0, 0.8, 0.85)),
+            new Bag("shi_he", null), new Bag("ti_xiang", null),
+            new Bag("tie_gu_bei_xiang", Mount.TORSO_BACK), new Bag("zhu_bei_lou", Mount.TORSO_BACK),
+            new Bag("yao_xiang", Mount.TORSO_BACK));
     // 旧 10 种：物品栏里另拍一张，看换成 2D 图标后的样子。
     private static final List<String> OLD_ALL = List.of("gu_jia_bei_lou", "xiu_kuang_bei_jia", "za_pi_xing_nang",
             "pi_nang_xiong_gua", "herb_pouch", "ore_sack", "water_skin", "moisture_guard", "coin_box",
@@ -96,6 +99,9 @@ public final class BagShot implements FabricClientGameTest {
                 hud(client, false);
             });
             for (Bag bag : BAGS) {
+                if (bag.mount() == null) {
+                    continue;
+                }
                 host.runOnServer(server -> wearOnly(server, bag));
                 context.waitTicks(SETTLE_TICKS);
                 shoot(context, BACK, "bag-" + bag.id() + "-back");
@@ -137,7 +143,7 @@ public final class BagShot implements FabricClientGameTest {
             }
             host.runOnServer(BagShot::strip);
 
-            // 物品栏：十二种放进前十二格（快捷栏九格、物品栏三格），打开原版物品栏，图标全是 2D。
+            // 物品栏：十三种放进前十三格（快捷栏九格、物品栏四格），打开原版物品栏，图标全是 2D。
             host.runOnServer(BagShot::giveAll);
             context.waitFor(client -> !client.player.getInventory().getItem(1).isEmpty());
             context.runOnClient(client -> {
@@ -160,8 +166,8 @@ public final class BagShot implements FabricClientGameTest {
             host.runOnServer(BagShot::giveAll);
             context.waitTicks(SETTLE_TICKS);
 
-            // 手持：包袱在手上，第三人称正面、第一人称。
-            context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
+            // 手持：食盒（第 9 格，不能穿的那种）在手上，第三人称正面、第一人称。
+            context.runOnClient(client -> client.player.getInventory().setSelectedSlot(8));
             context.waitTicks(SETTLE_TICKS);
             context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             shoot(context, BACK, "bags-held-third");
@@ -171,7 +177,7 @@ public final class BagShot implements FabricClientGameTest {
 
             // 掉落图不要快捷栏。
             context.runOnClient(client -> hud(client, false));
-            // 掉落：十二种分三排扔在正前方三到五格的地上，低头 28° 看过去。
+            // 掉落：十三种分三排扔在正前方三到五格的地上，低头 28° 看过去。
             host.runOnServer(BagShot::dropAll);
             context.runOnClient(client -> {
                 client.player.setYRot(FACING);

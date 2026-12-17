@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "F": "minecraft:flint",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "L",
+    "F",
+    "I"
+  ],
+  "result": {
+    "id": "bs3d:huo_lian_dai"
+  }
+}

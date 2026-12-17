@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:leather",
+    "I": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "L L",
+    "ILI",
+    "LLL"
+  ],
+  "result": {
+    "id": "bs3d:pi_wei_qun"
+  }
+}

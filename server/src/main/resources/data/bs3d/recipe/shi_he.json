@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "D": "minecraft:red_dye"
+  },
+  "pattern": [
+    "S S",
+    "PDP",
+    "PPP"
+  ],
+  "result": {
+    "id": "bs3d:shi_he"
+  }
+}

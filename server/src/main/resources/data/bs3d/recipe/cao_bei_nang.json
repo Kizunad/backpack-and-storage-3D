@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:string",
+    "W": "minecraft:wheat"
+  },
+  "pattern": [
+    "S S",
+    "WWW",
+    "WWW"
+  ],
+  "result": {
+    "id": "bs3d:cao_bei_nang"
+  }
+}
