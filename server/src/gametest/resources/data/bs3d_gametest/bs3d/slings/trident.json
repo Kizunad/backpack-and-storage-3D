@@ -1,0 +1,11 @@
+{
+  "item": "minecraft:trident",
+  "binding": {"layer": "acc_back_long", "bone": "chest", "offset": [0.0, 0.0, 0.45], "rotation": [0, 0, 20]},
+  "offset_with_pack": [-0.4, 0.0, 0.5],
+  "rotation_with_pack": [0, 0, 0],
+  "color": "#8FB4A8",
+  "icon": "bs3d_gametest:trident_icon",
+  "draw_ticks": 12,
+  "draw_animation": "bs3d_gametest:draw_trident",
+  "draw_muscles": ["right_shoulder", "right_arm", "torso"]
+}

@@ -198,6 +198,7 @@ message Accessory {
   bool sling = 9; // 直挂物品：物品本身即格内物品。
   uint32 draw_ticks = 10; // 基础取用刻数，素质缩放之前。
   string draw_animation = 11; // 取用动作的剪辑 ID。
+  WearableRotation rotation_with_pack = 12; // 可选：身上有背包时改用的旋转；没有这个字段就照 binding.rotation。
 }
 // 当前快捷栏；accessory=false 时主手就是原版选中格。
 message QuickBar {

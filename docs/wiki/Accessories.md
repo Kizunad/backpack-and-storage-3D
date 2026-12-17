@@ -8,7 +8,7 @@
 挂件是挂在身上固定部位的小件：剑匣、工具套、食物囊、医药匣。它有几个**快捷格**，格里的东西不进三维内景，一格一个栈，
 从挂件栏直接拿到手上用。挂件自己不是收纳容器：普通物品不能「收进」挂件，只能放进它的某一格，过滤不合就拒绝。
 
-五个挂件层，每层同时只能挂一件：
+六个挂件层，每层同时只能挂一件：
 
 | 层 | 部位 | 挂件栏顺序 |
 | --- | --- | --- |
@@ -17,6 +17,7 @@
 | `acc_right_thigh` | 右大腿 | 3 |
 | `acc_left_hip` | 左后腰 | 4 |
 | `acc_left_arm` | 左上臂 | 5 |
+| `acc_back_long` | 背后长兵（矛、棍、三叉戟） | 6 |
 
 挂件层不属于穿戴物的层：穿戴物清单写挂件层会被拒绝，反过来也一样。
 
@@ -32,6 +33,7 @@ items {
     model: "bs3d_quickbar:tool_roll"
     binding { layer: "acc_right_thigh" bone: "r_thigh" offset { x: 0.14 } }
     offset_with_pack { x: 0.3 }                 # 可选：背后有背包时改用这组偏移
+    rotation_with_pack { z: 0 }                 # 可选：背后有背包时改用这组旋转；省略照 binding.rotation
     slots { filter { tag: "minecraft:pickaxes" } max_count: 1 outline: "bs3d_quickbar:slot/pickaxe" }
     slots { filter { item: "minecraft:shears" } max_count: 1 }
     slots { filter { component: "minecraft:food" } }
@@ -192,7 +194,11 @@ HandUse.register("meridian_human", (ServerPlayer player, InteractionHand hand) -
 - 模型按骨枢轴为原点、像素为单位画；要按组选段，`asset.mode` 写 `MODEL_RENDER_MODE_RAW_SEGMENTS`，
   可见立方体都放在具名顶层组里。
 - 背后背着容器（`TORSO_BACK`）时，服务端把外观里的偏移换成 `offset_with_pack`，挂件挪到背包外面；
-  只换偏移，旋转照旧。
+  写了 `rotation_with_pack`（清单）或 `"rotation_with_pack": [x, y, z]`（直挂规则）的，旋转也一起换，
+  例如长兵从斜背改成竖插在背包侧面；没写的只换偏移、旋转照旧，外观字节和以前一样。换好的旋转照旧放在外观的
+  `WearableSlot.rotation` 里，没升级的客户端不用认新字段。
+- 背后长兵 `acc_back_long` 在弓外面一层：杆头在右肩后上方、杆尾斜到左小腿，比剑匣陡，和剑匣在腰下交叉；
+  剑匣、弓、长兵三件可以同时挂。
 - 直挂物品（背上的弓）画原版物品模型本身（`FIXED` 展示变换，0.9 格见方，中心在偏移点）；旁观者只知道物品种类，
   不画附魔光效和耐久。原版弓贴图的两个弓梢在右上、左下，经 `FIXED` 转身后上梢朝人物右侧，所以左肩到右腰要 z 约 -79°。
 - 隐身、旁观者模式不画。三维页里的人物预览暂不画挂件（只画容器）。

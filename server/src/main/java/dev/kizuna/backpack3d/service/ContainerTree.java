@@ -1000,6 +1000,9 @@ public final class ContainerTree {
                     .setSling(type.sling())
                     .setDrawTicks(type.drawTicks())
                     .setDrawAnimation(type.drawAnimation());
+            if (type.rotationWithPack() != null) {
+                accessory.setRotationWithPack(type.rotationWithPack());
+            }
             for (int index = 0; index < contents.size(); index++) {
                 var slot = AccessorySlot.newBuilder().setIndex(index).setSpec(type.slots().get(index));
                 if (!contents.get(index).isEmpty()) {

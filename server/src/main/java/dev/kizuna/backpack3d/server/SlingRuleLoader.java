@@ -93,6 +93,11 @@ public final class SlingRuleLoader implements ResourceManagerReloadListener {
             float[] degrees = triple(binding, "rotation");
             slot.setRotation(WearableRotation.newBuilder().setX(degrees[0]).setY(degrees[1]).setZ(degrees[2]));
         }
+        WearableRotation rotationWithPack = null;
+        if (json.has("rotation_with_pack")) {
+            float[] degrees = triple(json, "rotation_with_pack");
+            rotationWithPack = WearableRotation.newBuilder().setX(degrees[0]).setY(degrees[1]).setZ(degrees[2]).build();
+        }
         List<String> muscles = new ArrayList<>();
         for (var muscle : GsonHelper.getAsJsonArray(json, "draw_muscles")) {
             muscles.add(GsonHelper.convertToString(muscle, "draw_muscles"));
@@ -109,7 +114,8 @@ public final class SlingRuleLoader implements ResourceManagerReloadListener {
                 GsonHelper.getAsInt(json, "draw_ticks"),
                 GsonHelper.getAsString(json, "draw_animation"),
                 muscles,
-                true);
+                true,
+                rotationWithPack);
         return new SlingRules.Rule(type, matches);
     }
 

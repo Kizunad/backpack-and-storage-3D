@@ -2,6 +2,7 @@ package dev.kizuna.backpack3d.item;
 
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotSpec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableOffset;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableRotation;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableSlot;
 import java.util.HashSet;
 import java.util.List;
@@ -32,7 +33,9 @@ public record AccessoryType(
         String drawAnimation,
         // 取用动作参与的肌肉 ID，素质缩放按它们取。
         List<String> drawMuscles,
-        boolean sling) {
+        boolean sling,
+        // 身上有背包时改用的旋转；null 表示照 binding.rotation 不变。
+        WearableRotation rotationWithPack) {
     public static final int MAX_DRAW_TICKS = 200;
     private static final String NAME_PATTERN = "[a-z][a-z0-9_:./-]*";
     private static final int COLOR_MASK = 0xFFFFFF;
@@ -84,8 +87,20 @@ public record AccessoryType(
                 || drawMuscles.stream().anyMatch(muscle -> !muscle.matches(NAME_PATTERN))) {
             throw new IllegalArgumentException(location + "：draw_muscles 至少一项、不重复、写法合法");
         }
+        if (rotationWithPack != null && (!Float.isFinite(rotationWithPack.getX())
+                || !Float.isFinite(rotationWithPack.getY()) || !Float.isFinite(rotationWithPack.getZ()))) {
+            throw new IllegalArgumentException(location + "：rotation_with_pack 必须为有限数值");
+        }
         slots = List.copyOf(slots);
         drawMuscles = List.copyOf(drawMuscles);
+    }
+
+    /** 没有 rotation_with_pack 的挂件（0.1.2 以前的写法）。 */
+    public AccessoryType(Identifier id, String title, String model, WearableSlot binding, WearableOffset offsetWithPack,
+                         List<QuickSlotSpec> slots, int color, String icon, int drawTicks, String drawAnimation,
+                         List<String> drawMuscles, boolean sling) {
+        this(id, title, model, binding, offsetWithPack, slots, color, icon, drawTicks, drawAnimation, drawMuscles, sling,
+                null);
     }
 
     public String layer() {

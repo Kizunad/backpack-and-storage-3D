@@ -129,7 +129,8 @@ final class WornEquipmentSync {
             return;
         }
         var tree = new ContainerTree(registries, saved, new ArrayList<>());
-        // 背后背着容器时，背上的挂件改用清单里的第二组偏移，挂到背包外沿，不穿模。
+        // 背后背着容器时，背上的挂件改用清单里的第二组偏移，挂到背包外沿，不穿模；
+        // 写了 rotation_with_pack 的（长兵）同时换旋转，没写的旋转一字节不动。
         boolean pack = saved.getWornList().stream().anyMatch(worn -> worn.getMount() == Mount.TORSO_BACK);
         for (var accessory : tree.accessories()) {
             boolean holding = inHand != null && inHand.getAccessory().equals(accessory.getId());
@@ -139,7 +140,11 @@ final class WornEquipmentSync {
             }
             var binding = accessory.getBinding();
             if (pack) {
-                binding = binding.toBuilder().setOffset(accessory.getOffsetWithPack()).build();
+                var withPack = binding.toBuilder().setOffset(accessory.getOffsetWithPack());
+                if (accessory.hasRotationWithPack()) {
+                    withPack.setRotation(accessory.getRotationWithPack());
+                }
+                binding = withPack.build();
             }
             var model = WornModel.newBuilder()
                     .setItemType(accessory.getItemType())

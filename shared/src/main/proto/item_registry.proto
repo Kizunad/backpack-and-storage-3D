@@ -78,7 +78,7 @@ message WearableItem {
 message AccessoryItem {
   string title = 1; // 必填显示标题。
   string model = 2; // 必填完整模型 ID。
-  kizuna.backpack3d.v1.WearableSlot binding = 3; // layer 必须是五个挂件层之一，不写 segment。
+  kizuna.backpack3d.v1.WearableSlot binding = 3; // layer 必须是六个挂件层之一，不写 segment。
   kizuna.backpack3d.v1.WearableOffset offset_with_pack = 4; // 身上有背包时的偏移；省略同 binding.offset。
   repeated kizuna.backpack3d.v1.QuickSlotSpec slots = 5; // 1..9 格。
   string color = 6; // 必填 #RRGGBB，挂件栏格边色。
@@ -87,6 +87,8 @@ message AccessoryItem {
   string draw_animation = 9; // 必填取用动作剪辑 ID，每种挂件各自一段。
   repeated string draw_muscles = 10; // 取用动作参与的肌肉 ID，至少一个，不重复。
   ModelAsset asset = 11; // 可选随 JAR 分发的模型。
+  // 可选：身上有背包时改用的旋转（例如长兵从斜背改成竖插在背包侧面）；省略照 binding.rotation 不变。
+  kizuna.backpack3d.v1.WearableRotation rotation_with_pack = 12;
 }
 
 // 路径相对于清单文件所在目录，必须留在该目录内并使用正斜杠。

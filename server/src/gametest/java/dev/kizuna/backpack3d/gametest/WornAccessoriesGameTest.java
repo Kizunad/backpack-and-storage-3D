@@ -36,9 +36,14 @@ public final class WornAccessoriesGameTest {
     private static final int NO_SUCH_SLOT = 5;
     // 与 data/bs3d_gametest/bs3d/slings/bow.json 的 offset、offset_with_pack 第三项一致，单位为方块。
     private static final float BOW_OFFSET_Z = 0.2f;
+    private static final float BOW_PACK_OFFSET_X = -0.3f;
     private static final float BOW_PACK_OFFSET_Z = 0.35f;
     // 同一文件 binding.rotation 的 z，单位为度；换第二组偏移时旋转不变。
     private static final float BOW_ROTATION_Z = -79f;
+    // 与 data/bs3d_gametest/bs3d/slings/trident.json 一致：背后长兵层，斜背 z 20 度，背着背包时竖起来（0 度）挪到背包侧面。
+    private static final String LONG_LAYER = "acc_back_long";
+    private static final float TRIDENT_ROTATION_Z = 20f;
+    private static final float TRIDENT_PACK_OFFSET_X = -0.4f;
     private static final Identifier BASKET = Identifier.fromNamespaceAndPath("bs3d", "gu_jia_bei_lou");
 
     @GameTest
@@ -168,6 +173,62 @@ public final class WornAccessoriesGameTest {
     }
 
     @GameTest
+    public void longWeaponStandsUprightBesideAPackWhileOthersKeepTheirRotation(GameTestHelper context)
+            throws ReflectiveOperationException {
+        // 长兵写了 rotation_with_pack：背上背篓后旋转和偏移一起换；弓没写，外观里的槽和以前一字节不差（只换偏移）。
+        ServerPlayer player = player(context);
+        try {
+            wear(player, new ItemStack(Items.BOW), BOW_LAYER);
+            wear(player, new ItemStack(Items.TRIDENT), LONG_LAYER);
+            WearableSlot bowAlone = bowSlot(player);
+            context.assertTrue(modelSlot(player, "minecraft:trident").getRotation().getZ() == TRIDENT_ROTATION_Z,
+                    "没背包时长兵不是斜背：" + modelSlot(player, "minecraft:trident").getRotation());
+            var storage = storage(player);
+            storage.bs3d$setInventory(storage.bs3d$getInventory().toBuilder()
+                    .addWorn(WornContainer.newBuilder()
+                            .setStackNbt(StackCodec.encode(ContainerItems.create(BASKET), player.registryAccess()))
+                            .setMount(Mount.TORSO_BACK)
+                            .setWaistAngleDegrees(ContainerTree.defaultAngle(Mount.TORSO_BACK)))
+                    .build());
+            WearableSlot trident = modelSlot(player, "minecraft:trident");
+            context.assertTrue(trident.hasRotation() && trident.getRotation().getX() == 0
+                            && trident.getRotation().getY() == 0 && trident.getRotation().getZ() == 0,
+                    "背上背篓后长兵没竖起来：" + trident.getRotation());
+            context.assertTrue(trident.getOffset().getX() == TRIDENT_PACK_OFFSET_X,
+                    "长兵没挪到背包侧面：" + trident.getOffset());
+            var expected = bowAlone.toBuilder().setOffset(bowAlone.getOffset().toBuilder()
+                    .setX(BOW_PACK_OFFSET_X).setZ(BOW_PACK_OFFSET_Z)).build();
+            context.assertTrue(java.util.Arrays.equals(bowSlot(player).toByteArray(), expected.toByteArray()),
+                    "没写 rotation_with_pack 的弓，外观字节变了：" + bowSlot(player));
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void savesFromBeforeTheLongLayerReadBackUnchanged(GameTestHelper context) throws Exception {
+        // 0.1.1 的存档只有五个旧层：读回来层不变，外观和读之前一字节不差；新层不会凭空冒出来。
+        ServerPlayer player = player(context);
+        try {
+            wear(player, accessory(player, SWORD_CASE, List.of(new ItemStack(Items.IRON_SWORD), ItemStack.EMPTY)),
+                    SWORD_LAYER);
+            wear(player, new ItemStack(Items.BOW), BOW_LAYER);
+            byte[] before = appearance(player).toByteArray();
+            byte[] saved = data(player).toByteArray();
+            var storage = storage(player);
+            storage.bs3d$setInventory(SavedInventory.parseFrom(saved));
+            var layers = data(player).getWornAccessoriesList().stream().map(worn -> worn.getLayer()).toList();
+            context.assertTrue(layers.equals(List.of(SWORD_LAYER, BOW_LAYER)), "读回来的挂件层变了：" + layers);
+            context.assertTrue(java.util.Arrays.equals(appearance(player).toByteArray(), before),
+                    "旧存档读回来，外观字节变了");
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
     public void heldItemLeavesTheBody(GameTestHelper context) throws ReflectiveOperationException {
         // 拿到手里的弓背上不再画一份；切回原版栏又回到背上。
         ServerPlayer player = player(context);
@@ -199,10 +260,14 @@ public final class WornAccessoriesGameTest {
     }
 
     private static WearableSlot bowSlot(ServerPlayer player) throws ReflectiveOperationException {
+        return modelSlot(player, "minecraft:bow");
+    }
+
+    private static WearableSlot modelSlot(ServerPlayer player, String itemType) throws ReflectiveOperationException {
         return appearance(player).getModelsList().stream()
-                .filter(model -> model.getItemType().equals("minecraft:bow"))
+                .filter(model -> model.getItemType().equals(itemType))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("外观里没有背上的弓"))
+                .orElseThrow(() -> new IllegalStateException("外观里没有背上的 " + itemType))
                 .getWearableSlot();
     }
 

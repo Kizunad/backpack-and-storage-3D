@@ -151,4 +151,47 @@ class AccessoryRegistrationsTest {
         assertThrows(IllegalArgumentException.class, () -> SlingRuleLoader.parse(file,
                 JsonParser.parseString(json.formatted("[0, 30]")).getAsJsonObject()));
     }
+
+    @Test
+    void longLayerAndRotationWithPackAreOptionalAdditions() {
+        // 背后长兵是第六层、排在最后；rotation_with_pack 写了才有，不写照旧为空（外观里旋转一字节不动）。
+        assertEquals(AccessoryLayers.ORDER.size() - 1, AccessoryLayers.order(AccessoryLayers.BACK_LONG));
+        assertEquals(0, AccessoryLayers.order(AccessoryLayers.BACK_RIGHT));
+        assertEquals("背后长兵", AccessoryLayers.label(AccessoryLayers.BACK_LONG));
+        String slot = "slots { filter { tag: 'minecraft:spears' } max_count: 1 }";
+        String strap = "test_accessory:spear_strap";
+        var types = ItemRegistrations.accessoryTypes("long", PREFIX + accessory(strap, AccessoryLayers.BACK_LONG, slot,
+                "offset_with_pack { x: -0.4 } rotation_with_pack { z: 0 }")
+                .replace("bone: 'chest'", "bone: 'chest' rotation { z: 20 }"));
+        AccessoryType type = types.get(Identifier.parse(strap));
+        assertEquals(AccessoryLayers.BACK_LONG, type.layer());
+        assertNotNull(type.rotationWithPack());
+        assertEquals(0f, type.rotationWithPack().getZ());
+        assertEquals(20f, type.binding().getRotation().getZ());
+
+        String plainId = "test_accessory:plain_case";
+        var plain = ItemRegistrations.accessoryTypes("plain", PREFIX + accessory(plainId, AccessoryLayers.BACK_RIGHT,
+                "slots { filter { tag: 'minecraft:swords' } }", "offset_with_pack { x: -0.25 }"));
+        assertNull(plain.get(Identifier.parse(plainId)).rotationWithPack());
+
+        assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.accessoryTypes("bad", PREFIX
+                + accessory("test_accessory:bad_strap", AccessoryLayers.BACK_LONG, slot, "rotation_with_pack { z: inf }")));
+    }
+
+    @Test
+    void slingRuleReadsRotationWithPack() {
+        Identifier file = Identifier.fromNamespaceAndPath("test_accessory", "bs3d/slings/trident.json");
+        String json = "{\"item\": \"minecraft:trident\", \"binding\": {\"layer\": \"acc_back_long\", "
+                + "\"bone\": \"chest\", \"offset\": [0, 0, 0.45], \"rotation\": [0, 0, 20]}, "
+                + "\"offset_with_pack\": [-0.4, 0, 0.5]%s, \"color\": \"#8FB4A8\", \"icon\": \"test_accessory:trident\", "
+                + "\"draw_ticks\": 12, \"draw_animation\": \"test_accessory:draw_trident\", \"draw_muscles\": [\"right_arm\"]}";
+        var type = SlingRuleLoader.parse(file, JsonParser.parseString(
+                json.formatted(", \"rotation_with_pack\": [0, 5, 0]")).getAsJsonObject()).type();
+        assertEquals(AccessoryLayers.BACK_LONG, type.layer());
+        assertEquals(5f, type.rotationWithPack().getY());
+        assertNull(SlingRuleLoader.parse(file, JsonParser.parseString(json.formatted("")).getAsJsonObject())
+                .type().rotationWithPack());
+        assertThrows(IllegalArgumentException.class, () -> SlingRuleLoader.parse(file, JsonParser.parseString(
+                json.formatted(", \"rotation_with_pack\": [0, 5]")).getAsJsonObject()));
+    }
 }
