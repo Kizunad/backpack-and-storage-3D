@@ -1,0 +1,34 @@
+{
+  "_说明": "铺子卖新背包的三档：货单标签、底价（文）、按配方材料分档。从上往下，配方里用到某档材料就归这档，都没有归 plain。底价待用户定；哪家店引这些标签、哪种字号卖哪几档由城镇店铺表定。最早 10 种（bs3d/bong-gear）不进铺子。",
+  "status": "待用户定",
+  "tiers": [
+    {
+      "name": "fine",
+      "tag": "meridian_merchants:wares/bags/fine",
+      "price": 240,
+      "materials": [
+        "minecraft:iron_ingot",
+        "minecraft:chest",
+        "minecraft:gold_nugget"
+      ]
+    },
+    {
+      "name": "common",
+      "tag": "meridian_merchants:wares/bags/common",
+      "price": 90,
+      "materials": [
+        "minecraft:leather",
+        "minecraft:rabbit_hide",
+        "minecraft:goat_horn",
+        "minecraft:copper_ingot",
+        "minecraft:iron_nugget"
+      ]
+    },
+    {
+      "name": "plain",
+      "tag": "meridian_merchants:wares/bags/plain",
+      "price": 30,
+      "materials": []
+    }
+  ]
+}

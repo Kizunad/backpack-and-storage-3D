@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.kizuna.backpack3d.gametest.AccessoryWheelGameTest",
+      "dev.kizuna.backpack3d.gametest.BagShopTierGameTest",
       "dev.kizuna.backpack3d.gametest.ContainerRecipeGameTest",
       "dev.kizuna.backpack3d.gametest.DeathDropGameTest",
       "dev.kizuna.backpack3d.gametest.DeathTallyGameTest",
