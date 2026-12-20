@@ -44,6 +44,10 @@ public final class WornAccessoriesGameTest {
     private static final String LONG_LAYER = "acc_back_long";
     private static final float TRIDENT_ROTATION_Z = 20f;
     private static final float TRIDENT_PACK_OFFSET_X = -0.4f;
+    // 与 bs3d/gametest_items.txtpb 食物囊夹具的 beside_sling 一致。
+    private static final float BESIDE_OFFSET_X = 0.1f;
+    private static final float BESIDE_OFFSET_Z = 0.2f;
+    private static final float BESIDE_ROTATION_Y = 30f;
     private static final Identifier BASKET = Identifier.fromNamespaceAndPath("bs3d", "gu_jia_bei_lou");
 
     @GameTest
@@ -200,6 +204,45 @@ public final class WornAccessoriesGameTest {
                     .setX(BOW_PACK_OFFSET_X).setZ(BOW_PACK_OFFSET_Z)).build();
             context.assertTrue(java.util.Arrays.equals(bowSlot(player).toByteArray(), expected.toByteArray()),
                     "没写 rotation_with_pack 的弓，外观字节变了：" + bowSlot(player));
+        } finally {
+            remove(context, player);
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void onlyAccessoriesThatAskMoveAwayFromASatchelOnTheirSide(GameTestHelper context)
+            throws ReflectiveOperationException {
+        // 食物囊夹具写了 beside_sling（左）：只有左侧垂着挎包才让开；工具套夹具没写，背哪种挎包外观都一字节不差。
+        ServerPlayer player = player(context);
+        try {
+            wear(player, accessory(player, FOOD_POUCH, List.of()), FOOD_LAYER);
+            wear(player, accessory(player, TOOL_ROLL, List.of()), TOOL_LAYER);
+            byte[] pouch = modelSlot(player, FOOD_POUCH.toString()).toByteArray();
+            byte[] tools = modelSlot(player, TOOL_ROLL.toString()).toByteArray();
+            var none = data(player);
+            // 右侧的皮挎包、搭肩的褡裢都不碍着左胯；背后背包走 offset_with_pack，另有用例。
+            for (String bag : List.of("pi_kua_bao", "da_lian", "bu_kua_bao")) {
+                storage(player).bs3d$setInventory(none.toBuilder()
+                        .addWorn(WornContainer.newBuilder()
+                                .setStackNbt(StackCodec.encode(ContainerItems.create(
+                                        Identifier.fromNamespaceAndPath("bs3d", bag)), player.registryAccess()))
+                                .setMount(Mount.TORSO_FRONT)
+                                .setWaistAngleDegrees(ContainerTree.defaultAngle(Mount.TORSO_FRONT)))
+                        .build());
+                context.assertTrue(java.util.Arrays.equals(
+                        modelSlot(player, TOOL_ROLL.toString()).toByteArray(), tools), bag + "：没写让位的工具套外观变了");
+                WearableSlot now = modelSlot(player, FOOD_POUCH.toString());
+                if (bag.equals("bu_kua_bao")) {
+                    context.assertTrue(now.getOffset().getX() == BESIDE_OFFSET_X && now.getOffset().getZ() == BESIDE_OFFSET_Z
+                            && now.getRotation().getY() == BESIDE_ROTATION_Y, "同侧有挎包，食物囊没让开：" + now);
+                } else {
+                    context.assertTrue(java.util.Arrays.equals(now.toByteArray(), pouch), bag + "：不同侧也让开了：" + now);
+                }
+            }
+            storage(player).bs3d$setInventory(none);
+            context.assertTrue(java.util.Arrays.equals(
+                    modelSlot(player, FOOD_POUCH.toString()).toByteArray(), pouch), "摘下挎包后食物囊没回原位");
         } finally {
             remove(context, player);
         }

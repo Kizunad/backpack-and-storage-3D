@@ -44,6 +44,15 @@ message ContainerItem {
   ModelAsset asset = 6; // 可选：随附属 JAR 分发的模型，字段同 config.toml 的 [[models]]。
   WaistFit waist_fit = 7; // 腰挂容器的贴合方式；省略为挂包。整圈腰带要求 mounts 含腰部挂点。
   TorsoFit torso_fit = 8; // 躯干容器的贴合方式；省略为贴背/贴胸。斜挎要求 mounts 只含胸前挂点。
+  // 斜挎的包垂在人物哪一侧；省略为不垂在身侧（例如搭在肩上的褡裢）。只能和 TORSO_FIT_SLING 一起写。
+  SlingSide sling_side = 9;
+}
+
+// 斜挎的包垂在人物自己的哪一侧；只用来让同侧的挂件让位，不改变绘制、挂点或存档。
+enum SlingSide {
+  SLING_SIDE_NONE = 0;
+  SLING_SIDE_LEFT = 1;
+  SLING_SIDE_RIGHT = 2;
 }
 
 // 躯干容器在身上的贴合方式；不改变挂点或存档。
@@ -89,6 +98,17 @@ message AccessoryItem {
   ModelAsset asset = 11; // 可选随 JAR 分发的模型。
   // 可选：身上有背包时改用的旋转（例如长兵从斜背改成竖插在背包侧面）；省略照 binding.rotation 不变。
   kizuna.backpack3d.v1.WearableRotation rotation_with_pack = 12;
+  BesideSling beside_sling = 13; // 可选：同侧垂着斜挎包时让到哪里；省略即不让。
+}
+
+// 挂件给同侧的斜挎包让位：那一侧有 sling_side 相同的斜挎容器时，改用这组偏移和旋转。
+message BesideSling {
+  SlingSide side = 1; // 必填左或右。
+  kizuna.backpack3d.v1.WearableOffset offset = 2; // 必填，含义同 binding.offset。
+  kizuna.backpack3d.v1.WearableRotation rotation = 3; // 省略照 binding.rotation。
+  // 让位后换用的取用剪辑和它的基础刻数，要写就两个一起写；省略照挂件自己的 draw_animation、draw_ticks。
+  string draw_animation = 4;
+  uint32 draw_ticks = 5;
 }
 
 // 路径相对于清单文件所在目录，必须留在该目录内并使用正斜杠。

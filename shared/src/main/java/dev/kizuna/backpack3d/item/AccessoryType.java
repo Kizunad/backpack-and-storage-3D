@@ -4,8 +4,11 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotSpec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableOffset;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableRotation;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableSlot;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.BesideSling;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -35,7 +38,9 @@ public record AccessoryType(
         List<String> drawMuscles,
         boolean sling,
         // 身上有背包时改用的旋转；null 表示照 binding.rotation 不变。
-        WearableRotation rotationWithPack) {
+        WearableRotation rotationWithPack,
+        // 同侧垂着斜挎包时改用的偏移和旋转；null 表示不让位。直挂规则没有这一项。
+        BesideSling besideSling) {
     public static final int MAX_DRAW_TICKS = 200;
     private static final String NAME_PATTERN = "[a-z][a-z0-9_:./-]*";
     private static final int COLOR_MASK = 0xFFFFFF;
@@ -59,9 +64,7 @@ public record AccessoryType(
         requireFinite(location, binding.getOffset());
         requireFinite(location, offsetWithPack);
         var rotation = binding.getRotation();
-        if (!Float.isFinite(rotation.getX()) || !Float.isFinite(rotation.getY()) || !Float.isFinite(rotation.getZ())) {
-            throw new IllegalArgumentException(location + "：binding.rotation 必须为有限数值");
-        }
+        requireFinite(location, "binding.rotation", rotation);
         if (slots.isEmpty() || slots.size() > QuickSlots.MAX_SLOTS) {
             throw new IllegalArgumentException(location + "：slots 数量必须为 1.." + QuickSlots.MAX_SLOTS);
         }
@@ -77,19 +80,27 @@ public record AccessoryType(
         if (Identifier.tryParse(icon) == null || !icon.contains(":")) {
             throw new IllegalArgumentException(location + "：icon 必须为完整贴图 ID");
         }
-        if (drawTicks < 1 || drawTicks > MAX_DRAW_TICKS) {
-            throw new IllegalArgumentException(location + "：draw_ticks 必须为 1.." + MAX_DRAW_TICKS);
-        }
-        if (Identifier.tryParse(drawAnimation) == null || !drawAnimation.contains(":")) {
-            throw new IllegalArgumentException(location + "：draw_animation 必须为完整剪辑 ID");
-        }
+        requireDraw(location, drawTicks, drawAnimation);
         if (drawMuscles.isEmpty() || new HashSet<>(drawMuscles).size() != drawMuscles.size()
                 || drawMuscles.stream().anyMatch(muscle -> !muscle.matches(NAME_PATTERN))) {
             throw new IllegalArgumentException(location + "：draw_muscles 至少一项、不重复、写法合法");
         }
-        if (rotationWithPack != null && (!Float.isFinite(rotationWithPack.getX())
-                || !Float.isFinite(rotationWithPack.getY()) || !Float.isFinite(rotationWithPack.getZ()))) {
-            throw new IllegalArgumentException(location + "：rotation_with_pack 必须为有限数值");
+        if (rotationWithPack != null) {
+            requireFinite(location, "rotation_with_pack", rotationWithPack);
+        }
+        if (besideSling != null) {
+            if (besideSling.getSide() != SlingSide.SLING_SIDE_LEFT && besideSling.getSide() != SlingSide.SLING_SIDE_RIGHT) {
+                throw new IllegalArgumentException(location + "：beside_sling.side 必须为左或右");
+            }
+            if (!besideSling.hasOffset()) {
+                throw new IllegalArgumentException(location + "：beside_sling.offset 必填");
+            }
+            requireFinite(location, besideSling.getOffset());
+            requireFinite(location, "beside_sling.rotation", besideSling.getRotation());
+            // 只写一个的也在这里报错：缺的那个是 0 或空串，过不了校验。
+            if (besideSling.getDrawTicks() != 0 || !besideSling.getDrawAnimation().isEmpty()) {
+                requireDraw(location + " beside_sling", besideSling.getDrawTicks(), besideSling.getDrawAnimation());
+            }
         }
         slots = List.copyOf(slots);
         drawMuscles = List.copyOf(drawMuscles);
@@ -100,11 +111,33 @@ public record AccessoryType(
                          List<QuickSlotSpec> slots, int color, String icon, int drawTicks, String drawAnimation,
                          List<String> drawMuscles, boolean sling) {
         this(id, title, model, binding, offsetWithPack, slots, color, icon, drawTicks, drawAnimation, drawMuscles, sling,
-                null);
+                null, null);
+    }
+
+    /** 没有 beside_sling 的挂件和直挂规则。 */
+    public AccessoryType(Identifier id, String title, String model, WearableSlot binding, WearableOffset offsetWithPack,
+                         List<QuickSlotSpec> slots, int color, String icon, int drawTicks, String drawAnimation,
+                         List<String> drawMuscles, boolean sling, WearableRotation rotationWithPack) {
+        this(id, title, model, binding, offsetWithPack, slots, color, icon, drawTicks, drawAnimation, drawMuscles, sling,
+                rotationWithPack, null);
     }
 
     public String layer() {
         return binding.getLayer();
+    }
+
+    /** slings 里的某一侧垂着斜挎包时，这件挂件该不该让位。 */
+    public boolean yields(Set<SlingSide> slings) {
+        return besideSling != null && slings.contains(besideSling.getSide());
+    }
+
+    /** 取用时按哪份声明来：让了位、清单又写了让位取用剪辑的，换成那段剪辑和刻数；其余就是自己。 */
+    public AccessoryType drawnBeside(Set<SlingSide> slings) {
+        if (!yields(slings) || besideSling.getDrawAnimation().isEmpty()) {
+            return this;
+        }
+        return new AccessoryType(id, title, model, binding, offsetWithPack, slots, color, icon, besideSling.getDrawTicks(),
+                besideSling.getDrawAnimation(), drawMuscles, sling, rotationWithPack, besideSling);
     }
 
     /** 解析 #RRGGBB。 */
@@ -113,6 +146,21 @@ public record AccessoryType(
             throw new IllegalArgumentException(location + "：color 必须为 #RRGGBB：" + value);
         }
         return Integer.parseInt(value.substring(1), 16);
+    }
+
+    private static void requireDraw(String location, int ticks, String animation) {
+        if (ticks < 1 || ticks > MAX_DRAW_TICKS) {
+            throw new IllegalArgumentException(location + "：draw_ticks 必须为 1.." + MAX_DRAW_TICKS);
+        }
+        if (Identifier.tryParse(animation) == null || !animation.contains(":")) {
+            throw new IllegalArgumentException(location + "：draw_animation 必须为完整剪辑 ID");
+        }
+    }
+
+    private static void requireFinite(String location, String field, WearableRotation rotation) {
+        if (!Float.isFinite(rotation.getX()) || !Float.isFinite(rotation.getY()) || !Float.isFinite(rotation.getZ())) {
+            throw new IllegalArgumentException(location + "：" + field + " 必须为有限数值");
+        }
     }
 
     private static void requireFinite(String location, WearableOffset offset) {

@@ -20,7 +20,8 @@ public final class AccessoryDraw {
      * 一次取用。
      *
      * @param accessoryId 挂件实例 ID
-     * @param type 挂件类型，drawTicks、drawAnimation、drawMuscles 都在里面
+     * @param type 挂件类型，drawTicks、drawAnimation、drawMuscles 都在里面；挂件给斜挎包让了位、
+     *     清单又写了 beside_sling.draw_* 的，前两项已经换成那一组
      * @param index 格序，从 0 数
      * @param stack 格内物品的副本，改它不影响身上的物品
      * @param hand 拿到哪只手：主手拿不住时用副手（见 {@link HandUse}），动作应左右镜像

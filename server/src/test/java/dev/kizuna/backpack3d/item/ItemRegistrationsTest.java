@@ -7,6 +7,7 @@ import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ContainerItem;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemEntry;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ItemRegistry;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.PlainItem;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import com.google.protobuf.UnknownFieldSet;
@@ -201,6 +202,32 @@ class ItemRegistrationsTest {
         assertThrows(IllegalArgumentException.class, () -> new ContainerItems.Definition(
                 Identifier.parse("test_sling:java"), "挎包", "test_sling:java", Volumes.UNIT, Volumes.UNIT,
                 List.of(Mount.TORSO_BACK), WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING));
+    }
+
+    @Test
+    void slingSideOnlyGoesWithASlingAndDefaultsToNone() {
+        String text = """
+                version: 1
+                items { id: "test_side:%s" container {
+                  title: "挎包" model: "test_side:bag"
+                  inside { width: 1 height: 1 depth: 1 } outside { width: 1 height: 1 depth: 1 }
+                  mounts: TORSO_FRONT
+                  %s
+                } }
+                """;
+        ItemRegistrations.registerText("test:side", text.formatted("right", "torso_fit: TORSO_FIT_SLING sling_side: SLING_SIDE_RIGHT"));
+        ItemRegistrations.registerText("test:none", text.formatted("none", "torso_fit: TORSO_FIT_SLING"));
+        TestRegistries.bindComponents();
+        assertEquals(SlingSide.SLING_SIDE_RIGHT, ContainerItems.definition(
+                ContainerItems.create(Identifier.parse("test_side:right"))).slingSide());
+        assertEquals(SlingSide.SLING_SIDE_NONE, ContainerItems.definition(
+                ContainerItems.create(Identifier.parse("test_side:none"))).slingSide());
+        assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.registerText("test:flat",
+                text.formatted("flat", "sling_side: SLING_SIDE_LEFT")));
+        assertFalse(BuiltInRegistries.ITEM.containsKey(Identifier.parse("test_side:flat")));
+        assertThrows(IllegalArgumentException.class, () -> new ContainerItems.Definition(
+                Identifier.parse("test_side:java"), "胸挂", "test_side:java", Volumes.UNIT, Volumes.UNIT,
+                List.of(Mount.TORSO_FRONT), WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_LEFT));
     }
 
     @Test

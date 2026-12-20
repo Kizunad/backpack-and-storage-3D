@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.JsonParser;
 import dev.kizuna.backpack3d.TestRegistries;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.server.SlingRuleLoader;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -176,6 +177,38 @@ class AccessoryRegistrationsTest {
 
         assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.accessoryTypes("bad", PREFIX
                 + accessory("test_accessory:bad_strap", AccessoryLayers.BACK_LONG, slot, "rotation_with_pack { z: inf }")));
+    }
+
+    @Test
+    void besideSlingIsOptionalAndNeedsASideAndAnOffset() {
+        String slot = "slots { filter { component: 'minecraft:food' } }";
+        String id = "test_accessory:hip_pouch";
+        var type = ItemRegistrations.accessoryTypes("beside", PREFIX + accessory(id, AccessoryLayers.LEFT_HIP, slot,
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } }")).get(Identifier.parse(id));
+        assertEquals(SlingSide.SLING_SIDE_LEFT, type.besideSling().getSide());
+        assertEquals(0.2f, type.besideSling().getOffset().getZ());
+        assertFalse(type.besideSling().hasRotation());
+        // 不写让位剪辑：让不让位都是原来那份声明。
+        var left = java.util.Set.of(SlingSide.SLING_SIDE_LEFT);
+        assertSame(type, type.drawnBeside(left));
+        var redrawn = ItemRegistrations.accessoryTypes("redrawn", PREFIX + accessory(id, AccessoryLayers.LEFT_HIP, slot,
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } draw_animation: 'test_accessory:draw_beside' draw_ticks: 11 }"))
+                .get(Identifier.parse(id));
+        assertSame(redrawn, redrawn.drawnBeside(java.util.Set.of(SlingSide.SLING_SIDE_RIGHT, SlingSide.SLING_SIDE_NONE)));
+        assertEquals(11, redrawn.drawnBeside(left).drawTicks());
+        assertEquals("test_accessory:draw_beside", redrawn.drawnBeside(left).drawAnimation());
+        assertEquals(redrawn.drawMuscles(), redrawn.drawnBeside(left).drawMuscles());
+        assertNull(ItemRegistrations.accessoryTypes("plain", PREFIX + accessory(id, AccessoryLayers.LEFT_HIP, slot, ""))
+                .get(Identifier.parse(id)).besideSling());
+        for (String bad : List.of("beside_sling { offset { z: 0.2 } }", "beside_sling { side: SLING_SIDE_LEFT }",
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: nan } }",
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } rotation { y: inf } }",
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } draw_ticks: 8 }",
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } draw_animation: 'test_accessory:draw_beside' }",
+                "beside_sling { side: SLING_SIDE_LEFT offset { z: 0.2 } draw_animation: 'bare' draw_ticks: 8 }")) {
+            assertThrows(IllegalArgumentException.class, () -> ItemRegistrations.accessoryTypes("bad", PREFIX
+                    + accessory(id, AccessoryLayers.LEFT_HIP, slot, bad)), bad);
+        }
     }
 
     @Test

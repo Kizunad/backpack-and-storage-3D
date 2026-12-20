@@ -3,7 +3,12 @@ package dev.kizuna.backpack3d.gametest;
 import static dev.kizuna.backpack3d.gametest.AccessoryFixtures.*;
 
 import dev.kizuna.backpack3d.api.AccessoryDraw;
+import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.protocol.StackCodec;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.server.HeldRedirect;
+import dev.kizuna.backpack3d.service.ContainerTree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -72,6 +78,32 @@ public final class AccessoryDrawGameTest {
             context.assertTrue(log.cancelled.isEmpty(), "正常到手却报了取消");
             finish(context, player);
         });
+    }
+
+    @GameTest
+    public void aSatchelOnTheSameSideSwitchesToTheBesideDraw(GameTestHelper context) {
+        // 食物囊夹具写了左侧让位的取用剪辑：左侧垂着布挎包才换，右侧的皮挎包不换。
+        ServerPlayer player = player(context);
+        Log log = watch(player);
+        String pouch = wear(player, accessory(player, FOOD_POUCH, List.of(new ItemStack(Items.APPLE))), FOOD_LAYER);
+        var plain = data(player);
+        for (String bag : List.of("pi_kua_bao", "bu_kua_bao")) {
+            storage(player).bs3d$setInventory(plain.toBuilder()
+                    .addWorn(WornContainer.newBuilder()
+                            .setStackNbt(StackCodec.encode(ContainerItems.create(
+                                    Identifier.fromNamespaceAndPath("bs3d", bag)), player.registryAccess()))
+                            .setMount(Mount.TORSO_FRONT)
+                            .setWaistAngleDegrees(ContainerTree.defaultAngle(Mount.TORSO_FRONT)))
+                    .build());
+            HeldRedirect.switchBar(player, true, ref(pouch, 0));
+            var type = log.begun.getLast().type();
+            boolean beside = bag.equals("bu_kua_bao");
+            context.assertTrue(type.drawAnimation().equals("bs3d_gametest:draw_food_pouch" + (beside ? "_beside" : ""))
+                    && type.drawTicks() == (beside ? 9 : 6), bag + "：取用剪辑不对 " + type.drawAnimation());
+            HeldRedirect.switchBar(player, false, null);
+        }
+        context.assertTrue(log.begun.size() == 2 && log.cancelled.size() == 2, "取用次数不对：" + log.begun.size());
+        finish(context, player);
     }
 
     @GameTest(maxTicks = 60)

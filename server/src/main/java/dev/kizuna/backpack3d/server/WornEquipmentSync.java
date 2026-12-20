@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.server;
 
 import dev.kizuna.backpack3d.api.AccessoryAppearance;
+import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.Messages;
@@ -10,6 +11,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornModel;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.service.ContainerTree;
 import dev.kizuna.inventoryui.server.ServerConnection;
 import java.util.ArrayList;
@@ -22,10 +24,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /** 每条观察者连接只缓存其能看见的玩家外观；库存内容始终留在本人会话内。 */
@@ -132,6 +136,8 @@ final class WornEquipmentSync {
         // 背后背着容器时，背上的挂件改用清单里的第二组偏移，挂到背包外沿，不穿模；
         // 写了 rotation_with_pack 的（长兵）同时换旋转，没写的旋转一字节不动。
         boolean pack = saved.getWornList().stream().anyMatch(worn -> worn.getMount() == Mount.TORSO_BACK);
+        // 斜挎包垂在哪一侧；清单写了 beside_sling 的挂件在同侧时让开，没写的外观一字节不动。
+        Set<SlingSide> slings = slingSides(saved, registries);
         for (var accessory : tree.accessories()) {
             boolean holding = inHand != null && inHand.getAccessory().equals(accessory.getId());
             if (holding && accessory.getSling()) {
@@ -145,6 +151,15 @@ final class WornEquipmentSync {
                     withPack.setRotation(accessory.getRotationWithPack());
                 }
                 binding = withPack.build();
+            }
+            var type = accessory.getSling() ? null : AccessoryItems.types().get(
+                    BuiltInRegistries.ITEM.getValue(Identifier.parse(accessory.getItemType())));
+            if (type != null && type.yields(slings)) {
+                var beside = binding.toBuilder().setOffset(type.besideSling().getOffset());
+                if (type.besideSling().hasRotation()) {
+                    beside.setRotation(type.besideSling().getRotation());
+                }
+                binding = beside.build();
             }
             var model = WornModel.newBuilder()
                     .setItemType(accessory.getItemType())
@@ -190,4 +205,16 @@ final class WornEquipmentSync {
 
     /** saved 是不可变存档引用；inHand 是正拿在手里的挂件格，没有为 null；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
     private record Observed(SavedInventory saved, QuickSlotRef inHand, ResourceKey<Level> level, EquipmentAppearance appearance) {}
+
+    /** 身上斜挎的包垂在哪几侧；不垂在身侧的包（SLING_SIDE_NONE）没有挂件会认。 */
+    static Set<SlingSide> slingSides(SavedInventory saved, HolderLookup.Provider registries) {
+        Set<SlingSide> sides = EnumSet.noneOf(SlingSide.class);
+        for (var worn : saved.getWornList()) {
+            var bag = ContainerItems.definition(StackCodec.decode(worn.getStackNbt(), registries));
+            if (bag != null) {
+                sides.add(bag.slingSide());
+            }
+        }
+        return sides;
+    }
 }

@@ -264,6 +264,7 @@ items {
     outside { width: 2 height: 2 depth: 2 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_LEFT
     asset { file: "models/BuKuaBao.bbmodel" }
   }
 }
@@ -279,6 +280,7 @@ items {
     outside { width: 3 height: 2 depth: 2 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_LEFT
     asset { file: "models/ShuDai.bbmodel" }
   }
 }
@@ -309,6 +311,7 @@ items {
     outside { width: 2 height: 2 depth: 3 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_RIGHT
     asset { file: "models/PiKuaBao.bbmodel" }
   }
 }
@@ -324,6 +327,7 @@ items {
     outside { width: 3 height: 2 depth: 3 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_LEFT
     asset { file: "models/WangDou.bbmodel" }
   }
 }
@@ -339,6 +343,7 @@ items {
     outside { width: 2 height: 2 depth: 3 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_LEFT
     asset { file: "models/KuaLan.bbmodel" }
   }
 }
@@ -354,6 +359,7 @@ items {
     outside { width: 2 height: 2 depth: 2 }
     mounts: TORSO_FRONT
     torso_fit: TORSO_FIT_SLING
+    sling_side: SLING_SIDE_LEFT
     asset { file: "models/PoBuDai.bbmodel" }
   }
 }

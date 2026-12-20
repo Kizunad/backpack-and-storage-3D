@@ -328,8 +328,11 @@ public final class HeldRedirect {
     }
 
     private static AccessoryDraw.Draw draw(ServerPlayer player, QuickSlotRef ref, InteractionHand hand) {
-        Slot slot = slot(player.registryAccess(), storage(player).bs3d$storedInventory(), ref);
-        return new AccessoryDraw.Draw(ref.getAccessory(), slot.type(), ref.getSlot(), slot.content().copy(), hand);
+        SavedInventory data = storage(player).bs3d$storedInventory();
+        Slot slot = slot(player.registryAccess(), data, ref);
+        // 给挎包让了位的挂件换了地方，手要伸到新地方去。
+        AccessoryType type = slot.type().drawnBeside(WornEquipmentSync.slingSides(data, player.registryAccess()));
+        return new AccessoryDraw.Draw(ref.getAccessory(), type, ref.getSlot(), slot.content().copy(), hand);
     }
 
     /** 取东西用哪只手：主手能用用主手，否则副手；两只手都拿不住时拒绝。 */

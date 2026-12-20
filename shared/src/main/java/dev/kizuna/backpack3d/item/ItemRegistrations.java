@@ -17,6 +17,7 @@ import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelAsset;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelRenderMode;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.ModelSounds;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.OptionalField;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WearableItem;
@@ -329,6 +330,13 @@ public final class ItemRegistrations {
                 && !container.getMountsList().equals(List.of(Mount.TORSO_FRONT))) {
             throw new IllegalArgumentException(location + "：container.torso_fit 为斜挎时 mounts 只能是 TORSO_FRONT");
         }
+        SlingSide side = container.getSlingSide();
+        if (side == SlingSide.UNRECOGNIZED) {
+            throw new IllegalArgumentException(location + "：container.sling_side 未知");
+        }
+        if (side != SlingSide.SLING_SIDE_NONE && torsoFit != TorsoFit.TORSO_FIT_SLING) {
+            throw new IllegalArgumentException(location + "：container.sling_side 只能和斜挎一起写");
+        }
     }
 
     private static void requireWearable(String location, WearableItem wearable) {
@@ -359,7 +367,8 @@ public final class ItemRegistrations {
                     accessory.getDrawAnimation(),
                     accessory.getDrawMusclesList(),
                     false,
-                    accessory.hasRotationWithPack() ? accessory.getRotationWithPack() : null);
+                    accessory.hasRotationWithPack() ? accessory.getRotationWithPack() : null,
+                    accessory.hasBesideSling() ? accessory.getBesideSling() : null);
         } catch (IllegalArgumentException invalid) {
             throw new IllegalArgumentException(location + "：accessory 不合法：" + invalid.getMessage(), invalid);
         }
@@ -475,7 +484,8 @@ public final class ItemRegistrations {
                     container.getOutside(),
                     container.getMountsList(),
                     container.getWaistFit(),
-                    container.getTorsoFit());
+                    container.getTorsoFit(),
+                    container.getSlingSide());
             item = ContainerItems.register(
                     definition,
                     entry.getDescriptionTranslationKey(),

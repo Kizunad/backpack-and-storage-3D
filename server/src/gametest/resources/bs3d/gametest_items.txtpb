@@ -35,6 +35,8 @@ items {
     title: "食物囊夹具"
     model: "bs3d_gametest:food_pouch"
     binding { layer: "acc_left_hip" bone: "pelvis" }
+    beside_sling { side: SLING_SIDE_LEFT offset { x: 0.1 z: 0.2 } rotation { y: 30 }
+      draw_animation: "bs3d_gametest:draw_food_pouch_beside" draw_ticks: 9 }
     slots { filter { component: "minecraft:food" } }
     slots { filter { component: "minecraft:food" } }
     slots { filter { component: "minecraft:food" } }

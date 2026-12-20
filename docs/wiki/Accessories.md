@@ -34,6 +34,10 @@ items {
     binding { layer: "acc_right_thigh" bone: "r_thigh" offset { x: 0.14 } }
     offset_with_pack { x: 0.3 }                 # 可选：背后有背包时改用这组偏移
     rotation_with_pack { z: 0 }                 # 可选：背后有背包时改用这组旋转；省略照 binding.rotation
+    # 可选：右侧垂着斜挎包时改用这组偏移和旋转；side 必填左或右，offset 必填，rotation 省略照 binding.rotation；
+    # draw_animation、draw_ticks 是让位后换用的取用剪辑，要写就一起写，省略照下面挂件自己的
+    beside_sling { side: SLING_SIDE_RIGHT offset { z: -0.2 } rotation { y: 90 }
+      draw_animation: "bs3d_quickbar:draw_tool_roll_beside" draw_ticks: 19 }
     slots { filter { tag: "minecraft:pickaxes" } max_count: 1 outline: "bs3d_quickbar:slot/pickaxe" }
     slots { filter { item: "minecraft:shears" } max_count: 1 }
     slots { filter { component: "minecraft:food" } }
@@ -124,6 +128,8 @@ AccessoryDraw.register(new AccessoryDraw.Handler() {
 ```
 
 - 全服只能登记一个（Quickbar 登记了它：按肌肉此刻的爆发定快慢，播 `draw_animation`）。没人登记就立刻到手。
+- 挂件正给同侧的斜挎包让位、清单又写了 `beside_sling.draw_animation` 和 `draw_ticks` 时，`draw.type()` 里的
+  `drawAnimation()`、`drawTicks()` 已经换成那一组（肌肉不变），处理者不用自己判断；没写的照旧。
 - 到手前主手为空，东西仍在挂件里、身上照画；攻击实体被拒，F 换副手不换，别的逻辑塞进主手的东西进原版物品栏。
 - 换格、切回原版栏、挂件离身、格空了、人死了都取消。收回不耗时；空格不耗时，不算取用；同一格重复选不重来。
 - 不存档：重新登录时选中格里的东西直接在手上。
@@ -197,6 +203,9 @@ HandUse.register("meridian_human", (ServerPlayer player, InteractionHand hand) -
   写了 `rotation_with_pack`（清单）或 `"rotation_with_pack": [x, y, z]`（直挂规则）的，旋转也一起换，
   例如长兵从斜背改成竖插在背包侧面；没写的只换偏移、旋转照旧，外观字节和以前一样。换好的旋转照旧放在外观的
   `WearableSlot.rotation` 里，没升级的客户端不用认新字段。
+- 身侧垂着斜挎包时，清单写了 `beside_sling`、而且 `side` 和那只包的 `container.sling_side` 相同的挂件，
+  由服务端改用 `beside_sling` 的偏移（写了 `rotation` 的连旋转一起换）；同时背着背包的，以 `beside_sling` 为准。
+  不写这一项的挂件、不写 `sling_side` 的包，外观字节和以前一样。外观协议和存档不变，直挂规则没有这一项。
 - 背后长兵 `acc_back_long` 在弓外面一层：杆头在右肩后上方、杆尾斜到左小腿，比剑匣陡，和剑匣在腰下交叉；
   剑匣、弓、长兵三件可以同时挂。
 - 直挂物品（背上的弓）画原版物品模型本身（`FIXED` 展示变换，0.9 格见方，中心在偏移点）；旁观者只知道物品种类，

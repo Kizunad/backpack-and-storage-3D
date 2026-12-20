@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.item;
 import com.google.gson.JsonObject;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.*;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import dev.kizuna.backpack3d.world.GroundBags;
@@ -199,12 +200,21 @@ public final class ContainerItems implements ModInitializer {
             // 腰挂容器的贴合方式；非腰挂容器只能是默认的挂包值。
             WaistFit waistFit,
             // 躯干容器的贴合方式；斜挎只占胸前一位。
-            TorsoFit torsoFit) {
+            TorsoFit torsoFit,
+            // 斜挎的包垂在人物哪一侧；不垂在身侧的和非斜挎容器都是 NONE。
+            SlingSide slingSide) {
         /** 旧的七项定义：躯干件按贴背/贴胸画。 */
         public Definition(
                 Identifier id, String title, String model, Size inside, Size outside, List<Mount> mounts,
                 WaistFit waistFit) {
             this(id, title, model, inside, outside, mounts, waistFit, TorsoFit.TORSO_FIT_FLAT);
+        }
+
+        /** 没有 sling_side 的八项定义（0.1.2 以前的写法）。 */
+        public Definition(
+                Identifier id, String title, String model, Size inside, Size outside, List<Mount> mounts,
+                WaistFit waistFit, TorsoFit torsoFit) {
+            this(id, title, model, inside, outside, mounts, waistFit, torsoFit, SlingSide.SLING_SIDE_NONE);
         }
 
         public Definition {
@@ -223,6 +233,12 @@ public final class ContainerItems implements ModInitializer {
             }
             if (torsoFit == TorsoFit.TORSO_FIT_SLING && !mounts.equals(List.of(Mount.TORSO_FRONT))) {
                 throw new IllegalArgumentException("斜挎容器的挂点只能是胸前");
+            }
+            if (slingSide == SlingSide.UNRECOGNIZED) {
+                throw new IllegalArgumentException("未知的斜挎侧");
+            }
+            if (slingSide != SlingSide.SLING_SIDE_NONE && torsoFit != TorsoFit.TORSO_FIT_SLING) {
+                throw new IllegalArgumentException("只有斜挎容器能写垂在哪一侧");
             }
         }
 
