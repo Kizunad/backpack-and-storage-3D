@@ -27,10 +27,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * 粮袋、皮挎包、竹背篓 12-21 换了外观，之后照同一做法铺开第 1–3 批（软布、腰挂、皮）先进 21 件：只换 bbmodel 和图标，
+ * 粮袋、皮挎包、竹背篓 12-21 换了外观，之后照同一做法铺开第 1–3 批（软布、腰挂、皮）先进 21 件，再进 11 件：只换 bbmodel 和图标，
  * 物品 ID、格数、挂法不动。存档里已有的这些包要原样读回：
  * 格数若缩了，放在最里角的东西就落到格子外；挂法若改了，穿在身上的包就对不上挂点。
- * 布挎包、褡裢、牛皮背囊的新外观要带自己的开合动画，另一批再进，进的时候加进表里。
+ * 布挎包、褡裢、牛皮背囊的新外观带自己的开合动画，12-22 和第 4 批（竹、藤、草编 8 件）同一批进。
  *
  * <p>外观只在客户端，存档只记物品和格子。这里按换外观以前（0.1.x）的格数和挂法写死，换外观的人改了它们就会红。</p>
  */
@@ -94,6 +94,30 @@ public final class RestyledBagsKeepSavesGameTest {
             new Old("za_pi_xing_nang", size(3, 4, 2), size(3, 4, 3), List.of(Mount.TORSO_BACK),
                     WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
             new Old("pi_nang_xiong_gua", size(4, 2, 1), size(4, 3, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            // 布挎包、褡裢、牛皮背囊：新外观带各自的开合动画，单独一批进（12-22）
+            new Old("bu_kua_bao", size(2, 2, 1), size(2, 2, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_LEFT),
+            new Old("da_lian", size(2, 3, 1), size(2, 3, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_NONE),
+            new Old("niu_pi_bei_nang", size(3, 4, 3), size(3, 4, 4), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            // 第 4 批：竹、藤、草编（12-22）
+            new Old("shu_ji", size(3, 4, 2), size(3, 4, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("teng_xiang", size(3, 3, 2), size(3, 3, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("kua_lan", size(2, 2, 2), size(2, 2, 3), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_LEFT),
+            new Old("wang_dou", size(3, 2, 2), size(3, 2, 3), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_LEFT),
+            new Old("yu_lou", size(2, 2, 2), size(2, 2, 3), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("zhu_tong", size(1, 2, 1), size(1, 2, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("cao_bei_nang", size(3, 3, 1), size(3, 3, 2), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("ti_xiang", size(3, 2, 2), size(3, 2, 3), List.of(),
                     WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE));
 
 
@@ -115,6 +139,9 @@ public final class RestyledBagsKeepSavesGameTest {
     public void wornBagWithItemInTheFarCornerReadsBackAfterLogout(GameTestHelper context) throws IOException {
         // 照旧存档的样子：包穿在身上，最里角放一颗钻石；下线存盘后读回，包还是那件、钻石还在那格。一件一个玩家，挂点不打架。
         for (Old old : OLD) {
+            if (old.mounts().isEmpty()) {
+                continue; // 竹提箱没有挂点、穿不上身，只核上面的格数
+            }
             ServerPlayer player = context.makeMockServerPlayerInLevel();
             var registries = player.registryAccess();
             ItemStack bag = ContainerItems.create(id(old));
