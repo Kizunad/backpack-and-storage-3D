@@ -18,12 +18,8 @@ TORSO_Z_BLOCKS = 0.36
 TORSO_SCALE = 0.8
 WAIST_SCALE = 0.5
 BELT_SCALE = 1
-# 导入时按挂载方式放大模型，穿戴时再按同一比例缩回；物品栏与手持统一画成原模型的 0.8 倍。
+# 导入时按挂载方式放大模型，穿戴时再按同一比例缩回。
 MOUNT_SCALES = {"back": TORSO_SCALE, "front": TORSO_SCALE, "waist": WAIST_SCALE, "belt": BELT_SCALE}
-ITEM_SCALE = 0.8
-# 整圈腰带 1:1 套在手上比躯干还宽、掉在地上占满一格；手持和掉落时缩小压扁成一盘，略向前倾露出盘面。
-BELT_COILED_SCALE = [0.4, 0.2, 0.4]
-BELT_COILED_TILT = [20, 0, 0]
 # 12-21 起按原版取色重画过外观的几件：模型以仓内 bbmodel 为准，导入时不再从 Bong 源覆盖（格数、挂法仍由这里生成）。
 RESTYLED = {"za_pi_xing_nang", "pi_nang_xiong_gua", "herb_pouch"}
 WAIST_MOUNTS = ("WAIST_RIGHT_FRONT", "WAIST_LEFT_FRONT", "WAIST_LEFT_BACK", "WAIST_RIGHT_BACK")
@@ -166,27 +162,13 @@ def build_outputs(source):
             *[f"    mounts: {value}" for value in mounts], *fit,
             f'    asset {{ file: "models/{name}.bbmodel" }}', "  }", "}", "",
         ])
-        # 物品栏和手持沿用既有动态渲染入口；缩放抵消导入时的挂载比例补偿。
-        item_scale = round(ITEM_SCALE * MOUNT_SCALES[mount], 6)
-        display = {
-            "gui": {"rotation": [20, 35, 0], "scale": [item_scale] * 3},
-            "thirdperson_righthand": {"translation": [0, 2, 0], "scale": [item_scale] * 3},
-            "firstperson_righthand": {"scale": [item_scale] * 3},
-        }
-        if mount == "belt":
-            # 物品栏仍画整圈；手持与掉落画成盘起的一小盘。
-            coiled = {"rotation": BELT_COILED_TILT, "scale": BELT_COILED_SCALE}
-            display["thirdperson_righthand"] = {"translation": [0, 2, 0], **coiled}
-            display["firstperson_righthand"] = coiled
-            display["ground"] = {"scale": BELT_COILED_SCALE}
+        # 物品栏、手持和掉落画各自的 2D 图标（textures/item/<id>.png）；三维模型只在穿戴和内景里画。
         outputs[ROOT / f"client/src/main/resources/assets/bs3d/models/item/{item_id}.json"] = json_text({
-            "gui_light": "front", "textures": {"particle": f"bs3d:item/{item_id}"}, "display": display,
+            "parent": "minecraft:item/generated", "textures": {"layer0": f"bs3d:item/{item_id}"},
         })
-        # 26.2 的物品定义引用已注册的特殊模型渲染器；只生成旧模型入口不能绘制手持物品。
-        outputs[ROOT / f"client/src/main/resources/assets/bs3d/items/{item_id}.json"] = json.dumps({
-            "model": {"type": "minecraft:special", "base": f"bs3d:item/{item_id}",
-                      "model": {"type": "bs3d:container"}},
-        }) + "\n"
+        outputs[ROOT / f"client/src/main/resources/assets/bs3d/items/{item_id}.json"] = json_text({
+            "model": {"type": "minecraft:model", "model": f"bs3d:item/{item_id}"},
+        })
         for locale, title, description in (("zh_cn", chinese, zh_description), ("en_us", english, en_description)):
             translations = languages[locale][1]
             translations[f"item.bs3d.{item_id}"] = title
