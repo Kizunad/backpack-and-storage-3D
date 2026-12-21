@@ -24,6 +24,8 @@ ITEM_SCALE = 0.8
 # 整圈腰带 1:1 套在手上比躯干还宽、掉在地上占满一格；手持和掉落时缩小压扁成一盘，略向前倾露出盘面。
 BELT_COILED_SCALE = [0.4, 0.2, 0.4]
 BELT_COILED_TILT = [20, 0, 0]
+# 12-21 起按原版取色重画过外观的几件：模型以仓内 bbmodel 为准，导入时不再从 Bong 源覆盖（格数、挂法仍由这里生成）。
+RESTYLED = {"za_pi_xing_nang", "pi_nang_xiong_gua", "herb_pouch"}
 WAIST_MOUNTS = ("WAIST_RIGHT_FRONT", "WAIST_LEFT_FRONT", "WAIST_LEFT_BACK", "WAIST_RIGHT_BACK")
 SOURCE_BLOBS = {
     "gu_jia_bei_lou": "fd7ce4260c70f80b73cca4649a18560407792ae7",
@@ -151,7 +153,8 @@ def build_outputs(source):
         if source_sha != SOURCE_BLOBS[item_id]:
             raise ValueError(f"{source_path} 与固定版本 {SOURCE_REF} 不一致，请重新核对坐标适配")
         model = adapt_model(json.loads(data), item_id, mount, yaw, removed)
-        outputs[resource / f"models/{name}.bbmodel"] = json_text(model)
+        if item_id not in RESTYLED:
+            outputs[resource / f"models/{name}.bbmodel"] = json_text(model)
         mounts = WAIST_MOUNTS if mount in ("waist", "belt") else ("TORSO_" + mount.upper(),)
         fit = ["    waist_fit: WAIST_FIT_RING"] if mount == "belt" else []
         entries.extend([

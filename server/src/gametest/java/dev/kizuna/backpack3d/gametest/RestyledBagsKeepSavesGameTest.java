@@ -10,6 +10,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Size;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornContainer;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide;
 import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.TorsoFit;
+import dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.WaistFit;
 import dev.kizuna.backpack3d.server.PlayerStorage;
 import dev.kizuna.backpack3d.service.ContainerTree;
 import java.io.IOException;
@@ -26,21 +27,75 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * 粮袋、皮挎包、竹背篓 12-21 换了外观（只换 bbmodel，物品 ID、格数、挂法不动）。存档里已有的这三件包要原样读回：
+ * 粮袋、皮挎包、竹背篓 12-21 换了外观，之后照同一做法铺开第 1–3 批（软布、腰挂、皮）先进 21 件：只换 bbmodel 和图标，
+ * 物品 ID、格数、挂法不动。存档里已有的这些包要原样读回：
  * 格数若缩了，放在最里角的东西就落到格子外；挂法若改了，穿在身上的包就对不上挂点。
+ * 布挎包、褡裢、牛皮背囊的新外观要带自己的开合动画，另一批再进，进的时候加进表里。
  *
  * <p>外观只在客户端，存档只记物品和格子。这里按换外观以前（0.1.x）的格数和挂法写死，换外观的人改了它们就会红。</p>
  */
 public final class RestyledBagsKeepSavesGameTest {
-    private record Old(String id, Size inside, Size outside, Mount mount, TorsoFit fit, SlingSide side) { }
+    private record Old(String id, Size inside, Size outside, List<Mount> mounts, WaistFit waist, TorsoFit fit,
+            SlingSide side) { }
+
+    /** 腰挂件四个挂点都能挂，顺序照 items.txtpb。 */
+    private static final List<Mount> WAIST = List.of(Mount.WAIST_RIGHT_FRONT, Mount.WAIST_LEFT_FRONT,
+            Mount.WAIST_LEFT_BACK, Mount.WAIST_RIGHT_BACK);
 
     private static final List<Old> OLD = List.of(
-            new Old("liang_dai", size(3, 3, 2), size(3, 3, 3), Mount.TORSO_BACK,
-                    TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
-            new Old("pi_kua_bao", size(2, 2, 2), size(2, 2, 3), Mount.TORSO_FRONT,
-                    TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_RIGHT),
-            new Old("zhu_bei_lou", size(3, 3, 3), size(3, 3, 4), Mount.TORSO_BACK,
-                    TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE));
+            // 样板（12-21）
+            new Old("liang_dai", size(3, 3, 2), size(3, 3, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("pi_kua_bao", size(2, 2, 2), size(2, 2, 3), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_RIGHT),
+            new Old("zhu_bei_lou", size(3, 3, 3), size(3, 3, 4), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            // 第 1 批：软布，背负、胸前
+            new Old("bao_fu", size(3, 2, 2), size(3, 2, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("you_bu_xing_nang", size(2, 4, 2), size(2, 4, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("zhan_juan", size(4, 2, 2), size(4, 2, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("xing_jun_bei_nang", size(3, 4, 2), size(3, 4, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("zhai_bei_nang", size(2, 4, 1), size(2, 4, 2), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("xiong_dou", size(2, 2, 1), size(2, 2, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("shu_dai", size(3, 2, 1), size(3, 2, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_LEFT),
+            // 第 2 批：软布，腰间、搭肩
+            new Old("po_bu_dai", size(2, 2, 1), size(2, 2, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_SLING, SlingSide.SLING_SIDE_LEFT),
+            new Old("he_bao", size(1, 1, 1), size(1, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("qian_dai", size(1, 1, 2), size(1, 1, 3), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("huo_lian_dai", size(1, 1, 1), size(1, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("zhen_xian_bao", size(1, 1, 1), size(1, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("chan_yao", size(2, 1, 1), size(2, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_RING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("herb_pouch", size(1, 2, 2), size(2, 2, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            // 第 3 批：皮
+            new Old("pi_wei_qun", size(3, 2, 1), size(3, 2, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("pi_yao_nang", size(2, 2, 1), size(2, 2, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("mao_pi_dai", size(2, 2, 1), size(2, 2, 2), WAIST,
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("duo_dai_yao_dai", size(4, 1, 1), size(4, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_RING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("ping_tao_yao_dai", size(3, 1, 1), size(3, 1, 2), WAIST,
+                    WaistFit.WAIST_FIT_RING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("za_pi_xing_nang", size(3, 4, 2), size(3, 4, 3), List.of(Mount.TORSO_BACK),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE),
+            new Old("pi_nang_xiong_gua", size(4, 2, 1), size(4, 3, 2), List.of(Mount.TORSO_FRONT),
+                    WaistFit.WAIST_FIT_HANGING, TorsoFit.TORSO_FIT_FLAT, SlingSide.SLING_SIDE_NONE));
+
 
     @GameTest
     public void restyledBagsKeepTheirOldSizeAndMount(GameTestHelper context) {
@@ -48,7 +103,8 @@ public final class RestyledBagsKeepSavesGameTest {
             var definition = ContainerItems.definition(ContainerItems.create(id(old)));
             context.assertTrue(definition.inside().equals(old.inside()), old.id() + " 里面的格数变了：" + definition.inside());
             context.assertTrue(definition.outside().equals(old.outside()), old.id() + " 外面的占格变了：" + definition.outside());
-            context.assertTrue(definition.mounts().equals(List.of(old.mount())), old.id() + " 挂法变了：" + definition.mounts());
+            context.assertTrue(definition.mounts().equals(old.mounts()), old.id() + " 挂法变了：" + definition.mounts());
+            context.assertTrue(definition.waistFit() == old.waist(), old.id() + " 腰挂方式变了：" + definition.waistFit());
             context.assertTrue(definition.torsoFit() == old.fit(), old.id() + " 贴身方式变了：" + definition.torsoFit());
             context.assertTrue(definition.slingSide() == old.side(), old.id() + " 斜挎那侧变了：" + definition.slingSide());
         }
@@ -65,8 +121,8 @@ public final class RestyledBagsKeepSavesGameTest {
             ContainerItems.setContents(bag, List.of(farCorner(old, bag, registries)));
             var worn = WornContainer.newBuilder()
                     .setStackNbt(StackCodec.encode(bag, registries))
-                    .setMount(old.mount())
-                    .setWaistAngleDegrees(ContainerTree.defaultAngle(old.mount()))
+                    .setMount(old.mounts().get(0))
+                    .setWaistAngleDegrees(ContainerTree.defaultAngle(old.mounts().get(0)))
                     .build();
             PlayerStorage storage = (PlayerStorage) player;
             storage.bs3d$setInventory(storage.bs3d$getInventory().toBuilder().addWorn(worn).build());
@@ -79,7 +135,7 @@ public final class RestyledBagsKeepSavesGameTest {
             WornContainer back = saved.getWorn(0);
             ItemStack read = StackCodec.decode(back.getStackNbt(), registries);
             context.assertTrue(read.getItem() == bag.getItem(), old.id() + " 读回成了 " + read);
-            context.assertTrue(back.getMount() == old.mount(), old.id() + " 读回的挂法不对：" + back.getMount());
+            context.assertTrue(back.getMount() == old.mounts().get(0), old.id() + " 读回的挂法不对：" + back.getMount());
             var items = ContainerItems.contents(read).getItemsList();
             context.assertTrue(items.size() == 1, old.id() + " 里的东西数不对：" + items.size());
             Item diamond = items.get(0);

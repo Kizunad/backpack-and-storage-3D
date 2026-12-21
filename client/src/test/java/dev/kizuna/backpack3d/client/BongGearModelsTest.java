@@ -20,11 +20,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 
 /** 用真实导入资产覆盖归档读取、贴图、人体尺度与静态开包，而不是简化几何夹具。 */
 class BongGearModelsTest {
     private static final int BONG_CONTAINER_COUNT = 10;
+    // 背包重做第 1–3 批换成手做的新模型，方块比 Bong 原模型少；其余仍是导入的原模型。
+    private static final Set<String> RESTYLED = Set.of(
+            "bs3d:za_pi_xing_nang", "bs3d:pi_nang_xiong_gua", "bs3d:herb_pouch");
     private static final Path SOURCE = Path.of(System.getProperty("bs3d.projectRoot"),
             "server/src/main/resources/bs3d/bong-gear");
     private static final String BELT = "bs3d:ku_teng_yao_dai";
@@ -169,7 +173,7 @@ class BongGearModelsTest {
         Files.copy(SOURCE.resolve(type.getAsset().getFile()), file);
         BbModel model = BbModel.read(root,
                 new ModelConfig.Entry(Identifier.parse(type.getModel()), file, null, null, Map.of()));
-        assertTrue(model.cubes().size() > 100, item.getId());
+        assertTrue(model.cubes().size() > (RESTYLED.contains(item.getId()) ? 30 : 100), item.getId());
         assertEquals(1, model.textures().size(), item.getId());
         assertNull(model.open());
         assertNull(model.close());
