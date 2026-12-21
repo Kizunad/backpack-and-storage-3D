@@ -34,7 +34,8 @@ public final class ModelAsset {
     private static final double TRIANGLE_AREA_EPSILON_PIXELS_SQUARED = 0.001;
     private static final int[][] FACE_VERTICES = {
         {0, 4, 6, 2}, {5, 1, 3, 7}, {1, 0, 2, 3},
-        {4, 5, 7, 6}, {2, 6, 7, 3}, {1, 5, 4, 0}
+        // 顶面、底面的起点与原版 FaceInfo 一致（贴图横向沿 x），和 Blockbench 看到的一样。
+        {4, 5, 7, 6}, {6, 7, 3, 2}, {0, 1, 5, 4}
     };
     private static final Vector3f[] NORMALS = {
         new Vector3f(-1, 0, 0), new Vector3f(1, 0, 0), new Vector3f(0, 0, -1),
@@ -278,7 +279,8 @@ public final class ModelAsset {
             positions[corner * 3] = point.x;
             positions[corner * 3 + 1] = point.y;
             positions[corner * 3 + 2] = point.z;
-            int uvCorner = Math.floorMod(corner - uv.rotation(), VERTICES_PER_FACE);
+            // rotation 顺时针转贴图，与原版、Blockbench 同向。
+            int uvCorner = Math.floorMod(corner + uv.rotation(), VERTICES_PER_FACE);
             uvs[corner * 2] = coords[uvCorner][0];
             uvs[corner * 2 + 1] = coords[uvCorner][1];
         }

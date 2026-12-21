@@ -25,6 +25,8 @@ class ModelAssetGeometryTest {
     private static final float ROTATION_RADIANS = 0.7f;
     private static final float DEPTH_SCALE = 0.3f;
     private static final float GUI_SCALE = 2;
+    private static final int UP_FACE = 4;
+    private static final int DOWN_FACE = 5;
 
     @Test
     void copiedAndGuiScaledPosesPreserveNormalNormalization() {
@@ -53,6 +55,45 @@ class ModelAssetGeometryTest {
                 verifyUvs(baseline, actual, new Matrix4f(transform).invert());
             }
         }
+    }
+
+    @Test
+    void topAndBottomFacesLayTheTextureLikeVanillaAndBlockbench() {
+        // 原版 FaceInfo：顶面贴图左上角在 (小 x, 小 z)、横向沿 +x、纵向沿 +z；底面左上角在 (小 x, 大 z)、纵向沿 −z。
+        var flat = vertices(new ModelAsset(cubeModel(0)), new Matrix4f());
+        var low = corner(flat, UP_FACE, 0, 0);
+        assertTrue(low.equals(lowest(flat, UP_FACE, false, false), EPSILON), "顶面贴图左上角应在小 x、小 z");
+        assertTrue(corner(flat, UP_FACE, 1, 0).equals(lowest(flat, UP_FACE, true, false), EPSILON), "顶面横向沿 +x");
+        assertTrue(corner(flat, DOWN_FACE, 0, 0).equals(lowest(flat, DOWN_FACE, false, true), EPSILON),
+                "底面贴图左上角应在小 x、大 z");
+        assertTrue(corner(flat, DOWN_FACE, 1, 0).equals(lowest(flat, DOWN_FACE, true, true), EPSILON), "底面横向沿 +x");
+        // rotation 1 是顺时针一刻（从上往下看，北在上）：左上角那一格移到右上，即 (大 x, 小 z)。
+        var turned = vertices(new ModelAsset(cubeModel(1)), new Matrix4f());
+        assertTrue(corner(turned, UP_FACE, 0, 0).equals(lowest(turned, UP_FACE, true, false), EPSILON),
+                "rotation 应顺时针转贴图");
+    }
+
+    /** 面上取到贴图坐标 (u, v) 的那个角点。 */
+    private static Vector3f corner(RecordingConsumer vertices, int face, float u, float v) {
+        for (int index = face * VERTICES_PER_FACE; index < (face + 1) * VERTICES_PER_FACE; index++) {
+            if (vertices.uvs.get(index).equals(new Vector2f(u, v), EPSILON)) {
+                return vertices.positions.get(index);
+            }
+        }
+        throw new AssertionError("面上没有贴图角 " + u + "," + v);
+    }
+
+    /** 面上 x、z 取极值的角点：highX、highZ 为真取大的一侧。 */
+    private static Vector3f lowest(RecordingConsumer vertices, int face, boolean highX, boolean highZ) {
+        Vector3f best = null;
+        for (int index = face * VERTICES_PER_FACE; index < (face + 1) * VERTICES_PER_FACE; index++) {
+            var point = vertices.positions.get(index);
+            float score = (highX ? point.x : -point.x) + (highZ ? point.z : -point.z);
+            if (best == null || score > (highX ? best.x : -best.x) + (highZ ? best.z : -best.z) + EPSILON) {
+                best = point;
+            }
+        }
+        return best;
     }
 
     @Test
