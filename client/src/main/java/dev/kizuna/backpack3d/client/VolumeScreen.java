@@ -505,6 +505,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         }
         if (!alreadyOpen) {
             module.containerSound(id, ContainerSounds.Action.OPEN);
+            module.lid(id, true);
         }
     }
 
@@ -514,6 +515,7 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         BagAnimation animation = animations.get(id);
         if (animation != null && animation.opened()) {
             module.containerSound(id, ContainerSounds.Action.CLOSE);
+            module.lid(id, false);
             animation.close();
         }
         clearSelection();
@@ -1143,6 +1145,8 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         releaseCapture();
         closing = true;
         windows.reset();
+        // 世界里的盖子和这里的合盖一起开始合。
+        module.lid("", false);
         for (var entry : animations.entrySet()) {
             if (entry.getValue().opened()) {
                 module.containerSound(entry.getKey(), ContainerSounds.Action.CLOSE);
@@ -1156,6 +1160,8 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         // 外部替换屏幕、断线和分辨率变化之外的销毁均释放所有窗口作用域。
         help.stopDemo();
         module.closeGround("");
+        // 界面被别的屏幕顶掉时没有走 onClose，这里补一次全部合上；重复发无害。
+        module.lid("", false);
         sceneAuthorized = false;
         player.closeEquipmentMenu();
         releaseCapture();

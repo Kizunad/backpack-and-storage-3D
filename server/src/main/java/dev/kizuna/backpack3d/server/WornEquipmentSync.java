@@ -83,26 +83,35 @@ final class WornEquipmentSync {
         var level = player.level().dimension();
         // 到手的那件在手上，身上不再画一份；取用途中还在挂件里，照画。
         QuickSlotRef inHand = AccessoryDraws.drawing(player) ? null : HeldRedirect.selected(player);
+        Set<String> lids = OpenLids.of(player.getUUID());
         // protobuf 存档不可变；未变更时不反复解码 NBT，重生实体仍会触发完整同步。
         if (previous != null
                 && previous.saved() == saved
                 && Objects.equals(previous.inHand(), inHand)
+                && previous.lids().equals(lids)
                 && previous.appearance().getEntityId() == player.getId()
                 && previous.level() == level) {
             return;
         }
         String dimension = level.identifier().toString();
-        EquipmentAppearance next =
-                appearance(player.getUUID(), player.getId(), dimension, saved, inHand, player.registryAccess());
+        EquipmentAppearance next = appearance(
+                player.getUUID(), player.getId(), dimension, saved, inHand, lids, player.registryAccess());
         if (previous == null || !previous.appearance().equals(next)) {
             connection.send(Messages.APPEARANCE, next);
         }
-        known.put(player.getUUID(), new Observed(saved, inHand, level, next));
+        known.put(player.getUUID(), new Observed(saved, inHand, lids, level, next));
     }
 
     static EquipmentAppearance appearance(
             UUID player, int entityId, String dimension, SavedInventory saved, QuickSlotRef inHand,
             HolderLookup.Provider registries) {
+        return appearance(player, entityId, dimension, saved, inHand, Set.of(), registries);
+    }
+
+    /** lids 是主人此刻在界面里开着的身上容器 ID（OpenLids）；对上的那只带 lid_open，别人看见盖子开着。 */
+    static EquipmentAppearance appearance(
+            UUID player, int entityId, String dimension, SavedInventory saved, QuickSlotRef inHand,
+            Set<String> lids, HolderLookup.Provider registries) {
         var appearance =
                 EquipmentAppearance.newBuilder()
                         .setPlayerUuid(player.toString())
@@ -110,12 +119,15 @@ final class WornEquipmentSync {
                         .setDimension(dimension);
         for (var worn : saved.getWornList()) {
             // 只投影身体上的根容器，收纳在其中的容器不能重复穿到身上。
-            var type = ContainerItems.definition(StackCodec.decode(worn.getStackNbt(), registries));
+            var stack = StackCodec.decode(worn.getStackNbt(), registries);
+            var type = ContainerItems.definition(stack);
             if (type != null && !type.mounts().isEmpty()) {
                 WornModel model = WornModel.newBuilder()
                         .setItemType(type.id().toString())
                         .setMount(worn.getMount())
                         .setWaistAngleDegrees(worn.getWaistAngleDegrees())
+                        // 合着时不写这一位，外观字节和改动前一样。
+                        .setLidOpen(!lids.isEmpty() && lids.contains(ContainerItems.identity(stack)))
                         .build();
                 appearance.addModels(model);
             }
@@ -204,7 +216,8 @@ final class WornEquipmentSync {
     }
 
     /** saved 是不可变存档引用；inHand 是正拿在手里的挂件格，没有为 null；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
-    private record Observed(SavedInventory saved, QuickSlotRef inHand, ResourceKey<Level> level, EquipmentAppearance appearance) {}
+    private record Observed(SavedInventory saved, QuickSlotRef inHand, Set<String> lids, ResourceKey<Level> level,
+                            EquipmentAppearance appearance) {}
 
     /** 身上斜挎的包垂在哪几侧；不垂在身侧的包（SLING_SIDE_NONE）没有挂件会认。 */
     static Set<SlingSide> slingSides(SavedInventory saved, HolderLookup.Provider registries) {

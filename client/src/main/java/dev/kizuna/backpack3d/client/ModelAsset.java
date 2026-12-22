@@ -148,6 +148,17 @@ public final class ModelAsset {
                 new Lighting(light, overlay));
     }
 
+    /** 世界里带光照画某一帧开合姿态（身上的包跟着主人开界面掀盖）。 */
+    public void render(
+            PoseStack matrices,
+            SubmitNodeCollector collector,
+            BagAnimation.Sample pose,
+            Integer tint,
+            int light,
+            int overlay) {
+        render(matrices, collector, pose, tint, new Lighting(light, overlay));
+    }
+
     public void render(
             PoseStack matrices,
             SubmitNodeCollector collector,

@@ -21,6 +21,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipmentAppearance;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.GroundOpened;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Item;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.LidRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.MoveRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.OpenRequest;
@@ -125,6 +126,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
         outgoing(bindings, Messages.CANCEL, CancelRequest.getDefaultInstance());
         outgoing(bindings, Messages.CLOSE_GROUND, CloseGroundRequest.getDefaultInstance());
         outgoing(bindings, Messages.BAR, BarRequest.getDefaultInstance());
+        outgoing(bindings, Messages.LID, LidRequest.getDefaultInstance());
         new ClientHeldHand(this::state).register();
         new AccessoryWheel(this).register();
         message(
@@ -229,7 +231,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
                 new UiMessageRouter.Contract<>(
                         Messages.MODULE, id, Messages.VERSION, direction, type, handler);
         UiWire.Codec<T> codec = UiWire.Codec.protobuf(sample, value -> value, Messages::validatePayload);
-        bindings.message(new UiWire.Contract<>(contract, codec, true /* required */));
+        bindings.message(new UiWire.Contract<>(contract, codec, Messages.required(id)));
     }
 
     /** 登记简化视图的打开办法；只能登记一次。 */
@@ -341,6 +343,18 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
 
     public State state() {
         return state;
+    }
+
+    /**
+     * 告诉服务器身上哪只包的盖子开着，好让别人在世界里看见；id 为空且 open 为 false 是全部合上。
+     * 老服务器没有这条可选消息，请求在本地就被框架拦下（NOT_READY），这里不报错也不重同步。
+     */
+    public void lid(String id, boolean open) {
+        if (!ready() || runtime.protocol().state() != UiProtocolSession.State.READY) {
+            return;
+        }
+        var request = LidRequest.newBuilder().setSession(state.getSession()).setContainer(id).setOpen(open).build();
+        runtime.protocol().request(Messages.LID, request, System.currentTimeMillis());
     }
 
     /** 请服务器切换快捷栏；select 为 null 时沿用上次的挂件栏选中格。结果随下一份快照回来。 */

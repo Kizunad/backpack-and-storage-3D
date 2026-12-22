@@ -26,6 +26,7 @@
 - `GroundInventoryTest.catalogIsGroupedByDimensionAndChunkForChunkLoads`：区块载入只看本区块的包。
 - `DeathDropGameTest.groundRecoveryDropsOpenBagsWithoutBreakingTheSessionTick`（审查轻 1）：地面库存进恢复态后，开着地面背包的会话 tick 不再抛 `IllegalStateException`，地面窗口作废、快照里不再有它，再开是普通拒绝。
 - `WornEquipmentSyncGameTest.trackedPlayerAppearanceReachesTheViewer`（审查轻 3）：外观同步改用世界实体表按 UUID 直取被追踪的玩家（原来逐个扫玩家，总量 O(n³)），看得见的玩家照样收到外观。旧查法这条也过，所以负对照是把查找改成恒找不到；复杂度没有测。
+- `WornLidGameTest`（12-22）：本人开身上的包，服务端记到、观察者收到的外观里只有那只 `lid_open`；全部合上、单只合上、不在身上的 ID、倒下（走 `VolumeServer.died`）、下线（会话关闭）、换到下界都不留「开着」。`OpenLidsTest` 测记录本身（上限 8、卸下的顺手清），`WornEquipmentSyncTest.openLidMarksOnlyThatWornContainerAndClosedBytesStayUnchanged` 测合着时外观逐字节不变。
 
 ## 2026-12-03：帮助面板里的立体示范
 

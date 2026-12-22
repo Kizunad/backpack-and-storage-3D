@@ -11,6 +11,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipmentAppearance;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.GroundOpened;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.LidRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.MoveRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.OpenRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Phase;
@@ -31,6 +32,8 @@ public final class Messages {
     public static final String GROUND_OPENED = "bs3d:ground_opened";
     public static final String CLOSE_GROUND = "bs3d:close_ground";
     public static final String BAR = "bs3d:bar";
+    /** 可选：只让别人看见身上的包开合。两端都不要求对方有，0.1.1.x 的另一端照常握手。 */
+    public static final String LID = "bs3d:lid";
     public static final int VERSION = 10;
     public static final int MAX_NBT_MEMORY_BYTES = 262_144;
     public static final int MAX_NBT_BYTES = 16_384;
@@ -66,17 +69,28 @@ public final class Messages {
                 GROUND_OPENED, capability(GroundOpened.getDefaultInstance(), SERVER_TO_CLIENT),
                 CLOSE_GROUND,
                         capability(CloseGroundRequest.getDefaultInstance(), CLIENT_TO_SERVER),
-                BAR, capability(BarRequest.getDefaultInstance(), CLIENT_TO_SERVER));
+                BAR, capability(BarRequest.getDefaultInstance(), CLIENT_TO_SERVER),
+                LID, capability(LidRequest.getDefaultInstance(), CLIENT_TO_SERVER, false));
+    }
+
+    /** 这条消息缺了另一端也能握手；新加的消息一律可选，旧版两端照常互连，不涨 VERSION。 */
+    public static boolean required(String message) {
+        return !LID.equals(message);
     }
 
     private static WireProtocol.Capability capability(
             Message sample, WireProtocol.Direction direction) {
+        return capability(sample, direction, true);
+    }
+
+    private static WireProtocol.Capability capability(
+            Message sample, WireProtocol.Direction direction, boolean required) {
         // 描述符来自 protoc；调用点显式写出方向，避免用布尔值猜测收发关系。
         String payloadType = sample.getDescriptorForType().getFullName();
         return WireProtocol.Capability.newBuilder()
                 .setModule(MODULE)
                 .setVersion(VERSION)
-                .setRequired(true)
+                .setRequired(required)
                 .setPayloadType(payloadType)
                 .setDirection(direction)
                 .build();

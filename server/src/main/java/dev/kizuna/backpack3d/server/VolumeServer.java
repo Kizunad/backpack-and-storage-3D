@@ -78,6 +78,8 @@ public final class VolumeServer implements ModInitializer, FabricServerModule {
     }
 
     static void died(ServerPlayer player) {
+        // 没走握手的玩家（别的模组放进来的）也可能留着开盖记录，不经会话直接清。
+        OpenLids.clear(player.getUUID());
         var session = findSession(player);
         if (session != null) {
             session.died();

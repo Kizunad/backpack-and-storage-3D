@@ -103,6 +103,35 @@ class WornEquipmentSyncTest {
     }
 
     @Test
+    void openLidMarksOnlyThatWornContainerAndClosedBytesStayUnchanged() {
+        var basket = ContainerItems.create(BASKET);
+        var pouch = ContainerItems.create(POUCH);
+        var saved =
+                TransferService.empty().toBuilder()
+                        .addWorn(WornContainer.newBuilder()
+                                .setStackNbt(StackCodec.encode(basket, TestRegistries.VANILLA))
+                                .setMount(Mount.TORSO_BACK))
+                        .addWorn(WornContainer.newBuilder()
+                                .setStackNbt(StackCodec.encode(pouch, TestRegistries.VANILLA))
+                                .setMount(Mount.WAIST_LEFT_FRONT))
+                        .build();
+        var player = UUID.randomUUID();
+        var closed = WornEquipmentSync.appearance(player, 3, "minecraft:overworld", saved, null /* inHand */,
+                TestRegistries.VANILLA);
+        assertFalse(closed.getModels(0).getLidOpen());
+        assertFalse(closed.getModels(1).getLidOpen());
+        // 合着时一个字节都不多，旧客户端收到的和改动前一样。
+        assertEquals(closed.toByteString(), WornEquipmentSync.appearance(player, 3, "minecraft:overworld", saved,
+                null /* inHand */, java.util.Set.of(), TestRegistries.VANILLA).toByteString());
+        var open = WornEquipmentSync.appearance(player, 3, "minecraft:overworld", saved, null /* inHand */,
+                java.util.Set.of(ContainerItems.identity(pouch)), TestRegistries.VANILLA);
+        assertFalse(open.getModels(0).getLidOpen());
+        assertTrue(open.getModels(1).getLidOpen());
+        // 开着的也只露一位布尔，不露实例 ID。
+        assertFalse(open.toString().contains(ContainerItems.identity(pouch)));
+    }
+
+    @Test
     void waistAngleAndUnequipAreAuthoritativeSnapshots() {
         var saved =
                 TransferService.empty().toBuilder()

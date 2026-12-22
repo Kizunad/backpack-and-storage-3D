@@ -80,6 +80,13 @@ message Item {
 message OpenRequest {
   bool include_nearby_ground = 1; // 打开场景时授权附近地面模型；空请求仅同步个人库存。
 }
+// 可选能力 bs3d:lid：客户端在界面里开、合身上的容器时告诉服务器，只用于让别人看见盖子开合，不授予任何访问权。
+// container 为空且 open 为 false 表示合上全部（关界面、界面被替换）。不认识或没穿在身上的容器 ID 直接忽略。
+message LidRequest {
+  string session = 1;
+  string container = 2;
+  bool open = 3;
+}
 message GroundOpened {
   string container = 1; // 原版右键通过服务器校验后，通知客户端打开此内景。
 }
@@ -234,6 +241,9 @@ message WornModel {
   repeated string shown_items = 5; // 挂件格内物品的类型 ID，按格序；空格为空字符串。不带数量、附魔与名称。
   // 挂件模型要画的顶层组名，由服务端按格内物品算出（例如剑鞘里是整剑、带裂口的剑还是断剑）；空表示整件都画。
   repeated string visible_segments = 6;
+  // 主人正开着这只身上容器的界面：观察者在世界里播同一段开盖并停住，变回 false 时合上。只对容器模型有意义；
+  // 旧客户端不认这一位，照旧画合着的包。
+  bool lid_open = 7;
 }
 // 每条事件完整替换一位玩家的外观；本人和原版实体跟踪范围内的观察者接收。
 message EquipmentAppearance {

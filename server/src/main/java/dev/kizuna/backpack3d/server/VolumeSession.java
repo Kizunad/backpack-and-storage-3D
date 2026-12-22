@@ -13,6 +13,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.CloseGroundRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.EquipRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.GroundOpened;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.LidRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.MoveRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.OpenRequest;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Phase;
@@ -25,11 +26,13 @@ import dev.kizuna.backpack3d.service.TransferService;
 import dev.kizuna.inventoryui.server.ServerConnection;
 import dev.kizuna.inventoryui.server.ServerModuleSession;
 import dev.kizuna.inventoryui.server.ServerRequest;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import java.io.IOException;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -58,6 +61,9 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     private String lastMainBlocked = "";
     private String lastOffBlocked = "";
     private final VolumeTreeView treeView = new VolumeTreeView();
+    // 开着盖子时所在的维度；换了维度就当合上（传送门那一下界面早被顶掉，别让盖子在新世界里一直开着）。
+    private ResourceKey<Level> lidLevel;
+    private UUID lidOwner;
 
     public VolumeSession(
             MinecraftServer server,
@@ -208,6 +214,10 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     public boolean handle(ServerRequest<ServerPlayer> request) {
         // 身份由 Framework 认证连接提供，任何请求都不能选择别人的容器。
         var player = connection.context();
+        if (request.message().equals(Messages.LID)) {
+            // 只是外观，不进业务事务，也不回发库存快照；坏的 ID 直接忽略，不给客户端报错。
+            return lid(request.payload(LidRequest.getDefaultInstance()));
+        }
         try {
             applyRequest(player, request);
             send();
@@ -295,11 +305,37 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         transfer = new ImmediateTransfer(service, rules).execute(account(), move);
     }
 
+    /** 本人在界面里开、合身上某只容器；返回请求是否属于这条连接。变化在下一 tick 随外观发给看得见他的人。 */
+    public boolean lid(LidRequest request) {
+        if (!request.getSession().equals(connection.id())) {
+            return false;
+        }
+        var player = connection.context();
+        if (OpenLids.apply(player.getUUID(), request.getContainer(), request.getOpen(), wornIds(player))) {
+            lidLevel = player.level().dimension();
+            lidOwner = player.getUUID();
+        }
+        return true;
+    }
+
+    private static Set<String> wornIds(ServerPlayer player) {
+        var ids = new LinkedHashSet<String>();
+        for (var worn : ((PlayerStorage) player).bs3d$getInventory().getWornList()) {
+            ids.add(ContainerItems.identity(StackCodec.decode(worn.getStackNbt(), player.registryAccess())));
+        }
+        return ids;
+    }
+
     public void tick() {
         // 世界外观与原版槽位变化独立同步，不保留跨 tick 的转移事务。
         appearances.tick();
         boolean groundChanged = pruneGround();
         var player = connection.context();
+        if (lidLevel != null && lidLevel != player.level().dimension()) {
+            // 下一 tick 的外观同步就把盖子画回合着。
+            OpenLids.clear(player.getUUID());
+            lidLevel = null;
+        }
         long revision = ((PlayerStorage) player).bs3d$getInventory().getRevision();
         if (opened && (groundChanged
                 || lastSelectedSlot != player.getInventory().getSelectedSlot()
@@ -472,6 +508,9 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         // 死亡后不再持有任何地面访问权，上一笔回执清空；页面随重生重新同步。
         releaseGround(List.of());
         transfer = Transfer.getDefaultInstance();
+        // 倒下时界面已关，别人眼里的包也合上；重生后的新实体从合着开始。
+        OpenLids.clear(connection.context().getUUID());
+        lidLevel = null;
     }
 
     @Override
@@ -479,6 +518,10 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         // 断线回调已由 Framework 调度到服务器主线程，此时不能继续发包。
         releaseGround(List.of());
         opened = false;
+        // 断线时握手已结束，context 可能不可读；按会话记下的主人清。
+        if (lidOwner != null) {
+            OpenLids.clear(lidOwner);
+        }
         VolumeServer.forget(this);
     }
 }
