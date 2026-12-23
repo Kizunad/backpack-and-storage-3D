@@ -14,11 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -37,6 +37,7 @@ final class AccessoryRenderer {
     // 直挂物品按原版物品模型画，一格见方；背上的弓大约与躯干同高。
     private static final float SLING_ITEM_BLOCKS = 0.9f;
     private final EquipmentAppearances appearances;
+    private final Map<String, AccessoryType> types = new HashMap<>();
     private final Set<String> warned = new HashSet<>();
 
     AccessoryRenderer(EquipmentAppearances appearances) {
@@ -44,20 +45,18 @@ final class AccessoryRenderer {
     }
 
     /** matrices 是渲染层收到的人物根矩阵，还没进任何部件。 */
-    void render(AvatarRenderState state, PlayerModel model, PoseStack matrices, SubmitNodeCollector collector,
+    void render(HumanoidRenderState state, HumanoidModel<?> model, PoseStack matrices, SubmitNodeCollector collector,
                 int light) {
-        if (state.isInvisible || state.isSpectator) {
+        if (state.isInvisible) {
             return;
         }
-        var level = Minecraft.getInstance().level;
-        var player = level == null ? null : level.getEntity(state.id);
-        if (player == null) {
+        var owner = appearances.worn(state);
+        if (owner.models().isEmpty()) {
             return;
         }
-        String dimension = level.dimension().identifier().toString();
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
         Map<String, AccessoryType> types = types();
-        for (WornModel worn : appearances.models(player.getUUID(), state.id, dimension)) {
+        for (WornModel worn : owner.models()) {
             if (!worn.hasWearableSlot() || !AccessoryLayers.contains(worn.getWearableSlot().getLayer())) {
                 continue;
             }
@@ -76,13 +75,13 @@ final class AccessoryRenderer {
             if (type != null) {
                 renderModel(bound, type, worn.getVisibleSegmentsList(), collector, light, overlay);
             } else {
-                renderSling(bound, worn.getItemType(), collector, light, overlay, state.id);
+                renderSling(bound, worn.getItemType(), collector, light, overlay, owner.owner().hashCode());
             }
         }
     }
 
     /** 有附属登记跟骨变换就用它的（带着动作姿态），没有才跟原版部件。 */
-    private static void toBone(PoseStack matrices, AvatarRenderState state, PlayerModel model,
+    private static void toBone(PoseStack matrices, HumanoidRenderState state, HumanoidModel<?> model,
                                AccessoryBones.Bone bone) {
         var transform = WornPreview.boneTransform();
         if (transform == null) {
@@ -96,7 +95,7 @@ final class AccessoryRenderer {
      * 进到骨枢轴：先套原版部件的变换（已含走路、蹲伏、挥臂），再补骨枢轴相对部件枢轴的差。
      * 之后的单位是模型像素、y 向上，与 Gear 穿搭的刚性绑定同一算法。
      */
-    static void toBone(PoseStack matrices, PlayerModel model, AccessoryBones.Bone bone) {
+    static void toBone(PoseStack matrices, HumanoidModel<?> model, AccessoryBones.Bone bone) {
         part(model, bone.part()).translateAndRotate(matrices);
         float[] pivot = bone.pivot();
         float[] part = bone.partPivot();
@@ -112,7 +111,7 @@ final class AccessoryRenderer {
         matrices.mulPose(Axis.XP.rotationDegrees(rotation.getX()));
     }
 
-    private static ModelPart part(PlayerModel model, AccessoryBones.Part part) {
+    private static ModelPart part(HumanoidModel<?> model, AccessoryBones.Part part) {
         return switch (part) {
             case HEAD -> model.head;
             case BODY -> model.body;
@@ -161,12 +160,16 @@ final class AccessoryRenderer {
         state.submit(bound, collector, light, overlay, 0);
     }
 
-    private static Map<String, AccessoryType> types() {
-        Map<String, AccessoryType> result = new HashMap<>();
-        for (var type : AccessoryItems.types().values()) {
-            result.put(type.id().toString(), type);
+    private Map<String, AccessoryType> types() {
+        // 登记只增不减，数目没变就用上次的表：一条街几十个人，不值得每人每帧重建。
+        var registered = AccessoryItems.types().values();
+        if (types.size() != registered.size()) {
+            types.clear();
+            for (var type : registered) {
+                types.put(type.id().toString(), type);
+            }
         }
-        return result;
+        return types;
     }
 
     private void warnOnce(String message) {

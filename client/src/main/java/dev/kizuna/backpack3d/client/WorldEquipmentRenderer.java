@@ -8,10 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,22 +38,18 @@ final class WorldEquipmentRenderer {
         }
     }
 
-    void render(AvatarRenderState state, PoseStack body, SubmitNodeCollector collector, int light) {
-        // 隐身及旁观者不显示悬空背包；正常玩家继承原版的光照、受伤叠色和躯干动作。
-        if (state.isInvisible || state.isSpectator) {
+    void render(HumanoidRenderState state, PoseStack body, SubmitNodeCollector collector, int light) {
+        // 隐身及旁观者不显示悬空背包；正常人物继承原版的光照、受伤叠色和躯干动作。
+        if (state.isInvisible) {
             return;
         }
-        // 渲染快照只带实体 ID；外观按 UUID 缓存，同一帧内从客户端世界取回实体核对。
-        var level = Minecraft.getInstance().level;
-        var player = level.getEntity(state.id);
-        if (player == null) {
-            // 不在世界中的展示用人物（例如其他界面自建的快照）没有权威外观。
+        var owner = appearances.worn(state);
+        var models = owner.models();
+        if (models.isEmpty()) {
             return;
         }
         long now = System.nanoTime();
-        String dimension = level.dimension().identifier().toString();
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
-        var models = appearances.models(player.getUUID(), state.id, dimension);
         for (int index = 0; index < models.size(); index++) {
             var worn = models.get(index);
             var type = types.get(Identifier.tryParse(worn.getItemType()));
@@ -67,7 +62,7 @@ final class WorldEquipmentRenderer {
             }
             var matrices = ModelAsset.copy(body);
             WornModelTransform.apply(matrices, asset, type, worn.getMount(), worn.getWaistAngleDegrees());
-            String key = key(player.getUUID(), index, worn.getItemType());
+            String key = key(owner.owner(), index, worn.getItemType());
             BagAnimation.Sample pose = pose(key, worn.getLidOpen(), asset, state.ageInTicks, now);
             if (pose == BagAnimation.Sample.CLOSED) {
                 asset.render(matrices, collector, 0, null, light, overlay);
@@ -127,8 +122,8 @@ final class WorldEquipmentRenderer {
     }
 
     /** 同一人身上可能挂两只同种的包，按外观里的次序区分；次序变了最多让某只从头再开一次。 */
-    private static String key(UUID player, int index, String itemType) {
-        return player + "|" + index + "|" + itemType;
+    private static String key(UUID owner, int index, String itemType) {
+        return owner + "|" + index + "|" + itemType;
     }
 
     private static boolean development() {

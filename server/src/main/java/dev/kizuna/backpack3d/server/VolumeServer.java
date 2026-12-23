@@ -1,5 +1,6 @@
 package dev.kizuna.backpack3d.server;
 
+import dev.kizuna.backpack3d.api.NpcEquipment;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.service.TransferService;
 import dev.kizuna.inventoryui.server.ServerModuleRegistry;
@@ -29,6 +30,7 @@ public final class VolumeServer implements ModInitializer, FabricServerModule {
         QuickBarCommand.register();
         GroundInventory.register();
         TrackedPlayers.register();
+        NpcEquipment.register();
         ResourceLoader.get(PackType.SERVER_DATA)
                 .registerReloadListener(Identifier.fromNamespaceAndPath("bs3d", "handling_rules"), RULES);
         ResourceLoader.get(PackType.SERVER_DATA)

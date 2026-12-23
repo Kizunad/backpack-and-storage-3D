@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -22,6 +23,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -126,6 +128,12 @@ public final class WornPreview {
         // 通过 Fabric 的渲染层入口使用真实 body 变换，不再把容器单独摆在人物两侧。
         var worldRenderer = new WorldEquipmentRenderer(appearances);
         var accessoryRenderer = new AccessoryRenderer(appearances);
+        WornLayers.register("backpack_storage_3d", (matrices, collector, light, state, model, worn) -> {
+            var body = ModelAsset.copy(matrices);
+            model.body.translateAndRotate(body);
+            worldRenderer.render(state, body, collector, light);
+            accessoryRenderer.render(state, model, matrices, collector, light);
+        });
         LivingEntityRenderLayerRegistrationCallback.EVENT.register(
                 (type, renderer, helper, context) -> {
                     if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
@@ -161,7 +169,7 @@ public final class WornPreview {
     }
 
     public static void applyAttachmentTransforms(
-            PoseStack matrices, AvatarRenderState state, Mount mount) {
+            PoseStack matrices, HumanoidRenderState state, Mount mount) {
         for (var transform : ATTACHMENT_TRANSFORMS) {
             transform.apply(matrices, state, mount);
         }
@@ -471,13 +479,13 @@ public final class WornPreview {
 
     @FunctionalInterface
     public interface AttachmentTransform {
-        void apply(PoseStack matrices, AvatarRenderState state, Mount mount);
+        void apply(PoseStack matrices, HumanoidRenderState state, Mount mount);
     }
 
     /** 人物根矩阵到骨枢轴的变换，出来的单位是模型像素、y 向上；骨名见 {@code AccessoryBones}。 */
     @FunctionalInterface
     public interface BoneTransform {
-        Matrix4f transform(AvatarRenderState state, PlayerModel model, String bone);
+        Matrix4f transform(HumanoidRenderState state, HumanoidModel<?> model, String bone);
     }
 
     private void renderAttachmentModels(SubmitNodeCollector collector, float textureScale) {

@@ -2,6 +2,7 @@
   "required": true,
   "package": "dev.kizuna.backpack3d.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ImportedPackProviderMixin", "SpecialModelRenderersAccess", "WheelMouseMixin", "OneShotUseMixin"],
+  "client": ["ImportedPackProviderMixin", "SpecialModelRenderersAccess", "WheelMouseMixin", "OneShotUseMixin",
+    "NpcAppearanceExtractMixin"],
   "injectors": {"defaultRequire": 1}
 }

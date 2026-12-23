@@ -296,6 +296,63 @@
       }
     },
     {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:gu_jia_bei_lou"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.gu_jia_bei_lou",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.gu_jia_bei_lou.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:xiu_kuang_bei_jia"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.xiu_kuang_bei_jia",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.xiu_kuang_bei_jia.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:za_pi_xing_nang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.za_pi_xing_nang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.za_pi_xing_nang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
       "type": "minecraft:plain_message",
       "contents": {
         "translate": "guide.bs3d.bags.fit.sling"
@@ -498,6 +555,25 @@
       }
     },
     {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:pi_nang_xiong_gua"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.pi_nang_xiong_gua",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.pi_nang_xiong_gua.description"
+            }
+          ]
+        }
+      }
+    },
+    {
       "type": "minecraft:plain_message",
       "contents": {
         "translate": "guide.bs3d.bags.fit.waist"
@@ -688,6 +764,120 @@
             },
             {
               "translate": "item.bs3d.niu_jiao_tong.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:herb_pouch"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.herb_pouch",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.herb_pouch.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:ore_sack"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.ore_sack",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.ore_sack.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:water_skin"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.water_skin",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.water_skin.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:moisture_guard"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.moisture_guard",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.moisture_guard.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:coin_box"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.coin_box",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.coin_box.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:ku_teng_yao_dai"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.ku_teng_yao_dai",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.ku_teng_yao_dai.description"
             }
           ]
         }

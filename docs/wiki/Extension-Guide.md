@@ -134,6 +134,19 @@ CreativeModeTabEvents.modifyOutputEvent(ContainerItems.TAB).register(entries -> 
 
 要自己排版、上色的界面读数值而不是文字：`Provider.load()` 返回 `Optional<Load>`（实重、负重各多少克，加一组档位线 `Tier(fromGrams, level)`，`level` 是 NORMAL、HEAVY、OVERLOADED 之一），`Provider.containerGrams(String containerId)` 返回单件容器的总重。两个方法都有缺省实现（空），不提供重量的附属不用写。界面经 `ContainerDetails.load()`、`ContainerDetails.containerGrams(id)` 读，取第一个给出读数的提供者；还没同步或算不出时为空，界面不显示数字。档位线为空表时界面只显示两个数，不画负重条。
 
+## 让生物穿上背包、挂件和穿戴物
+
+服务端用 `NpcEquipment`（`dev.kizuna.backpack3d.api`）：
+
+- `wear(生物, 物品)` 按物品登记的位置穿上一件，`wear(生物, 物品, 挂点)` 指定容器挂在哪。位置被占、和原版盔甲抢同一部位，或物品本来就穿不上时抛 `IllegalArgumentException`，身上原来的不变。
+- `worn(生物)` 列出身上的真实物品和占用的层，给护甲结算、遮脸判断、伤口遮挡这类功能读；`clear(生物)` 全部脱下并把物品交还调用方。
+- 真实物品随生物存档。别人只收到物品种类、挂点和可见段，和玩家外观一样不带名字、附魔和容器内容；只在变化时发送。没有这份数据的旧客户端照常能连，只是看不见。
+- 生物主手拿着和挂件里同一种兵器时，挂件里那件不画。玩家不走这个入口。
+
+客户端用 `WornLayers`：用玩家身体模型画生物的渲染器，在构造时调一次 `addLayer(WornLayers.npc(this))`。要画自己的穿戴物，在客户端初始化时 `WornLayers.register(模组 ID, 画法)`。挂件超过 24 格不画，背包和穿戴物超过 48 格不画。正式包里某个画法出错时，这一部分不画，只记一次警告。
+
+`WornPreview` 的两种跟骨变换（`AttachmentTransform`、`BoneTransform`）参数改为 `HumanoidRenderState` 和 `HumanoidModel<?>`，玩家和生物共用；登记过它们的附属要重新编译。
+
 ## 简化视图的入口与固定镜头内景
 
 - `VolumeModule.simplePage(SimplePage)`：登记简化视图的页面。`available(Minecraft)` 说现在能不能开（Vanilla 附属在创造模式和服务器接管背包页时返回 false），`open(Minecraft)` 把页面打开。整个客户端只登记一个；没有登记时 B 一律打开完整视图。
