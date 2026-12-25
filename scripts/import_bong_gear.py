@@ -21,7 +21,10 @@ BELT_SCALE = 1
 # 导入时按挂载方式放大模型，穿戴时再按同一比例缩回。
 MOUNT_SCALES = {"back": TORSO_SCALE, "front": TORSO_SCALE, "waist": WAIST_SCALE, "belt": BELT_SCALE}
 # 12-21 起按原版取色重画过外观的几件：模型以仓内 bbmodel 为准，导入时不再从 Bong 源覆盖（格数、挂法仍由这里生成）。
-RESTYLED = {"za_pi_xing_nang", "pi_nang_xiong_gua", "herb_pouch"}
+RESTYLED = {
+    "za_pi_xing_nang", "pi_nang_xiong_gua", "herb_pouch", "gu_jia_bei_lou", "xiu_kuang_bei_jia",
+    "ore_sack", "water_skin", "moisture_guard", "coin_box", "ku_teng_yao_dai",
+}
 WAIST_MOUNTS = ("WAIST_RIGHT_FRONT", "WAIST_LEFT_FRONT", "WAIST_LEFT_BACK", "WAIST_RIGHT_BACK")
 SOURCE_BLOBS = {
     "gu_jia_bei_lou": "fd7ce4260c70f80b73cca4649a18560407792ae7",
