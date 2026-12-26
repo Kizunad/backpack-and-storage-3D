@@ -290,10 +290,15 @@ class EquipmentTransferTest {
         wearNew(TestContainers.POUCH, Mount.WAIST_LEFT_FRONT);
         wearNew(TestContainers.POUCH, Mount.WAIST_RIGHT_FRONT);
         assertEquals(BELT_AND_TWO_POUCHES, account.data.getWornCount());
-        assertEquals("腰部最多挂 " + ContainerItems.DEFAULT_WAIST_LIMIT + " 件挂包，腰带不算在内",
-                waistRejection(TestContainers.POUCH));
-        assertEquals("腰带只能系一条", waistRejection(TestContainers.BELT));
+        String pouch = title(TestContainers.POUCH);
+        assertEquals("腰间已经挂着" + pouch + "、" + pouch + "，最多挂 " + ContainerItems.DEFAULT_WAIST_LIMIT
+                + " 件，腰带不算在内", waistRejection(TestContainers.POUCH));
+        assertEquals("腰上已经系着" + title(TestContainers.BELT) + "，要先解下", waistRejection(TestContainers.BELT));
         assertEquals(BELT_AND_TWO_POUCHES, account.data.getWornCount());
+    }
+
+    private static String title(Identifier type) {
+        return ContainerItems.definition(ContainerItems.create(type)).title();
     }
 
     @Test

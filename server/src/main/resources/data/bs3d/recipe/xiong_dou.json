@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "S": "minecraft:string",
-    "R": "minecraft:red_wool"
+    "R": "#minecraft:wool"
   },
   "pattern": [
     "S S",

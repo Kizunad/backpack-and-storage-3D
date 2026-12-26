@@ -23,6 +23,8 @@
       "dev.kizuna.backpack3d.gametest.WornAccessoriesGameTest",
       "dev.kizuna.backpack3d.gametest.RestyledBagsKeepSavesGameTest",
       "dev.kizuna.backpack3d.gametest.WornLidGameTest",
+      "dev.kizuna.backpack3d.gametest.WearPositionGameTest",
+      "dev.kizuna.backpack3d.gametest.BagGuideGameTest",
       "dev.kizuna.backpack3d.gametest.NpcEquipmentGameTest"
     ]
   },

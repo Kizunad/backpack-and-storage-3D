@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "S": "minecraft:string",
-    "W": "minecraft:red_wool",
+    "W": "#minecraft:wool",
     "G": "minecraft:gold_nugget"
   },
   "pattern": [

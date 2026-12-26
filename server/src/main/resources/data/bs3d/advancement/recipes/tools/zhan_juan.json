@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:white_wool"
+            "items": "#minecraft:wool"
           }
         ]
       },

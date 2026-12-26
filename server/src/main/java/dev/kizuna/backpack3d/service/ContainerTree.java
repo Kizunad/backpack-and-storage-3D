@@ -34,6 +34,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Wearable;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WearableSlot;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -755,9 +756,10 @@ public final class ContainerTree {
     private void validateEquipment() {
         // 胸前、背后各一个独立位置；腰部挂包按数量限制，连续角度不折回四个固定槽位。
         // 整圈腰带不占腰部名额，另限条数。
-        Set<Mount> torso = new HashSet<>();
-        int waistCount = 0;
-        int ringCount = 0;
+        // 新穿的一件总在 roots 末尾，先遇到的就是占着位置的那件，拒绝原因里报它的名字。
+        Map<Mount, Node> torso = new HashMap<>();
+        List<String> waist = new ArrayList<>();
+        Node ring = null;
         for (Node node : roots) {
             if (node.grounded || node.playerSlot >= 0) {
                 continue;
@@ -771,20 +773,22 @@ public final class ContainerTree {
                         || node.angle >= ContainerItems.FULL_CIRCLE_DEGREES) {
                     throw new IllegalArgumentException("腰部角度必须位于 [0,360)");
                 }
-                if (node.type.waistRing()) {
-                    ringCount++;
+                if (!node.type.waistRing()) {
+                    waist.add(node.type.title());
+                } else if (ring != null) {
+                    throw new IllegalArgumentException("腰上已经系着" + ring.type.title() + "，要先解下");
                 } else {
-                    waistCount++;
+                    ring = node;
                 }
-            } else if (!torso.add(node.mount)) {
-                throw new IllegalArgumentException("这个胸背位置已有容器");
+                continue;
+            }
+            Node holder = torso.putIfAbsent(node.mount, node);
+            if (holder != null) {
+                throw new IllegalArgumentException(torsoTaken(holder));
             }
         }
-        if (waistCount > waistLimit) {
-            throw new IllegalArgumentException("腰部最多挂 " + waistLimit + " 件挂包，腰带不算在内");
-        }
-        if (ringCount > ContainerItems.MAX_WAIST_RINGS) {
-            throw new IllegalArgumentException("腰带只能系一条");
+        if (waist.size() > waistLimit) {
+            throw new IllegalArgumentException(waistFull(waist));
         }
         validateWearableLayers();
         Set<String> accessoryLayers = new HashSet<>();
@@ -793,6 +797,21 @@ public final class ContainerTree {
                 throw new IllegalArgumentException("挂件位置已有挂件：" + AccessoryLayers.label(node.type.layer()));
             }
         }
+    }
+
+    private static String torsoTaken(Node holder) {
+        String title = holder.type.title();
+        if (holder.mount == Mount.TORSO_BACK) {
+            return "背上已经背着" + title + "，要先脱下";
+        }
+        return (holder.type.sling() ? "胸前已经斜挎着" : "胸前已经挂着") + title + "，要先脱下";
+    }
+
+    private String waistFull(List<String> titles) {
+        // 末尾一件是这次要挂的，不算占着位置的；上限为 0 时没有别的可报。
+        String held = String.join("、", titles.subList(0, titles.size() - 1));
+        String limit = "最多挂 " + waistLimit + " 件，腰带不算在内";
+        return held.isEmpty() ? "腰间" + limit : "腰间已经挂着" + held + "，" + limit;
     }
 
     private void validateWearableLayers() {

@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.CustomValue;
@@ -26,6 +27,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -60,6 +63,33 @@ public final class ContainerRecipeGameTest {
         context.succeed();
     }
 
+    @GameTest
+    public void woolAndDyeOfAnyColourCraftTheSameBag(GameTestHelper context) {
+        // 用户 12-26：配方不认羊毛颜色。凡是收羊毛或染料的格子，每种颜色都要合得出同一件，也不能被别的包抢走。
+        int coloured = 0;
+        for (Identifier item : items()) {
+            ResourceKey<Recipe<?>> recipe = ResourceKey.create(Registries.RECIPE, item);
+            var manager = context.getLevel().getServer().getRecipeManager();
+            Recipe<?> declared = manager.byKey(recipe).orElseThrow().value();
+            for (TagKey<Item> tag : List.of(ItemTags.WOOL, ItemTags.DYES)) {
+                if (declared.placementInfo().ingredients().stream().noneMatch(ingredient -> accepts(ingredient, tag))) {
+                    continue;
+                }
+                coloured++;
+                for (Holder<Item> colour : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
+                    assertCrafts(context, recipe, item, ingredient -> accepts(ingredient, tag)
+                            ? new ItemStack(colour) : firstItem(ingredient));
+                }
+            }
+        }
+        context.assertTrue(coloured > 0, "没有一份配方用到羊毛或染料，这条用例没测到东西");
+        context.succeed();
+    }
+
+    private static boolean accepts(Ingredient ingredient, TagKey<Item> tag) {
+        return ingredient.items().anyMatch(item -> item.is(tag));
+    }
+
     private static List<Identifier> items() {
         // 本模组登记的全部物品；地上背包只是方块，不算物品。
         List<Identifier> items = new ArrayList<>();
@@ -72,11 +102,16 @@ public final class ContainerRecipeGameTest {
     }
 
     private static void assertCrafts(GameTestHelper context, ResourceKey<Recipe<?>> recipe, Identifier item) {
-        // 用配方自己每格的第一种材料摆满工作台：原版选中的必须是这份配方，不能被原版配方抢走。
+        assertCrafts(context, recipe, item, ContainerRecipeGameTest::firstItem);
+    }
+
+    private static void assertCrafts(GameTestHelper context, ResourceKey<Recipe<?>> recipe, Identifier item,
+            Function<Ingredient, ItemStack> material) {
+        // 每格照给定的选料摆满工作台（缺省取第一种）：原版选中的必须是这份配方，不能被原版配方抢走。
         var level = context.getLevel();
         var manager = level.getServer().getRecipeManager();
         RecipeHolder<?> declared = manager.byKey(recipe).orElseThrow(() -> new IllegalStateException("没有配方：" + item));
-        CraftingInput grid = grid(declared.value());
+        CraftingInput grid = grid(declared.value(), material);
         RecipeHolder<CraftingRecipe> chosen = manager.getRecipeFor(RecipeType.CRAFTING, grid, level)
                 .orElseThrow(() -> new IllegalStateException("工作台摆好料也合不出：" + item));
         context.assertTrue(chosen.id().equals(recipe), item + " 的料被别的配方选中：" + chosen.id());
@@ -84,16 +119,16 @@ public final class ContainerRecipeGameTest {
         context.assertTrue(BuiltInRegistries.ITEM.getKey(result.getItem()).equals(item), item + " 合出了 " + result);
     }
 
-    private static CraftingInput grid(Recipe<?> recipe) {
+    private static CraftingInput grid(Recipe<?> recipe, Function<Ingredient, ItemStack> material) {
         // 有序配方照原形状摆；无序配方把各样材料依次排进三乘三格子。
         if (recipe instanceof ShapedRecipe shaped) {
             List<ItemStack> slots = shaped.getIngredients().stream()
-                    .map(ingredient -> ingredient.map(ContainerRecipeGameTest::firstItem).orElse(ItemStack.EMPTY))
+                    .map(ingredient -> ingredient.map(material).orElse(ItemStack.EMPTY))
                     .toList();
             return CraftingInput.of(shaped.getWidth(), shaped.getHeight(), slots);
         }
         List<ItemStack> slots = new ArrayList<>(recipe.placementInfo().ingredients().stream()
-                .map(ContainerRecipeGameTest::firstItem).toList());
+                .map(material).toList());
         while (slots.size() < GRID_SIDE * GRID_SIDE) {
             slots.add(ItemStack.EMPTY);
         }

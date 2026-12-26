@@ -7,6 +7,12 @@
     {
       "type": "minecraft:plain_message",
       "contents": {
+        "translate": "guide.bs3d.bags.size_note"
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
         "translate": "guide.bs3d.bags.fit.back"
       }
     },
@@ -20,7 +26,7 @@
           "translate": "item.bs3d.zhu_bei_lou",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×3×3  "
             },
             {
               "translate": "item.bs3d.zhu_bei_lou.description"
@@ -39,7 +45,7 @@
           "translate": "item.bs3d.shu_ji",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.shu_ji.description"
@@ -58,7 +64,7 @@
           "translate": "item.bs3d.mu_bei_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.mu_bei_xiang.description"
@@ -77,7 +83,7 @@
           "translate": "item.bs3d.bao_fu",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×2  "
             },
             {
               "translate": "item.bs3d.bao_fu.description"
@@ -96,7 +102,7 @@
           "translate": "item.bs3d.you_bu_xing_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×4  "
             },
             {
               "translate": "item.bs3d.you_bu_xing_nang.description"
@@ -115,7 +121,7 @@
           "translate": "item.bs3d.lie_hu_bei_jia",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.lie_hu_bei_jia.description"
@@ -134,7 +140,7 @@
           "translate": "item.bs3d.yao_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×3  "
             },
             {
               "translate": "item.bs3d.yao_xiang.description"
@@ -153,7 +159,7 @@
           "translate": "item.bs3d.cao_bei_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×1×3  "
             },
             {
               "translate": "item.bs3d.cao_bei_nang.description"
@@ -172,7 +178,7 @@
           "translate": "item.bs3d.niu_pi_bei_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×3×4  "
             },
             {
               "translate": "item.bs3d.niu_pi_bei_nang.description"
@@ -191,7 +197,7 @@
           "translate": "item.bs3d.tie_gu_bei_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×3×3  "
             },
             {
               "translate": "item.bs3d.tie_gu_bei_xiang.description"
@@ -210,7 +216,7 @@
           "translate": "item.bs3d.zhan_juan",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×2×2  "
             },
             {
               "translate": "item.bs3d.zhan_juan.description"
@@ -229,7 +235,7 @@
           "translate": "item.bs3d.teng_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×3  "
             },
             {
               "translate": "item.bs3d.teng_xiang.description"
@@ -248,7 +254,7 @@
           "translate": "item.bs3d.xing_jun_bei_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.xing_jun_bei_nang.description"
@@ -267,7 +273,7 @@
           "translate": "item.bs3d.zhai_bei_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×4  "
             },
             {
               "translate": "item.bs3d.zhai_bei_nang.description"
@@ -286,7 +292,7 @@
           "translate": "item.bs3d.liang_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×3  "
             },
             {
               "translate": "item.bs3d.liang_dai.description"
@@ -305,7 +311,7 @@
           "translate": "item.bs3d.gu_jia_bei_lou",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×3×4  "
             },
             {
               "translate": "item.bs3d.gu_jia_bei_lou.description"
@@ -324,7 +330,7 @@
           "translate": "item.bs3d.xiu_kuang_bei_jia",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×2×4  "
             },
             {
               "translate": "item.bs3d.xiu_kuang_bei_jia.description"
@@ -343,7 +349,7 @@
           "translate": "item.bs3d.za_pi_xing_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.za_pi_xing_nang.description"
@@ -368,7 +374,7 @@
           "translate": "item.bs3d.bu_kua_bao",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×2  "
             },
             {
               "translate": "item.bs3d.bu_kua_bao.description"
@@ -387,7 +393,7 @@
           "translate": "item.bs3d.shu_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×1×2  "
             },
             {
               "translate": "item.bs3d.shu_dai.description"
@@ -406,7 +412,7 @@
           "translate": "item.bs3d.da_lian",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×3  "
             },
             {
               "translate": "item.bs3d.da_lian.description"
@@ -425,7 +431,7 @@
           "translate": "item.bs3d.pi_kua_bao",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×2  "
             },
             {
               "translate": "item.bs3d.pi_kua_bao.description"
@@ -444,7 +450,7 @@
           "translate": "item.bs3d.wang_dou",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×2  "
             },
             {
               "translate": "item.bs3d.wang_dou.description"
@@ -463,7 +469,7 @@
           "translate": "item.bs3d.kua_lan",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×2  "
             },
             {
               "translate": "item.bs3d.kua_lan.description"
@@ -482,7 +488,7 @@
           "translate": "item.bs3d.po_bu_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×2  "
             },
             {
               "translate": "item.bs3d.po_bu_dai.description"
@@ -507,7 +513,7 @@
           "translate": "item.bs3d.an_qi_xiong_gua",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×1×2  "
             },
             {
               "translate": "item.bs3d.an_qi_xiong_gua.description"
@@ -526,7 +532,7 @@
           "translate": "item.bs3d.xiong_dou",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×2  "
             },
             {
               "translate": "item.bs3d.xiong_dou.description"
@@ -545,7 +551,7 @@
           "translate": "item.bs3d.pi_wei_qun",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×1×2  "
             },
             {
               "translate": "item.bs3d.pi_wei_qun.description"
@@ -564,7 +570,7 @@
           "translate": "item.bs3d.pi_nang_xiong_gua",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×1×2  "
             },
             {
               "translate": "item.bs3d.pi_nang_xiong_gua.description"
@@ -589,7 +595,7 @@
           "translate": "item.bs3d.he_bao",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×1  "
             },
             {
               "translate": "item.bs3d.he_bao.description"
@@ -608,7 +614,7 @@
           "translate": "item.bs3d.qian_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×2×1  "
             },
             {
               "translate": "item.bs3d.qian_dai.description"
@@ -627,7 +633,7 @@
           "translate": "item.bs3d.huo_lian_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×1  "
             },
             {
               "translate": "item.bs3d.huo_lian_dai.description"
@@ -646,7 +652,7 @@
           "translate": "item.bs3d.yu_lou",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×2  "
             },
             {
               "translate": "item.bs3d.yu_lou.description"
@@ -665,7 +671,7 @@
           "translate": "item.bs3d.yao_hu_lu",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×2  "
             },
             {
               "translate": "item.bs3d.yao_hu_lu.description"
@@ -684,7 +690,7 @@
           "translate": "item.bs3d.zhen_xian_bao",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×1  "
             },
             {
               "translate": "item.bs3d.zhen_xian_bao.description"
@@ -703,7 +709,7 @@
           "translate": "item.bs3d.zhu_tong",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×2  "
             },
             {
               "translate": "item.bs3d.zhu_tong.description"
@@ -722,7 +728,7 @@
           "translate": "item.bs3d.pi_yao_nang",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×2  "
             },
             {
               "translate": "item.bs3d.pi_yao_nang.description"
@@ -741,7 +747,7 @@
           "translate": "item.bs3d.mao_pi_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×2  "
             },
             {
               "translate": "item.bs3d.mao_pi_dai.description"
@@ -760,7 +766,7 @@
           "translate": "item.bs3d.niu_jiao_tong",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×2  "
             },
             {
               "translate": "item.bs3d.niu_jiao_tong.description"
@@ -779,7 +785,7 @@
           "translate": "item.bs3d.herb_pouch",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×2×2  "
             },
             {
               "translate": "item.bs3d.herb_pouch.description"
@@ -798,7 +804,7 @@
           "translate": "item.bs3d.ore_sack",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×2  "
             },
             {
               "translate": "item.bs3d.ore_sack.description"
@@ -817,7 +823,7 @@
           "translate": "item.bs3d.water_skin",
           "extra": [
             {
-              "text": "  "
+              "text": "  1×1×2  "
             },
             {
               "translate": "item.bs3d.water_skin.description"
@@ -836,7 +842,7 @@
           "translate": "item.bs3d.moisture_guard",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×1  "
             },
             {
               "translate": "item.bs3d.moisture_guard.description"
@@ -855,7 +861,7 @@
           "translate": "item.bs3d.coin_box",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×1  "
             },
             {
               "translate": "item.bs3d.coin_box.description"
@@ -874,7 +880,7 @@
           "translate": "item.bs3d.ku_teng_yao_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×1  "
             },
             {
               "translate": "item.bs3d.ku_teng_yao_dai.description"
@@ -899,7 +905,7 @@
           "translate": "item.bs3d.duo_dai_yao_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  4×1×1  "
             },
             {
               "translate": "item.bs3d.duo_dai_yao_dai.description"
@@ -918,7 +924,7 @@
           "translate": "item.bs3d.chan_yao",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×1×1  "
             },
             {
               "translate": "item.bs3d.chan_yao.description"
@@ -937,7 +943,7 @@
           "translate": "item.bs3d.ping_tao_yao_dai",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×1×1  "
             },
             {
               "translate": "item.bs3d.ping_tao_yao_dai.description"
@@ -962,7 +968,7 @@
           "translate": "item.bs3d.shi_he",
           "extra": [
             {
-              "text": "  "
+              "text": "  2×2×3  "
             },
             {
               "translate": "item.bs3d.shi_he.description"
@@ -981,7 +987,7 @@
           "translate": "item.bs3d.ti_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×2  "
             },
             {
               "translate": "item.bs3d.ti_xiang.description"
@@ -1000,7 +1006,7 @@
           "translate": "item.bs3d.zhu_shu_xiang",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×2×4  "
             },
             {
               "translate": "item.bs3d.zhu_shu_xiang.description"
@@ -1019,7 +1025,7 @@
           "translate": "item.bs3d.bei_lou",
           "extra": [
             {
-              "text": "  "
+              "text": "  3×3×3  "
             },
             {
               "translate": "item.bs3d.bei_lou.description"

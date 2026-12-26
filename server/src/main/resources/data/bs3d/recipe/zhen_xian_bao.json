@@ -4,7 +4,7 @@
   "key": {
     "S": "minecraft:string",
     "I": "minecraft:iron_nugget",
-    "W": "minecraft:green_wool"
+    "W": "#minecraft:wool"
   },
   "pattern": [
     "SIS",

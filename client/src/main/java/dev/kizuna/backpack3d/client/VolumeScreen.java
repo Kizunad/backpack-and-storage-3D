@@ -14,6 +14,7 @@ import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Phase;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Placement;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.PlayerSlotStack;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Size;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Transfer;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
 import dev.kizuna.inventoryui.client.VanillaHudHidden;
 import dev.kizuna.inventoryui.theme.ThemeTokens;
@@ -54,6 +55,8 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     private static final int MIN_WINDOW_WIDTH = 158;
     private static final int MIN_WINDOW_HEIGHT = 180;
     private static final int RESTORE_WIDTH = 70;
+    /** 被拒原因直接写在画面上的时长；帮助面板里的「当前状态」照旧一直留着。 */
+    private static final float REJECTION_SECONDS = 4;
     private static final int DRAG_THRESHOLD_SQUARED_PIXELS = 9;
     private static final float NANOS_PER_SECOND = 1_000_000_000f;
     private static final float MAX_FRAME_SECONDS = 0.05f;
@@ -100,6 +103,9 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     private double pressX;
     private double pressY;
     private long frameTime;
+    private Transfer seenTransfer;
+    private String rejection = "";
+    private float rejectionLeft;
     private final Runnable exit;
     private final OpenKeyHold openKeyHold = new OpenKeyHold();
     /** 这是按打开背包键开出来的独立页，不是工作台里的窗口；只有独立页能切回简化视图。 */
@@ -199,11 +205,43 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
         }
         refreshSelection();
         drawScene(context, mouseX, mouseY);
+        drawRejection(context, seconds);
         help.draw(context, font, width, mouseX, mouseY, status());
         drawViewSwitch(context, mouseX, mouseY);
         super.extractRenderState(context, mouseX, mouseY, delta);
         drawItemTooltip(context, mouseX, mouseY);
         player.drawEquipmentMenu(context, new Rect(0, TOP, width, height - TOP), mouseX, mouseY);
+    }
+
+    private void drawRejection(GuiGraphicsExtractor context, float seconds) {
+        // 每次被拒显示一回；打开界面以前留下的旧回执不翻出来。
+        Transfer transfer = module.state().getTransfer();
+        if (!transfer.equals(seenTransfer)) {
+            boolean fresh = seenTransfer != null && !transfer.getOperation().isEmpty();
+            seenTransfer = transfer;
+            rejection = fresh && transfer.getPhase() == Phase.REJECTED ? transfer.getDetail() : "";
+            rejectionLeft = REJECTION_SECONDS;
+        }
+        rejectionLeft -= seconds;
+        if (rejection.isEmpty() || rejectionLeft <= 0) {
+            return;
+        }
+        // 放在人物头顶、容器窗口左边，折行不压到窗口。
+        int left = MARGIN;
+        int top = MARGIN + font.lineHeight + GAP;
+        int available = (int) (width * WINDOW_START_RATIO) - left - GAP - TEXT_INSET * 2;
+        List<String> lines = HelpTextWrap.wrap(rejection, available, font::width);
+        int textWidth = lines.stream().mapToInt(font::width).max().orElse(0);
+        int lineHeight = font.lineHeight + 1;
+        int right = left + textWidth + TEXT_INSET * 2;
+        int bottom = top + lines.size() * lineHeight + TEXT_INSET * 2;
+        context.fill(left, top, right, bottom, color(ThemeTokens.PANEL));
+        context.outline(left, top, right - left, bottom - top, color(ThemeTokens.INPUT_ERROR));
+        int y = top + TEXT_INSET;
+        for (String line : lines) {
+            context.text(font, line, left + TEXT_INSET, y, color(ThemeTokens.INPUT_ERROR), false /* shadow */);
+            y += lineHeight;
+        }
     }
 
     private void refreshSelection() {

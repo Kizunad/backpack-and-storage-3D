@@ -4,7 +4,7 @@
   "key": {
     "S": "minecraft:stick",
     "P": "#minecraft:planks",
-    "D": "minecraft:red_dye"
+    "D": "#minecraft:dyes"
   },
   "pattern": [
     "S S",

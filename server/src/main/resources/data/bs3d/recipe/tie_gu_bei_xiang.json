@@ -5,7 +5,7 @@
     "P": "#minecraft:planks",
     "I": "minecraft:iron_ingot",
     "C": "minecraft:chest",
-    "D": "minecraft:black_dye"
+    "D": "#minecraft:dyes"
   },
   "pattern": [
     "PIP",

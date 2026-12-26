@@ -3,7 +3,7 @@
   "category": "equipment",
   "key": {
     "W": "#minecraft:wool",
-    "D": "minecraft:blue_dye",
+    "D": "#minecraft:dyes",
     "S": "minecraft:string"
   },
   "pattern": [
