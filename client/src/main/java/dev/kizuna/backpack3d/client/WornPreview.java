@@ -326,6 +326,11 @@ public final class WornPreview {
             return;
         }
         animations = animation;
+        // 命中缓存是上一帧画的；这期间离开清单的包（地上的走远了、身上的掉了）先剔掉，否则按它查开合动画会空指针。
+        transforms.keySet().retainAll(animations.keySet());
+        if (!transforms.containsKey(hovered)) {
+            hovered = "";
+        }
         mouseX = mx;
         mouseY = my;
         interactive = input;

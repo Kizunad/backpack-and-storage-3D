@@ -91,6 +91,17 @@ loom {
             vmArg "-Dbs3d.lidshots=${project.findProperty('lidShots') ?: ''}"
             programArgs '--username', 'LidShot', '--width', '1280', '--height', '720'
         }
+        // 三维页开着时画着的包消失，页面不能崩。每次用新的 -PclienttestRunDir。
+        // 任务名叫 runClientTest 才会被派到第二台编译机；以后别的场景也从这里走，用 -PclienttestScene 点名。
+        clientTest {
+            client()
+            source sourceSets.clientTest
+            runDir project.findProperty('clienttestRunDir') ?: '../build/clienttest-gone'
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
+            vmArg "-Dbs3d.clienttest=${project.findProperty('clienttestScene') ?: 'gone'}"
+            programArgs '--username', 'BagGone', '--width', '1280', '--height', '720'
+        }
         // 帮助面板里的立体示范：每次用新的 -PhelpDemoRun，新目录新世界。
         clientHelpDemos {
             client()
@@ -127,6 +138,13 @@ tasks.named('runClientBagShots') {
 tasks.named('runClientLidShots') {
     doFirst {
         def directory = file(project.findProperty('clienttestRunDir') ?: 'build/clienttest-lid')
+        directory.mkdirs()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
+    }
+}
+tasks.named('runClientTest') {
+    doFirst {
+        def directory = file(project.findProperty('clienttestRunDir') ?: '../build/clienttest-gone')
         directory.mkdirs()
         new File(directory, 'options.txt').text = 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nlang:zh_cn\n'
     }
