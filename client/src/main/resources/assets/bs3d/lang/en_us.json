@@ -18,9 +18,9 @@
   "item.bs3d.ore_sack": "Ore Sack",
   "item.bs3d.ore_sack.description": "A cloth sack with a reinforced leather base, worn at the waist.",
   "item.bs3d.water_skin": "Waterskin",
-  "item.bs3d.water_skin.description": "A hide waterskin with a bone stopper; currently stores items, not fluid.",
+  "item.bs3d.water_skin.description": "A flat hide pouch closed with a bone stopper, hung at the waist to carry small things.",
   "item.bs3d.moisture_guard": "Moss Wrapped Pouch",
-  "item.bs3d.moisture_guard.description": "A moss wrapped pouch; its appearance grants no preservation effect.",
+  "item.bs3d.moisture_guard.description": "A little cloth bundle wrapped in moss and corded shut, worn at the waist to carry small things.",
   "item.bs3d.coin_box": "Bone Coin Box",
   "item.bs3d.coin_box.description": "A wooden waist box with an iron clasp for small items.",
   "item.bs3d.ku_teng_yao_dai": "Withered Vine Belt",
@@ -192,5 +192,9 @@
   "item.bs3d.shi_he": "Food Box",
   "item.bs3d.shi_he.description": "Three-tiered lacquered box with a carrying handle.",
   "item.bs3d.ti_xiang": "Bamboo Carry Case",
-  "item.bs3d.ti_xiang.description": "Square woven bamboo case with a handle and a hasp."
+  "item.bs3d.ti_xiang.description": "Square woven bamboo case with a handle and a hasp.",
+  "item.bs3d.zhu_shu_xiang": "Scholar's Travelling Rack",
+  "item.bs3d.zhu_shu_xiang.description": "An examinee's bamboo rack with an oilcloth canopy and a small lamp at the front.",
+  "item.bs3d.bei_lou": "Forager's Basket",
+  "item.bs3d.bei_lou.description": "A wide open basket of coarse bamboo with shoots, mushrooms and ferns, a billhook hung on its side."
 }

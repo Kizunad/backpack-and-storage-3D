@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "minecraft:bamboo",
+    "W": "#minecraft:wool",
+    "C": "minecraft:chest",
+    "L": "minecraft:lantern"
+  },
+  "pattern": [
+    "BWB",
+    "BCB",
+    "BLB"
+  ],
+  "result": {
+    "id": "bs3d:zhu_shu_xiang"
+  }
+}

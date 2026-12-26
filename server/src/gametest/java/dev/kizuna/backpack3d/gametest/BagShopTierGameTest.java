@@ -48,7 +48,7 @@ public final class BagShopTierGameTest {
         List<Tier> tiers = tiers();
         Set<Identifier> newBags = containers(NEW_BAGS);
         Set<Identifier> firstBags = containers(FIRST_BAGS);
-        context.assertTrue(newBags.size() == 40, "新背包清单应是 40 种，读到 " + newBags.size());
+        context.assertTrue(newBags.size() == 42, "新背包清单应是 42 种，读到 " + newBags.size());
         context.assertTrue(firstBags.size() == 10, "最早的收纳应是 10 种，读到 " + firstBags.size());
 
         Set<Identifier> listed = new HashSet<>();

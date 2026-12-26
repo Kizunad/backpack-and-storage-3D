@@ -989,6 +989,44 @@
           ]
         }
       }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:zhu_shu_xiang"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.zhu_shu_xiang",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.zhu_shu_xiang.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "bs3d:bei_lou"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.bs3d.bei_lou",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.bs3d.bei_lou.description"
+            }
+          ]
+        }
+      }
     }
   ]
 }

@@ -48,6 +48,10 @@ loom {
             // 每次用新的 -PgametestRun 名，新目录新世界，旧局的日志和世界原样留着。
             runDir "../build/gametest/${project.rootProject.findProperty('gametestRun') ?: 'manual'}"
             vmArg '-Dfabric-api.gametest'
+            // 只跑一部分：-PgametestFilter='*:bag_shop_tier_game_test_*'；不写就全跑。
+            if (project.rootProject.hasProperty('gametestFilter')) {
+                vmArg "-Dfabric-api.gametest.filter=${project.rootProject.property('gametestFilter')}"
+            }
             vmArg '-Dfabric-api.gametest.report-file=results/gametest.xml'
         }
     }

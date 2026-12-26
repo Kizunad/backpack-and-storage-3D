@@ -1,15 +1,23 @@
 package dev.kizuna.backpack3d.gametest;
 
+import com.google.protobuf.ByteString;
 import dev.kizuna.backpack3d.api.NpcAppearance;
 import dev.kizuna.backpack3d.api.NpcEquipment;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
+import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornModel;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -42,11 +50,9 @@ public final class NpcEquipmentGameTest {
         context.assertValueEqual(before.withoutAccessories().size(), 2, "远处不画挂件，只剩背囊和披风");
         context.assertTrue(before.models().getFirst().getMount() == Mount.TORSO_BACK, "背囊没有挂在背后");
 
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, npc.registryAccess());
-        npc.saveWithoutId(output);
+        CompoundTag saved = save(npc);
         npc.discard();
-        var input = TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(),
-                output.buildResult());
+        var input = TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), saved);
         var loaded = (Mob) EntityType.create(EntityTypes.VILLAGER, input, context.getLevel(), EntitySpawnReason.LOAD)
                 .orElseThrow();
         context.assertTrue(NpcEquipment.appearance(loaded) == null, "外观不该写进存档，应在进世界时重算");
@@ -82,6 +88,38 @@ public final class NpcEquipmentGameTest {
         context.succeed();
     }
 
+    @GameTest
+    public void pieceOfARemovedAddonIsSkippedButKeptInTheSave(GameTestHelper context) throws IOException {
+        // 穿着的披风所属附属被卸掉：读身上装备不抛异常、别的照列，存档里那件原样留着，换别的件也不会把它冲掉。
+        Mob npc = npc(context);
+        dress(npc);
+        CompoundTag saved = save(npc);
+        npc.discard();
+        var attachments = saved.getCompoundOrEmpty("fabric:attachments");
+        var worn = SavedInventory.parseFrom(attachments.getByteArray("bs3d:npc_worn").orElseThrow()).toBuilder();
+        var gone = new CompoundTag();
+        gone.putString("id", "removed_addon:cape");
+        gone.putInt("count", 1);
+        var bytes = new ByteArrayOutputStream();
+        NbtIo.write(gone, new DataOutputStream(bytes));
+        ByteString unknown = ByteString.copyFrom(bytes.toByteArray());
+        worn.getWornWearablesBuilder(0).setStackNbt(unknown);
+        attachments.putByteArray("bs3d:npc_worn", worn.build().toByteArray());
+
+        var input = TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), saved);
+        var loaded = (Mob) EntityType.create(EntityTypes.VILLAGER, input, context.getLevel(), EntitySpawnReason.LOAD)
+                .orElseThrow();
+        context.getLevel().addFreshEntity(loaded);
+        var pieces = NpcEquipment.worn(loaded);
+        context.assertValueEqual(pieces.size(), 2, "读得出来的件数");
+        NpcEquipment.replaceWearables(loaded, Map.of(pieces.getFirst().id(), ItemStack.EMPTY));
+        var kept = SavedInventory.parseFrom(save(loaded).getCompoundOrEmpty("fabric:attachments")
+                .getByteArray("bs3d:npc_worn").orElseThrow());
+        context.assertTrue(kept.getWornWearables(0).getStackNbt().equals(unknown), "读不出来的那件从存档里丢了");
+        loaded.discard();
+        context.succeed();
+    }
+
     @GameTest(maxTicks = HAND_TICKS * 4)
     public void weaponInHandLeavesItsCase(GameTestHelper context) {
         Mob npc = npc(context);
@@ -104,6 +142,12 @@ public final class NpcEquipmentGameTest {
         npc.setNoAi(true /* noAi */);
         npc.setNoGravity(true /* noGravity */);
         return npc;
+    }
+
+    private static CompoundTag save(LivingEntity npc) {
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, npc.registryAccess());
+        npc.saveWithoutId(output);
+        return output.buildResult();
     }
 
     private static void dress(LivingEntity npc) {

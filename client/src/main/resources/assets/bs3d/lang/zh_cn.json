@@ -20,9 +20,9 @@
   "item.bs3d.ore_sack": "矿石袋",
   "item.bs3d.ore_sack.description": "皮底加固的粗布袋，可沿腰环调整位置。",
   "item.bs3d.water_skin": "水囊",
-  "item.bs3d.water_skin.description": "带骨塞的兽皮囊；当前作为普通收纳容器使用。",
+  "item.bs3d.water_skin.description": "兽皮缝的扁囊，口上塞着骨塞，挂在腰间装小件东西。",
   "item.bs3d.moisture_guard": "防潮包",
-  "item.bs3d.moisture_guard.description": "覆苔捆绳的小布包；防潮外观不提供额外保鲜效果。",
+  "item.bs3d.moisture_guard.description": "裹着青苔、用绳捆紧的小布包，挂在腰间装小件东西。",
   "item.bs3d.coin_box": "骨币匣",
   "item.bs3d.coin_box.description": "带铁搭扣的腰挂木匣，适合小件物品。",
   "item.bs3d.ku_teng_yao_dai": "枯藤腰带",
@@ -192,5 +192,9 @@
   "item.bs3d.shi_he": "食盒",
   "item.bs3d.shi_he.description": "三层漆木提盒，提梁。",
   "item.bs3d.ti_xiang": "竹提箱",
-  "item.bs3d.ti_xiang.description": "竹编方箱，提手、搭扣。"
+  "item.bs3d.ti_xiang.description": "竹编方箱，提手、搭扣。",
+  "item.bs3d.zhu_shu_xiang": "竹书箱",
+  "item.bs3d.zhu_shu_xiang.description": "赶考书生的竹架背笈，油布顶篷，篷前挂一盏小灯。",
+  "item.bs3d.bei_lou": "山货背篓",
+  "item.bs3d.bei_lou.description": "粗篾编的敞口大背篓，装着春笋、菌子和蕨，边上别一把柴刀。"
 }

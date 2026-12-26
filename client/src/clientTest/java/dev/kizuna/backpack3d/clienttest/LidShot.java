@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -62,7 +63,13 @@ public final class LidShot implements FabricClientGameTest {
             new Shot("bu_kua_bao", Mount.TORSO_FRONT, 0.22, 0.8, 0.12, 1.4, 1.25, 1.3),
             // 背囊从背后左斜侧。
             new Shot("niu_pi_bei_nang", Mount.TORSO_BACK, 0, 1.3, -0.25, 1.45, 1.75, -2.2),
-            new Shot("zhu_bei_lou", Mount.TORSO_BACK, 0, 1.2, -0.3, 1.25, 1.5, -2.0));
+            new Shot("zhu_bei_lou", Mount.TORSO_BACK, 0, 1.2, -0.3, 1.25, 1.5, -2.0),
+            // 竹书箱顶篷高过头顶，镜头退远：开盖时篷的前沿抬起、整片往后掀，灯竖直垂着。山货背篓敞口，没有开合片段，应当一直不动。
+            new Shot("zhu_shu_xiang", Mount.TORSO_BACK, 0, 1.75, -0.2, 2.5, 2.2, -3.5),
+            new Shot("bei_lou", Mount.TORSO_BACK, 0, 1.2, -0.3, 1.25, 1.5, -2.0));
+    /** 点了名就只拍这几件，两名玩家那段也不拍；空着全拍。 */
+    private static final List<String> ONLY =
+            Stream.of(System.getProperty("bs3d.lidshots", "").split(",")).filter(id -> !id.isBlank()).toList();
     // 甲站在乙正前方，脸朝乙偏一点，让左胯前的挎包露出来。
     private static final double JIA_AHEAD = 2.6;
     private static final double JIA_ASIDE = 0.3;
@@ -100,6 +107,9 @@ public final class LidShot implements FabricClientGameTest {
             context.runOnClient(client -> hud(client, false));
             context.waitFor(client -> module().ready());
             for (Shot shot : SHOTS) {
+                if (!ONLY.isEmpty() && !ONLY.contains(shot.id())) {
+                    continue;
+                }
                 host.runOnServer(server -> wearOnly(server, shot));
                 context.waitFor(client -> worn(shot) != null);
                 context.runOnClient(client -> frame(client, shot));
@@ -113,6 +123,22 @@ public final class LidShot implements FabricClientGameTest {
                 context.runOnClient(client -> CloseCamera.pose = null);
             }
             host.runOnServer(LidShot::strip);
+            if (!ONLY.isEmpty()) {
+                // 点名补拍：末尾把这几件放进快捷栏，拍一张看图标，不拍两名玩家那段。
+                host.runOnServer(LidShot::hotbar);
+                context.runOnClient(client -> {
+                    client.options.setCameraType(CameraType.FIRST_PERSON);
+                    hud(client, true);
+                });
+                context.waitFor(client -> !client.player.getInventory().getItem(ONLY.size() - 1).isEmpty());
+                context.waitTicks(SETTLE_TICKS);
+                frames += film(context, shots, "icons", 1);
+                Path icons = shots.resolve("icons-000.png");
+                context.waitFor(client -> Files.exists(icons));
+                watchdog();
+                System.out.println("BS3D_LID_SHOTS_OK frames=" + frames);
+                return;
+            }
 
             // 两名玩家：乙（本机）第一人称看甲开包。
             UUID jia = host.computeOnServer(LidShot::placeJia);
@@ -271,6 +297,13 @@ public final class LidShot implements FabricClientGameTest {
                 .clearWorn()
                 .addWorn(wornContainer(ContainerItems.create(shot.type()), shot.mount(), player))
                 .build());
+    }
+
+    private static void hotbar(MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        for (int slot = 0; slot < ONLY.size(); slot++) {
+            player.getInventory().setItem(slot, ContainerItems.create(Identifier.fromNamespaceAndPath("bs3d", ONLY.get(slot))));
+        }
     }
 
     private static void strip(MinecraftServer server) {

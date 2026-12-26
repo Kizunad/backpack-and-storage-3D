@@ -87,6 +87,8 @@ loom {
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
             vmArg '-Dbs3d.clienttest=lid'
+            // 只拍其中几件：-PlidShots=zhu_shu_xiang,bei_lou；不写就全拍（含两名玩家那段）。
+            vmArg "-Dbs3d.lidshots=${project.findProperty('lidShots') ?: ''}"
             programArgs '--username', 'LidShot', '--width', '1280', '--height', '720'
         }
         // 帮助面板里的立体示范：每次用新的 -PhelpDemoRun，新目录新世界。

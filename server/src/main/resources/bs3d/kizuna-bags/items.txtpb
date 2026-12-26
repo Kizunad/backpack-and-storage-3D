@@ -613,3 +613,31 @@ items {
     asset { file: "models/TiXiang.bbmodel" }
   }
 }
+
+items {
+  id: "bs3d:zhu_shu_xiang"
+  description_translation_key: "item.bs3d.zhu_shu_xiang.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 2600}' }
+  container {
+    title: "竹书箱"
+    model: "bs3d:zhu_shu_xiang"
+    inside { width: 3 height: 4 depth: 2 }
+    outside { width: 3 height: 4 depth: 3 }
+    mounts: TORSO_BACK
+    asset { file: "models/ZhuShuXiang.bbmodel" }
+  }
+}
+
+items {
+  id: "bs3d:bei_lou"
+  description_translation_key: "item.bs3d.bei_lou.description"
+  optional_fields { id: "bs3d_weights:weight" json: '{"grams": 1400}' }
+  container {
+    title: "山货背篓"
+    model: "bs3d:bei_lou"
+    inside { width: 3 height: 3 depth: 3 }
+    outside { width: 3 height: 3 depth: 4 }
+    mounts: TORSO_BACK
+    asset { file: "models/BeiLou.bbmodel" }
+  }
+}
