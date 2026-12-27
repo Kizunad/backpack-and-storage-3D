@@ -7,7 +7,11 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.visitors.CollectFields;
+import net.minecraft.nbt.visitors.FieldSelector;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import java.io.*;
 import java.security.MessageDigest;
@@ -123,6 +127,20 @@ public final class StackCodec {
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
+    }
+
+    /** 只读物品 id，组件和内层物品一概跳过；先按种类筛再决定要不要 {@link #decode}。 */
+    public static Identifier itemId(ByteString bytes) {
+        var field = new CollectFields(new FieldSelector(StringTag.TYPE, "id"));
+        try {
+            NbtIo.parse(new DataInputStream(bytes.newInput()), field, NbtAccounter.create(Messages.MAX_NBT_MEMORY_BYTES));
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+        if (field.getResult() instanceof CompoundTag tag) {
+            return Identifier.parse(tag.getStringOr("id", ""));
+        }
+        throw new IllegalArgumentException("无效物品 NBT");
     }
 
     public static ByteString fingerprint(ByteString bytes) {

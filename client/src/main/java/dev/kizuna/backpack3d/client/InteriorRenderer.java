@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * 三维格子、真实物品和鼠标命中共用相机及可见层范围。
@@ -220,7 +221,10 @@ public final class InteriorRenderer {
         var world = new Matrix4f(matrices.last().pose());
         collectCellHits(world, size);
         collectItemHits(world, module, container.getId());
-        Cell hover =
+        // 指着没满的同种物品时是并进去，不再另显示一个空位落点。
+        Item merge = preview == null ? null
+                : mergeTarget(module, module.stack(preview.getId()), preview.getId(), mouseX, mouseY);
+        Cell hover = merge != null ? null :
                 placementAt(
                         module.state().getItemsList(),
                         container.getId(),
@@ -239,6 +243,7 @@ public final class InteriorRenderer {
                         selected,
                         preview,
                         hover,
+                        merge,
                         orientation,
                         !turnable);
         context.guiRenderState.addPicturesInPictureState(
@@ -301,6 +306,9 @@ public final class InteriorRenderer {
         }
         if (frame.preview() == null) {
             drawCellHover(matrices, collector, frame.hover());
+        }
+        if (frame.merge() != null) {
+            wire(matrices, collector, visibleFrom(frame.merge()), visibleTo(frame.merge()), color(ThemeTokens.ACCENT));
         }
         drawPreview(
                 matrices,
@@ -565,6 +573,25 @@ public final class InteriorRenderer {
     }
 
     /**
+     * 指针下那件是没满的同种物品时返回它：松手就并进去，格子坐标用它自己的那一格。
+     * 指着的是自己、别的物品、已经满了的一组，或没指着物品时返回 null。
+     *
+     * @param moving 正在搬的那一组
+     * @param movingId 正在搬的那一组的实例 ID；不是内景里的物品时传空串
+     */
+    public Item mergeTarget(VolumeModule module, ItemStack moving, String movingId, double x, double y) {
+        String id = itemAt(x, y);
+        if (id.isEmpty() || id.equals(movingId) || moving.isEmpty()) {
+            return null;
+        }
+        ItemStack held = module.stack(id);
+        if (held.getCount() >= held.getMaxStackSize() || !ItemStack.isSameItemSameComponents(held, moving)) {
+            return null;
+        }
+        return module.state().getItemsList().stream().filter(item -> item.getId().equals(id)).findFirst().orElse(null);
+    }
+
+    /**
      * 上一帧里这件物品画在哪：可见体积八个角投影的中心，GUI 局部坐标。没画出来（不在可见层、不在这件容器里）返回 null。
      * 中心可能被前面的物品挡住，要点它之前用 {@link #itemAt} 核对。
      */
@@ -702,6 +729,7 @@ public final class InteriorRenderer {
             String selected,
             Item preview,
             Cell hover,
+            Item merge,
             int orientation,
             boolean fixed) {}
 

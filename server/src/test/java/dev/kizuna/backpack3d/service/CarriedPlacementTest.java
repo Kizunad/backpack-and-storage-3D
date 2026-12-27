@@ -42,6 +42,8 @@ class CarriedPlacementTest {
     /** 更长的夹具物品：三格长，灵草囊哪个方向都放不下。 */
     private static final Size POLE = Volumes.size(3, 1, 1);
     private static final int POUCH_CELLS = 4;
+    /** 占满格子要用整组：不满的同种物品会并到一格里。 */
+    private static final int FULL_STACK = 64;
     private static final String CARRIED_FULL = "随身容器里放不下";
     private final TransferService service = new TransferService(this::size);
 
@@ -143,7 +145,7 @@ class CarriedPlacementTest {
                 worn(TestContainers.POUCH, Mount.WAIST_RIGHT_FRONT), worn(TestContainers.BASKET, Mount.TORSO_BACK));
         String pouch = bag(account, TestContainers.POUCH);
         for (int index = 0; index < POUCH_CELLS; index++) {
-            account.inventory.set(0, new ItemStack(Items.APPLE));
+            account.inventory.set(0, new ItemStack(Items.APPLE, FULL_STACK));
             service.commit(account, carried(account, 0).setPreferred(pouch).build());
         }
         account.inventory.set(0, new ItemStack(Items.BREAD));
@@ -176,7 +178,7 @@ class CarriedPlacementTest {
                 worn(TestContainers.POUCH, Mount.WAIST_LEFT_FRONT));
         var order = new ArrayList<Mount>();
         for (int index = 0; index < POUCH_CELLS * 2 + 1; index++) {
-            account.inventory.set(0, new ItemStack(Items.APPLE));
+            account.inventory.set(0, new ItemStack(Items.APPLE, FULL_STACK));
             var before = stored(account.data).stream().map(Item::getId).toList();
             service.commit(account, carried(account, 0).build());
             Item added = stored(account.data).stream()

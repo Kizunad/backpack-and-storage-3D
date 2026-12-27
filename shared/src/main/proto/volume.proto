@@ -100,7 +100,9 @@ message MoveRequest {
   int64 revision = 3;
   string item = 4; // 已存物品 ID；从原版存入、换手或穿脱装备时为空。
   string target = 5; // 容器实例 UUID；player 表示原版槽位，worn 表示装备到身体。
+  // 手动放置的格子。这一格被没满的同种物品占着时并进去，并不完的留在来源；别的占用照旧拒绝。
   Cell cell = 6;
+  // 由服务端找位置（target=carried 也是）：先补满没满的同种物品，剩下的再找空位，没有空位的留在来源。
   bool auto_place = 7;
   int32 player_slot = 8; // 原版槽号：主背包 0..35，盔甲 36..39，副手 40。
   bytes stack_fingerprint = 9; // 原版来源栈的 SHA-256，服务器在开始和提交时对拍，不传 NBT。

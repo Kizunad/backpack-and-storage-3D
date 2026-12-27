@@ -162,6 +162,12 @@ CreativeModeTabEvents.modifyOutputEvent(ContainerItems.TAB).register(entries -> 
 
 容器物品的 UUID 和内容属于保存契约。集成方应移动真实 ItemStack，不能复用同一 UUID 创建多份库存；嵌套限制和字段说明见[通信契约](Protocol.md)。
 
+2026-12-26 未发布源码增加 `dev.kizuna.backpack3d.api.WornPouches`，给自带写前日志的附属（货币结算）读写挂在腰上的小袋：
+
+- `cells(player, types, contents)`：正挂在腰上、类型合 `types` 的袋子，逐格列出空格和装着 `contents` 所认物品的单位格（`PouchCell(container, x, y, z, stack)`，`stack` 是副本）。装着别的东西的格不列；塞在别的包里、拿在手里、放在地上的不算。
+- `image(player, inventory, cells)`：算出「原版格换成 `inventory`、这些袋格换成 `cells`」以后的整份随身存档，经过与正常转移相同的身份、容量和占层校验，不合就抛 `IllegalArgumentException`。不改真实库存。随身容器有变化时修订号加一。
+- `restore(player, data)`：换入 `image` 给出的存档并发一次装备变更。调用方先把同一份 `Image.inventory` 写进原版格。玩家文件比附属流水旧时，重登可以照流水里的存档补。
+
 ## 地面容器接入
 
 注册的容器物品共用潜行右键放置入口；可穿戴类型使用同一份模型资产，不可穿戴类型使用注册物品的原版模型。`GroundBagBlockEntity` 只承载公开外观，禁止向它塞入另一份权威库存。地面目录、访问权、距离检查与跨文件恢复由 `GroundInventory` 管理，物品树和即时转移仍复用 `ContainerTree` 与 `TransferService`。

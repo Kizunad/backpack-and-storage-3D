@@ -40,6 +40,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** 一次事务的容器树副本；所有内容最终写回所属的真实容器物品，禁止跨物品悬挂库存。 */
 public final class ContainerTree {
+    private static final String CARRIED_FULL = "随身容器里放不下";
     private final Map<String, Node> nodes = new LinkedHashMap<>();
     private final Set<String> itemIds = new HashSet<>();
     private final List<Node> roots = new ArrayList<>();
@@ -353,6 +356,8 @@ public final class ContainerTree {
                 Entry entry = node.entries.get(index);
                 if (entry.item.getId().equals(itemId)) {
                     node.entries.remove(index);
+                    int position = index;
+                    entry.origin = rest -> node.entries.add(position, rest);
                     return entry;
                 }
             }
@@ -392,6 +397,48 @@ public final class ContainerTree {
         throw new IllegalArgumentException("物品已不存在");
     }
 
+    /** 腰上袋子的一个单位格换成 stack（空栈为清空）；格里原来是同种物品时沿用它的实例 UUID，换了别的物品才新发一个。 */
+    void setUnit(String containerId, Cell cell, ItemStack stack) {
+        Node node = node(containerId);
+        if (node.parent != null || node.playerSlot >= 0 || node.grounded || !node.type.waist()) {
+            throw new IllegalArgumentException("袋子没有挂在腰上");
+        }
+        if (stack.getCount() > stack.getMaxStackSize() || ContainerItems.definition(stack) != null
+                || WearableItems.definition(stack) != null || AccessoryItems.definition(stack) != null) {
+            throw new IllegalArgumentException("小袋的单位格只收不超堆叠的普通物品");
+        }
+        String itemId = UUID.randomUUID().toString();
+        for (Entry entry : node.entries) {
+            if (!Volumes.overlaps(entry.item.getCell(), entry.item.getSize(), cell, Volumes.UNIT)) {
+                continue;
+            }
+            if (entry.container != null || entry.wearable != null || entry.accessory != null
+                    || !entry.item.getSize().equals(Volumes.UNIT)) {
+                throw new IllegalArgumentException("这一格装着别的东西");
+            }
+            if (StackCodec.decode(entry.item.getStackNbt(), registries).getItem() == stack.getItem()) {
+                itemId = entry.item.getId();
+            }
+            node.entries.remove(entry);
+            break;
+        }
+        if (stack.isEmpty()) {
+            return;
+        }
+        List<Item> items = node.entries.stream().map(value -> value.item).toList();
+        if (!Volumes.fits(items, node.id, node.type.inside(), cell, Volumes.UNIT, "")) {
+            throw new IllegalArgumentException("袋子没有这一格");
+        }
+        node.entries.add(new Entry(Item.newBuilder()
+                .setId(itemId)
+                .setContainer(node.id)
+                .setCell(cell)
+                .setSize(Volumes.UNIT)
+                .setBaseSize(Volumes.UNIT)
+                .setStackNbt(StackCodec.encode(stack, registries))
+                .build(), null, null));
+    }
+
     private static Node root(Node node) {
         Node root = node;
         while (root.parent != null) {
@@ -412,7 +459,9 @@ public final class ContainerTree {
                 .setBaseSize(storedSize)
                 .setSize(storedSize)
                 .build();
-        return new Entry(item, source.container(), source.wearable(), source.accessory());
+        Entry entry = new Entry(item, source.container(), source.wearable(), source.accessory());
+        entry.origin = rest -> inventory.set(slot, stack(rest));
+        return entry;
     }
 
     private PlayerSource takePlayerSource(int slot, ItemStack stack, String itemId, Size size) {
@@ -450,6 +499,10 @@ public final class ContainerTree {
                 : pack(entry.container);
     }
 
+    /**
+     * 放进指定的容器。指定了格子、那一格又被没满的同种物品占着时并进去；自动寻位先补满这件容器里没满的同种物品，再找空位。
+     * 并不完又没有空位的那部分退回来源；一个都放不进去时整笔拒绝。
+     */
     public void place(Entry entry, MoveRequest request) {
         // 先沿目标父链拒绝自身和子孙，再计算真实三维占格；体积更大时不能靠嵌套绕过。
         Node target = node(request.getTarget());
@@ -461,36 +514,109 @@ public final class ContainerTree {
         Size base = Volumes.baseSize(entry.item);
         int orientation = request.getOrientation();
         Size rotated = OrthogonalRotation.size(base, orientation);
-        List<Item> items = target.entries.stream().map(value -> value.item).toList();
-        Cell cell = request.getCell();
         if (request.getAutoPlace()) {
             // 自动寻位：位置由服务器定；允许试遍朝向时朝向也由服务器定。
-            Fit fit = firstFit(target, base, orientation, request.getAnyOrientation());
-            if (fit == null) {
-                throw new IllegalArgumentException(target.type.title() + "里放不下");
+            Filled filled = topUp(entry, target.entries);
+            if (filled != Filled.ALL) {
+                Fit fit = firstFit(target, base, orientation, request.getAnyOrientation());
+                settle(entry, target, fit, filled, target.type.title() + "里放不下");
             }
-            cell = fit.cell();
-            orientation = fit.orientation();
-            rotated = OrthogonalRotation.size(base, orientation);
+            return;
         }
-        if (!Volumes.fits(items, target.id, target.type.inside(), cell, rotated, "")) {
-            if (request.getAutoPlace()) {
-                throw new IllegalArgumentException(target.type.title() + "里放不下");
-            }
+        Cell cell = request.getCell();
+        List<Item> items = target.entries.stream().map(value -> value.item).toList();
+        if (Volumes.fits(items, target.id, target.type.inside(), cell, rotated, "")) {
+            put(entry, target, new Fit(cell, orientation));
+            return;
+        }
+        Entry held = occupant(target, cell);
+        if (held == null || !sameKind(held, entry)) {
             throw new IllegalArgumentException("目标格被占用或空间不足");
         }
-        if (entry.item.getContainer().equals(target.id)
-                && entry.item.getCell().equals(cell)
-                && entry.item.getOrientation() == orientation) {
+        switch (topUp(entry, List.of(held))) {
+            case NONE -> throw new IllegalArgumentException("这一组已经满了");
+            case PART -> entry.origin.accept(entry);
+            case ALL -> { }
+        }
+    }
+
+    private static Entry occupant(Node target, Cell cell) {
+        for (Entry entry : target.entries) {
+            if (Volumes.overlaps(entry.item.getCell(), entry.item.getSize(), cell, Volumes.UNIT)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private boolean sameKind(Entry first, Entry second) {
+        return first.plain() && second.plain() && ItemStack.isSameItemSameComponents(stack(first), stack(second));
+    }
+
+    /** 要存的这一组并进已有的同种物品以后还剩多少。 */
+    private enum Filled { NONE, PART, ALL }
+
+    private Filled topUp(Entry entry, List<Entry> candidates) {
+        // 占格只看物品种类，不随数量变，并进去的那组格位、朝向和实例 UUID 都不动；清单里的 max_count 就是物品自己的堆叠上限。
+        if (!entry.plain()) {
+            return Filled.NONE;
+        }
+        ItemStack moving = stack(entry);
+        int before = moving.getCount();
+        for (Entry held : candidates) {
+            if (!held.plain()) {
+                continue;
+            }
+            ItemStack stack = stack(held);
+            int count = Math.min(stack.getMaxStackSize() - stack.getCount(), moving.getCount());
+            if (count <= 0 || !ItemStack.isSameItemSameComponents(stack, moving)) {
+                continue;
+            }
+            stack.grow(count);
+            held.item = held.item.toBuilder().setStackNbt(StackCodec.encode(stack, registries)).build();
+            moving.shrink(count);
+            if (moving.isEmpty()) {
+                return Filled.ALL;
+            }
+        }
+        if (moving.getCount() == before) {
+            return Filled.NONE;
+        }
+        entry.item = entry.item.toBuilder().setStackNbt(StackCodec.encode(moving, registries)).build();
+        return Filled.PART;
+    }
+
+    private void settle(Entry entry, Node target, Fit fit, Filled filled, String refusal) {
+        // 已经并掉一部分、剩下的没有别处可去：留在来源，不算失败。
+        if (filled == Filled.PART && (fit == null || isAt(entry, target, fit))) {
+            entry.origin.accept(entry);
+            return;
+        }
+        if (fit == null) {
+            throw new IllegalArgumentException(refusal);
+        }
+        put(entry, target, fit);
+    }
+
+    private static boolean isAt(Entry entry, Node target, Fit fit) {
+        return entry.item.getContainer().equals(target.id)
+                && entry.item.getCell().equals(fit.cell())
+                && entry.item.getOrientation() == fit.orientation();
+    }
+
+    /** 放到已经核过放得下的位置。 */
+    private static void put(Entry entry, Node target, Fit fit) {
+        if (isAt(entry, target, fit)) {
             throw new IllegalArgumentException("物品已经位于此处");
         }
+        Size base = Volumes.baseSize(entry.item);
         entry.item =
                 entry.item.toBuilder()
                         .setContainer(target.id)
-                        .setCell(cell)
+                        .setCell(fit.cell())
                         .setBaseSize(base)
-                        .setSize(rotated)
-                        .setOrientation(orientation)
+                        .setSize(OrthogonalRotation.size(base, fit.orientation()))
+                        .setOrientation(fit.orientation())
                         .build();
         if (entry.container != null) {
             entry.container.parent = target;
@@ -513,6 +639,7 @@ public final class ContainerTree {
     /**
      * 存进随身容器，位置由服务器定。先试 request.preferred 那件（玩家设成「优先存入」的），
      * 再按身上根容器的固定先后：腰挂按腰角从正前起，然后胸前，最后背后（和简化面板从上到下的顺序一样）。
+     * 先按这个顺序补满各件容器（连同里面的子容器）里没满的同种物品，剩下的再找空位；找不到空位时剩下的退回来源。
      * 每件容器先试 request.orientation；request.any_orientation 时放不下再依次试其余朝向。不读取客户端切片范围。
      */
     public void placeCarried(Entry entry, MoveRequest request) {
@@ -529,19 +656,30 @@ public final class ContainerTree {
                 .sorted(CarriedOrder.comparing(node -> node.mount, node -> node.angle))
                 .filter(node -> !targets.contains(node))
                 .forEach(targets::add);
-        for (Node target : targets) {
-            Fit fit = firstFit(target, base, request.getOrientation(), request.getAnyOrientation());
-            if (fit == null) {
-                continue;
-            }
-            place(entry, MoveRequest.newBuilder()
-                    .setTarget(target.id)
-                    .setOrientation(fit.orientation())
-                    .setCell(fit.cell())
-                    .build());
+        List<Entry> held = new ArrayList<>();
+        targets.forEach(target -> collectEntries(target, held));
+        Filled filled = topUp(entry, held);
+        if (filled == Filled.ALL) {
             return;
         }
-        throw new IllegalArgumentException("随身容器里放不下");
+        for (Node target : targets) {
+            Fit fit = firstFit(target, base, request.getOrientation(), request.getAnyOrientation());
+            if (fit != null) {
+                settle(entry, target, fit, filled, CARRIED_FULL);
+                return;
+            }
+        }
+        settle(entry, null, null, filled, CARRIED_FULL);
+    }
+
+    private static void collectEntries(Node node, List<Entry> result) {
+        // 先这件容器自己的，再它里面的子容器。
+        result.addAll(node.entries);
+        for (Entry entry : node.entries) {
+            if (entry.container != null) {
+                collectEntries(entry.container, result);
+            }
+        }
     }
 
     /** 找到的位置和用的朝向。 */
@@ -662,7 +800,12 @@ public final class ContainerTree {
                 .setBaseSize(size)
                 .setSize(size)
                 .build();
-        return new Entry(item, null, null);
+        Entry entry = new Entry(item, null, null);
+        entry.origin = rest -> {
+            contents.set(ref.getSlot(), stack(rest));
+            AccessoryItems.setContents(node.stack, contents, registries);
+        };
+        return entry;
     }
 
     /** 整栈放进身上挂件的一格：过滤不合、种类不同或放不下都拒绝，不拆分。 */
@@ -1190,6 +1333,10 @@ public final class ContainerTree {
         private final Node container;
         private final WearableNode wearable;
         private final AccessoryNode accessory;
+        // 只并进去一部分时，把剩下的放回取出它的地方；身上脱下的装备不会合并，用不到。
+        private Consumer<Entry> origin = rest -> {
+            throw new IllegalStateException("这个来源收不回剩下的物品");
+        };
 
         Entry(Item item, Node container) {
             this(item, container, null);
@@ -1212,6 +1359,11 @@ public final class ContainerTree {
 
         public Item item() {
             return item;
+        }
+
+        /** 不是容器、穿戴物或挂件，可以和同种物品叠在一起。 */
+        private boolean plain() {
+            return container == null && wearable == null && accessory == null;
         }
     }
 

@@ -10,6 +10,7 @@
       "dev.kizuna.backpack3d.clienttest.AccessoryStripShot",
       "dev.kizuna.backpack3d.clienttest.WornModelShot",
       "dev.kizuna.backpack3d.clienttest.QuickAccessoryFirst",
+      "dev.kizuna.backpack3d.clienttest.StackMergeShot",
       "dev.kizuna.backpack3d.clienttest.HelpDemoRecording",
       "dev.kizuna.backpack3d.clienttest.BagShot",
       "dev.kizuna.backpack3d.clienttest.LidShot",

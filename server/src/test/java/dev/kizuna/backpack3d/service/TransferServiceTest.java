@@ -97,7 +97,8 @@ class TransferServiceTest {
         // 腰挂满了才尝试胸背；自动寻位使用完整容量并保持选定朝向。
         final int pouchCells = 4;
         for (int index = 0; index < pouchCells; index++) {
-            account.inventory.set(0, new ItemStack(Items.APPLE));
+            // 整组才各占一格，不满的会并到一起。
+            account.inventory.set(0, new ItemStack(Items.APPLE, 64));
             service.commit(account, deposit(POUCH));
         }
         account.inventory.set(0, new ItemStack(Items.IRON_SWORD));
@@ -119,7 +120,8 @@ class TransferServiceTest {
         // 指定模型目标不能偷偷改投其他容器；失败必须保留完整源栈。
         final int pouchCells = 4;
         for (int index = 0; index < pouchCells; index++) {
-            account.inventory.set(0, new ItemStack(Items.APPLE));
+            // 整组才各占一格，不满的会并到一起。
+            account.inventory.set(0, new ItemStack(Items.APPLE, 64));
             service.commit(account, deposit(POUCH));
         }
         var original = new ItemStack(Items.IRON_SWORD);
@@ -228,7 +230,7 @@ class TransferServiceTest {
     @Test
     void fullTargetNeverRemovesSource() throws IOException {
         for (int index = 0; index < 4; index++) {
-            account.inventory.set(0, new ItemStack(Items.STONE));
+            account.inventory.set(0, new ItemStack(Items.STONE, 64));
             service.commit(account, deposit(POUCH));
         }
         account.inventory.set(0, new ItemStack(Items.APPLE));

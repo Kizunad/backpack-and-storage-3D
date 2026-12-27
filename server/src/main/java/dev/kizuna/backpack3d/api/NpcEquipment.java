@@ -140,7 +140,8 @@ public final class NpcEquipment {
     private static ItemStack readable(ByteString stackNbt, HolderLookup.Provider registries) {
         try {
             return StackCodec.decode(stackNbt, registries);
-        } catch (IllegalArgumentException unknown) {
+        } catch (RuntimeException unreadable) {
+            // 认不出的物品抛 IllegalArgumentException，截断或损坏的 NBT 抛 UncheckedIOException 或原版的 NBT 异常。
             // 载入重算外观时已经警告过，这里每刻都可能走到，不再写日志。
             return ItemStack.EMPTY;
         }
@@ -209,8 +210,8 @@ public final class NpcEquipment {
         NpcAppearance next = null;
         try {
             next = NpcWorn.appearance(saved(npc), npc.getMainHandItem(), npc.registryAccess());
-        } catch (IllegalArgumentException failure) {
-            // 装它的附属卸掉以后，存档里的物品认不出来：这个生物照常在，只是身上不画，存档原样留着。
+        } catch (RuntimeException failure) {
+            // 装它的附属卸掉，或存档里的物品坏了：这个生物照常在，只是身上不画，存档原样留着。
             LOG.warn("{} 身上的装备读不出来，不画", npc, failure);
         }
         if (next == null) {

@@ -89,6 +89,24 @@ class GroundTransferTest {
     }
 
     @Test
+    void sameItemsTopUpInAGroundBagAndTheRestStaysInHand() throws IOException {
+        // 灵草囊四格占满，钻石差 4 个满：再存 10 个，并进 4 个，6 个留在原来的槽里，两边一起提交。
+        String id = groundBag();
+        for (var stack : java.util.List.of(new ItemStack(Items.DIAMOND, 60), new ItemStack(Items.STONE),
+                new ItemStack(Items.DIRT), new ItemStack(Items.SAND), new ItemStack(Items.DIAMOND, 10))) {
+            account.inventory.set(0, stack);
+            service.commit(account, deposit(id));
+        }
+        assertEquals(6, account.inventory.get(0).getCount());
+        assertEquals(4, contents(id).getItemsCount());
+        assertEquals(64, StackCodec.decode(contents(id).getItems(0).getStackNbt(), TestRegistries.VANILLA).getCount());
+        assertEquals(5, account.data.getRevision());
+        var full = deposit(id);
+        assertThrows(IllegalArgumentException.class, () -> service.commit(account, full));
+        assertEquals(6, account.inventory.get(0).getCount());
+    }
+
+    @Test
     void groundRootIsNotAWornOrVanillaSlotAndCannotBeTakenThroughMove() {
         String id = groundBag();
         var tree = new ContainerTree(TestRegistries.VANILLA, account.data, account.inventory, account.ground);

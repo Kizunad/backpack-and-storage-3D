@@ -6,6 +6,7 @@ import dev.kizuna.backpack3d.api.NpcEquipment;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
+import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Mount;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.WornModel;
@@ -90,19 +91,30 @@ public final class NpcEquipmentGameTest {
 
     @GameTest
     public void pieceOfARemovedAddonIsSkippedButKeptInTheSave(GameTestHelper context) throws IOException {
-        // 穿着的披风所属附属被卸掉：读身上装备不抛异常、别的照列，存档里那件原样留着，换别的件也不会把它冲掉。
+        // 穿着的披风所属附属被卸掉。
+        var gone = new CompoundTag();
+        gone.putString("id", "removed_addon:cape");
+        gone.putInt("count", 1);
+        var bytes = new ByteArrayOutputStream();
+        NbtIo.write(gone, new DataOutputStream(bytes));
+        unreadablePieceIsSkippedButKept(context, ByteString.copyFrom(bytes.toByteArray()));
+    }
+
+    @GameTest
+    public void pieceWithTruncatedDataIsSkippedButKeptInTheSave(GameTestHelper context) throws IOException {
+        // 存档坏了，物品数据只剩前半截。
+        ByteString whole = StackCodec.encode(WearableItems.create(CAPE), context.getLevel().registryAccess());
+        unreadablePieceIsSkippedButKept(context, whole.substring(0, whole.size() / 2));
+    }
+
+    /** 披风的数据换成读不出来的：读身上装备不抛异常、别的照列，存档里那件原样留着，换别的件也不会把它冲掉。 */
+    private static void unreadablePieceIsSkippedButKept(GameTestHelper context, ByteString unknown) throws IOException {
         Mob npc = npc(context);
         dress(npc);
         CompoundTag saved = save(npc);
         npc.discard();
         var attachments = saved.getCompoundOrEmpty("fabric:attachments");
         var worn = SavedInventory.parseFrom(attachments.getByteArray("bs3d:npc_worn").orElseThrow()).toBuilder();
-        var gone = new CompoundTag();
-        gone.putString("id", "removed_addon:cape");
-        gone.putInt("count", 1);
-        var bytes = new ByteArrayOutputStream();
-        NbtIo.write(gone, new DataOutputStream(bytes));
-        ByteString unknown = ByteString.copyFrom(bytes.toByteArray());
         worn.getWornWearablesBuilder(0).setStackNbt(unknown);
         attachments.putByteArray("bs3d:npc_worn", worn.build().toByteArray());
 

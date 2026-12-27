@@ -598,8 +598,17 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
 
     private void drop(String target, double x, double y) {
         var item = selectedModel();
+        if (item == null || module.busy()) {
+            return;
+        }
+        var held = interiors.get(target).mergeTarget(module, module.stack(selected), selected, x, y);
+        if (held != null) {
+            // 松在没满的同种物品上：并进去，并不完的由服务端留在来源。
+            place(target, held.getCell());
+            return;
+        }
         var cell = cellAt(target, x, y);
-        if (item == null || cell == null || module.busy()) {
+        if (cell == null) {
             return;
         }
         var size = OrthogonalRotation.size(Volumes.baseSize(item), orientation);
@@ -618,6 +627,10 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
             hint = I18n.get("bs3d.place.blocked");
             return;
         }
+        place(target, cell);
+    }
+
+    private void place(String target, Cell cell) {
         if (selectedPlayerStack != null) {
             module.deposit(selectedPlayerStack, target, cell, false, orientation);
         } else {
@@ -835,11 +848,13 @@ public final class VolumeScreen extends Screen implements VanillaHudHidden {
     }
 
     private void clickItem(String container, double x, double y) {
-        // 有选中物品时，空格或修改过的姿态表示确认放置；否则选择鼠标下的物品。
+        // 有选中物品时，空格、修改过的姿态或没满的同种物品表示确认放置；否则选择鼠标下的物品。
         String hitItem = interiors.get(container).itemAt(x, y);
         Item selectedItem = selectedModel();
         boolean rotated = selectedItem != null && orientation != selectedItem.getOrientation();
-        if (!selected.isEmpty() && (hitItem.isEmpty() || rotated)) {
+        boolean merges = !selected.isEmpty()
+                && interiors.get(container).mergeTarget(module, module.stack(selected), selected, x, y) != null;
+        if (!selected.isEmpty() && (hitItem.isEmpty() || rotated || merges)) {
             drop(container, x, y);
             return;
         }

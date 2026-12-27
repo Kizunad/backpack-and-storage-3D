@@ -32,6 +32,10 @@ public final class InventoryAccess {
         } catch (IllegalArgumentException unavailable) {
             return false;
         }
+        if (!candidate.cursor().isEmpty()) {
+            // 这个入口只有整组收下和一个不收两种结果，补满同种物品以后还剩的也算放不下。
+            return false;
+        }
         account.commit(candidate.data(), candidate.inventory());
         stack.setCount(0);
         return true;
@@ -231,6 +235,7 @@ public final class InventoryAccess {
         private final ServerPlayer player;
         private final GroundAccount account;
         private final Map<String, ItemStack> originalGround;
+        private final ItemStack originalCursor;
         private Map<String, ItemStack> ground;
 
         private CursorTransaction(ServerPlayer player) {
@@ -239,6 +244,7 @@ public final class InventoryAccess {
             account = cursorAccount(player);
             originalGround = account.ground();
             ground = originalGround;
+            originalCursor = player.containerMenu.getCarried().copy();
         }
 
         public ItemStack exchange(CursorTransfer.Request request) {
@@ -265,12 +271,18 @@ public final class InventoryAccess {
             return candidate.moved();
         }
 
+        /** 光标空了，或者只是原来光标上那组并掉一部分剩下的；从地面取到光标上的不算。 */
+        private boolean leftOver(ItemStack cursor) {
+            return cursor.isEmpty() || ItemStack.isSameItemSameComponents(cursor, originalCursor)
+                    && cursor.getCount() <= originalCursor.getCount();
+        }
+
         public void commit() {
             // 原版菜单先完成最终落点，再用现有地面日志同时提交玩家与地面库存。
             if (sameGround(ground, originalGround)) {
                 return;
             }
-            if (!player.containerMenu.getCarried().isEmpty()) {
+            if (!leftOver(player.containerMenu.getCarried())) {
                 throw new IllegalArgumentException("请为地面物品选择最终落点");
             }
             try {
