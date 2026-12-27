@@ -1,8 +1,10 @@
 package dev.kizuna.backpack3d.server;
 
 import dev.kizuna.backpack3d.api.AccessoryAppearance;
+import dev.kizuna.backpack3d.api.WearableModels;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.WaistHangs;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.Messages;
 import dev.kizuna.backpack3d.protocol.StackCodec;
@@ -210,11 +212,16 @@ final class WornEquipmentSync {
     private static void addWearables(EquipmentAppearance.Builder appearance,
                                       SavedInventory saved, HolderLookup.Provider registries) {
         // 旁观者只接收类型及每段挂点，实例 UUID、自定义名称和完整栈始终只发给本人。
+        List<ItemStack> hanging = new ArrayList<>();
         for (var worn : saved.getWornWearablesList()) {
             var stack = StackCodec.decode(worn.getStackNbt(), registries);
             var type = WearableItems.definition(stack);
             if (type == null) {
                 throw new IllegalArgumentException("存档含未注册的穿戴物品");
+            }
+            if (type.waistHang() != null) {
+                hanging.add(stack);
+                continue;
             }
             for (var slot : type.slots()) {
                 WornModel model = WornModel.newBuilder()
@@ -223,6 +230,23 @@ final class WornEquipmentSync {
                         .build();
                 appearance.addModels(model);
             }
+        }
+        addWaistHangs(appearance, hanging);
+    }
+
+    private static void addWaistHangs(EquipmentAppearance.Builder appearance, List<ItemStack> hanging) {
+        // 器具照挂包的贴腰方式画：带腰角、不带骨挂点。
+        var angles = WaistHangs.angles(hanging.stream()
+                .map(stack -> WearableItems.definition(stack).waistHang()).toList());
+        for (int index = 0; index < hanging.size(); index++) {
+            ItemStack stack = hanging.get(index);
+            Identifier type = WearableItems.definition(stack).id();
+            appearance.addModels(WornModel.newBuilder()
+                    .setItemType(type.toString())
+                    .setMount(Mount.WAIST_RIGHT_FRONT)
+                    .setWaistAngleDegrees(angles.get(index))
+                    .setModel(WearableModels.variant(type, stack))
+                    .build());
         }
     }
 

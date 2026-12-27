@@ -135,9 +135,7 @@ public final class ItemRegistrations {
         var items = new LinkedHashMap<Identifier, Item>();
         for (Prepared entry : prepared) {
             items.put(entry.id(), registerEntry(entry));
-            if (entry.bundled() != null) {
-                BUNDLED.put(entry.bundled().model(), entry.bundled());
-            }
+            entry.bundled().forEach(bundled -> BUNDLED.put(bundled.model(), bundled));
         }
         LOG.info("{}：已注册 {} 个物品", source, items.size());
         return Map.copyOf(items);
@@ -213,10 +211,10 @@ public final class ItemRegistrations {
                 throw new IllegalArgumentException(location + "：清单内重复物品 ID：" + entry.id());
             }
             // 同一模型只能由一个条目提供资产；其他共用外观的物品省略 asset 即可。
-            BundledModel bundled = entry.bundled();
-            if (bundled != null
-                    && (BUNDLED.containsKey(bundled.model()) || !models.add(bundled.model()))) {
-                throw new IllegalArgumentException(location + "：模型资产重复登记：" + bundled.model());
+            for (BundledModel bundled : entry.bundled()) {
+                if (BUNDLED.containsKey(bundled.model()) || !models.add(bundled.model())) {
+                    throw new IllegalArgumentException(location + "：模型资产重复登记：" + bundled.model());
+                }
             }
             prepared.add(entry);
         }
@@ -244,8 +242,18 @@ public final class ItemRegistrations {
             tab = identifier(location, "creative_tab", entry.getCreativeTab());
         }
         var optional = optionalFields(location, entry.getOptionalFieldsList());
-        BundledModel bundled = prepareKind(location, entry, assetRoot);
-        return new Prepared(id, entry, optional, tab, bundled);
+        var bundled = new ArrayList<BundledModel>();
+        BundledModel own = prepareKind(location, entry, assetRoot);
+        if (own != null) {
+            bundled.add(own);
+        }
+        for (var variant : entry.getWearable().getVariantsList()) {
+            if (variant.hasAsset()) {
+                bundled.add(bundledModel(
+                        location, "wearable.variants", variant.getModel(), variant.getAsset(), assetRoot));
+            }
+        }
+        return new Prepared(id, entry, optional, tab, List.copyOf(bundled));
     }
 
     private static BundledModel prepareKind(String location, ItemEntry entry, Path assetRoot) {
@@ -345,6 +353,21 @@ public final class ItemRegistrations {
         }
         identifier(location, "wearable.model", wearable.getModel());
         WearableLayers.validate(wearable.getSlotsList());
+        waistHang(wearable);
+        for (var variant : wearable.getVariantsList()) {
+            if (!wearable.hasWaistHang()) {
+                throw new IllegalArgumentException(location + "：wearable.variants 只能和 waist_hang 一起写");
+            }
+            identifier(location, "wearable.variants.model", variant.getModel());
+        }
+    }
+
+    private static WaistHangs.Hang waistHang(WearableItem wearable) {
+        if (!wearable.hasWaistHang()) {
+            return null;
+        }
+        var hang = wearable.getWaistHang();
+        return new WaistHangs.Hang(hang.getAngle(), hang.getAlternateAngle());
     }
 
     static AccessoryType accessoryType(String location, ItemEntry entry) {
@@ -498,7 +521,8 @@ public final class ItemRegistrations {
             var wearable = entry.getWearable();
             var definition = new WearableItems.Definition(
                     prepared.id(), wearable.getTitle(), wearable.getModel(), wearable.getSlotsList(),
-                    wearable.getExcludesList());
+                    wearable.getExcludesList(), waistHang(wearable),
+                    wearable.getVariantsList().stream().map(variant -> variant.getModel()).toList());
             item = WearableItems.register(
                     definition,
                     entry.getDescriptionTranslationKey(),
@@ -577,8 +601,8 @@ public final class ItemRegistrations {
             Map<Identifier, JsonObject> optional,
             // 条目所在的创造模式物品栏；清单省略时为 ContainerItems.TAB，hidden_from_creative 时为 null（不进任何栏）。
             Identifier tab,
-            // null 表示没有随 JAR 分发的模型资产。
-            BundledModel bundled) {}
+            // 随 JAR 分发的模型资产，没有时为空；换用模型也在里面。
+            List<BundledModel> bundled) {}
 
     /** 随附属 JAR 分发的模型，路径已校验并解析为清单所在文件系统内的绝对路径。 */
     public record BundledModel(

@@ -211,6 +211,7 @@ public final class ModelAsset {
             }
             // 反射会改变面的正反；UV 随原顶点反序，法线仍按逆转置矩阵变换。
             boolean mirrored = baseMirrored != face.mirrored();
+            int light = LightCoordsUtil.lightCoordsWithEmission(lighting.light(), face.emission());
             for (int vertex = 0; vertex < VERTICES_PER_FACE; vertex++) {
                 int corner = vertex;
                 if (mirrored) {
@@ -221,7 +222,7 @@ public final class ModelAsset {
                         .setColor(paint.red(), paint.green(), paint.blue(), paint.alpha())
                         .setUv(face.uvs()[corner * 2], face.uvs()[corner * 2 + 1])
                         .setOverlay(lighting.overlay())
-                        .setLight(lighting.light())
+                        .setLight(light)
                         .setNormal(base, face.normalX(), face.normalY(), face.normalZ());
             }
         }
@@ -233,7 +234,7 @@ public final class ModelAsset {
      */
     private record BakedFace(
             Identifier texture, float[] positions, float[] uvs, float normalX, float normalY, float normalZ,
-            boolean mirrored) {}
+            boolean mirrored, int emission) {}
 
     private record Baked(BagAnimation.Sample pose, List<BakedFace> faces) {}
 
@@ -267,18 +268,18 @@ public final class ModelAsset {
             }
             boolean mirrored = entry.pose().determinant3x3() < 0;
             for (int face = 0; face < FACE_VERTICES.length; face++) {
-                Face uv = cube.faces().get(face);
-                if (uv == null) {
+                if (cube.faces().get(face) == null) {
                     continue;
                 }
-                faces.add(bakeFace(entry, corners, face, uv, mirrored));
+                faces.add(bakeFace(entry, corners, face, cube, mirrored));
             }
         }
         return new Baked(pose, List.copyOf(faces));
     }
 
     private static BakedFace bakeFace(
-            PoseStack.Pose entry, Vector3f[] corners, int face, Face uv, boolean mirrored) {
+            PoseStack.Pose entry, Vector3f[] corners, int face, Cube cube, boolean mirrored) {
+        Face uv = cube.faces().get(face);
         // 半透明占位保留原模型几何，UV 旋转仅改变贴图四角的对应关系。
         float[][] coords = {
             {uv.u0(), uv.v1()}, {uv.u1(), uv.v1()}, {uv.u1(), uv.v0()}, {uv.u0(), uv.v0()}
@@ -296,7 +297,8 @@ public final class ModelAsset {
             uvs[corner * 2 + 1] = coords[uvCorner][1];
         }
         var normal = entry.transformNormal(NORMALS[face], new Vector3f());
-        return new BakedFace(uv.texture(), positions, uvs, normal.x, normal.y, normal.z, mirrored);
+        return new BakedFace(uv.texture(), positions, uvs, normal.x, normal.y, normal.z,
+                mirrored, cube.emission());
     }
 
     private static String segment(Cube cube) {

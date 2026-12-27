@@ -249,6 +249,8 @@ message WornModel {
   // 主人正开着这只身上容器的界面：观察者在世界里播同一段开盖并停住，变回 false 时合上。只对容器模型有意义；
   // 旧客户端不认这一位，照旧画合着的包。
   bool lid_open = 7;
+  // 腰挂穿戴物此刻换用的模型 ID；空表示照清单里的 model 画。这类物品带 waist_angle_degrees，不带 wearable_slot。
+  string model = 8;
 }
 // 每条事件完整替换一位玩家的外观；本人和原版实体跟踪范围内的观察者接收。
 message EquipmentAppearance {

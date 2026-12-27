@@ -133,3 +133,5 @@ target=carried 表示在随身根容器里自动寻位，不使用地面容器�
 `Account.ground()` 和 `groundRevisions()` 缺省为空，原有个人库存适配器可保留原实现；支持地面容器时必须实现三参数 `commit(data, inventory, ground)` 的联合持久化。`ContainerTree` 新增接收地面根容器 Map 的构造方法，它们不属于原版额外槽位，也不进入 `SavedInventory.worn`。
 
 参阅[接入说明](Getting-Started.md)、[操作说明](Interaction.md)和[验证记录](Validation.md)。
+
+12-26 未发布源码给 `WornModel` 加 `model`（8）：非空时改画这个模型，用于器具按状态换样子；旧客户端读不到，照登记的模型画。

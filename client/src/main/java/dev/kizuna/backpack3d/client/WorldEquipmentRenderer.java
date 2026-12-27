@@ -2,6 +2,7 @@ package dev.kizuna.backpack3d.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.kizuna.backpack3d.item.ContainerItems;
+import dev.kizuna.backpack3d.item.WearableItems;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -27,6 +28,7 @@ final class WorldEquipmentRenderer {
     private static final long STALE_NANOS = 2_000_000_000L;
     private final EquipmentAppearances appearances;
     private final Map<Identifier, ContainerItems.Definition> types = new HashMap<>();
+    private final Map<Identifier, WearableItems.Definition> hangs = new HashMap<>();
     private final Map<String, Lid> lids = new HashMap<>();
     private final Set<String> warned = new HashSet<>();
     private final boolean strict = development();
@@ -35,6 +37,11 @@ final class WorldEquipmentRenderer {
         this.appearances = appearances;
         for (var type : ContainerItems.types().values()) {
             types.put(type.id(), type);
+        }
+        for (var type : WearableItems.types().values()) {
+            if (type.waistHang() != null) {
+                hangs.put(type.id(), type);
+            }
         }
     }
 
@@ -84,6 +91,29 @@ final class WorldEquipmentRenderer {
             }
         }
         prune(now);
+    }
+
+    /** 画挂在腰上的器具。世界和界面预览都走这里；和挂包同一套贴腰变换、跟同一段骨盆。 */
+    void renderHangs(HumanoidRenderState state, PoseStack body, SubmitNodeCollector collector, int light) {
+        if (hangs.isEmpty() || state.isInvisible) {
+            return;
+        }
+        int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
+        for (var worn : appearances.worn(state).models()) {
+            var type = hangs.get(Identifier.tryParse(worn.getItemType()));
+            if (type == null) {
+                continue;
+            }
+            var asset = ModelResources.find(worn.getModel().isEmpty() ? type.model() : worn.getModel());
+            if (asset == null) {
+                continue;
+            }
+            var matrices = ModelAsset.copy(body);
+            WornPreview.applyAttachmentTransforms(matrices, state, worn.getMount());
+            WornModelTransform.apply(matrices, asset, WornModelTransform.Fit.WAIST_HANGING, worn.getMount(),
+                    worn.getWaistAngleDegrees());
+            asset.render(matrices, collector, 0, null, light, overlay);
+        }
     }
 
     /**

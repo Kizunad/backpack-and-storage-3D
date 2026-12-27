@@ -132,6 +132,7 @@ public final class WornPreview {
             var body = ModelAsset.copy(matrices);
             model.body.translateAndRotate(body);
             worldRenderer.render(state, body, collector, light);
+            worldRenderer.renderHangs(state, body, collector, light);
             accessoryRenderer.render(state, model, matrices, collector, light);
         });
         LivingEntityRenderLayerRegistrationCallback.EVENT.register(
@@ -560,13 +561,15 @@ public final class WornPreview {
                 float xRot) {
             // UI 专用动画和世界外观互斥，同一玩家不会被重复绘制两套背包。
             WornPreview preview = state.getData(PREVIEW);
+            var body = ModelAsset.copy(matrices);
+            getParentModel().body.translateAndRotate(body);
             if (preview != null) {
                 preview.renderPreview(matrices, collector, state, getParentModel());
             } else {
-                var body = ModelAsset.copy(matrices);
-                getParentModel().body.translateAndRotate(body);
                 worldRenderer.render(state, body, collector, light);
             }
+            // 器具不能点开，也不参与预览的命中，界面里和世界里画法一样。
+            worldRenderer.renderHangs(state, body, collector, light);
             // 挂件不属于预览的容器动画，界面里的人物和世界里一样按权威外观画在骨上。
             accessoryRenderer.render(state, getParentModel(), matrices, collector, light);
         }

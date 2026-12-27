@@ -96,6 +96,46 @@ public final class InventoryAccess {
                 value -> VolumeServer.RULES.material(value).size());
     }
 
+    /**
+     * 改写身上一件穿戴物的内容（比如熔炉里的料和火候、铁砧的耐久），种类和实例身份必须不变；空栈表示这件用坏了、没了。
+     * 只改内存里的玩家对象，随原版保存落盘。成功后发一次 {@link WearableEquipment#CHANGED}。
+     *
+     * @param item 身上那件的实例 UUID（{@code WornWearable.id}）
+     * @param announce 是否涨修订号、重发玩家自己的背包状态。频繁写进度时传 false：涨了修订号，玩家正在做的拖放会被当成过期拒掉。
+     *     空栈总是涨
+     */
+    public static void rewriteWorn(ServerPlayer player, String item, ItemStack next, boolean announce) {
+        if (!player.level().getServer().isSameThread()) {
+            throw new IllegalStateException("改写穿戴物必须在服务器主线程执行");
+        }
+        var storage = (PlayerStorage) player;
+        SavedInventory data = storage.bs3d$getInventory();
+        int index = 0;
+        while (index < data.getWornWearablesCount() && !data.getWornWearables(index).getId().equals(item)) {
+            index++;
+        }
+        if (index == data.getWornWearablesCount()) {
+            throw new IllegalArgumentException("这件穿戴物已不在身上");
+        }
+        var changed = data.toBuilder();
+        if (next.isEmpty()) {
+            changed.removeWornWearables(index);
+        } else {
+            var worn = data.getWornWearables(index);
+            ItemStack previous = StackCodec.decode(worn.getStackNbt(), player.registryAccess());
+            if (next.getCount() != 1 || !next.is(previous.getItem())
+                    || !dev.kizuna.backpack3d.item.WearableItems.identity(next).equals(item)) {
+                throw new IllegalArgumentException("改写穿戴物不能换种类、数量或身份");
+            }
+            changed.setWornWearables(index, worn.toBuilder()
+                    .setStackNbt(StackCodec.encode(next, player.registryAccess())));
+        }
+        if (announce || next.isEmpty()) {
+            changed.setRevision(Math.addExact(data.getRevision(), 1));
+        }
+        storage.bs3d$setInventory(changed.build());
+    }
+
     public static CursorTransfer.Candidate previewCursor(
             ServerPlayer player, CursorTransfer.Request request, ByteString fingerprint) {
         // 调用者必须持有当前原版页面；所有检查在主线程读取真实栈，客户端不能传 NBT。

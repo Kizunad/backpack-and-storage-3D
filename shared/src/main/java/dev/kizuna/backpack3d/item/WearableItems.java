@@ -91,15 +91,22 @@ public final class WearableItems {
     /**
      * excludes：穿着这件时别的物品不能占的层，反过来这些层已有东西时这件也穿不上；写的是甲层时对应的原版装备槽也一样。
      * 这些层不算这件占用的层，不参与渲染挂点。
+     * waistHang：挂在腰上的器具写它的腰角，见 {@link WaistHangs}；别的穿戴物为 null。variants：能换用的模型 ID。
      */
     public record Definition(
             Identifier id,
             String title,
             String model,
             List<WearableSlot> slots,
-            List<String> excludes) {
+            List<String> excludes,
+            WaistHangs.Hang waistHang,
+            List<String> variants) {
         public Definition(Identifier id, String title, String model, List<WearableSlot> slots) {
             this(id, title, model, slots, List.of());
+        }
+
+        public Definition(Identifier id, String title, String model, List<WearableSlot> slots, List<String> excludes) {
+            this(id, title, model, slots, excludes, null /* waistHang */, List.of());
         }
 
         public Definition {
@@ -111,6 +118,10 @@ public final class WearableItems {
             WearableLayers.validateExcludes(slots, excludes);
             slots = List.copyOf(slots);
             excludes = List.copyOf(excludes);
+            variants = List.copyOf(variants);
+            if (waistHang == null && !variants.isEmpty()) {
+                throw new IllegalArgumentException("wearable.variants 只能和 waist_hang 一起写");
+            }
         }
     }
 

@@ -17,6 +17,10 @@ public final class TestWearables {
     /** 主人附属接管的两件：夹板挡臂甲和身甲，取下换回一根木棍；缠布取下什么也不回。 */
     public static final Identifier SPLINT = id("splint");
     public static final Identifier WRAP = id("wrap");
+    /** 挂在腰上的三件器具：前两件首选同一处，小炉另有点着的模型。 */
+    public static final Identifier BENCH = id("bench");
+    public static final Identifier ANVIL = id("anvil");
+    public static final Identifier STOVE = id("stove");
     private static boolean registered;
 
     private TestWearables() {}
@@ -70,6 +74,19 @@ public final class TestWearables {
                 items { id: "bs3d_test_wear:wrap" wearable {
                   title: "左前臂缠布" model: "bs3d_test_wear:wrap"
                   slots { layer: "test_medical:wrap/left_forearm" bone: "l_forearm" }
+                } }
+                items { id: "bs3d_test_wear:bench" wearable {
+                  title: "木案" model: "bs3d_test_wear:bench" slots { layer: "test_tool:bench" bone: "pelvis" }
+                  waist_hang { angle: 180 alternate_angle: 270 }
+                } }
+                items { id: "bs3d_test_wear:anvil" wearable {
+                  title: "手砧" model: "bs3d_test_wear:anvil" slots { layer: "test_tool:anvil" bone: "pelvis" }
+                  waist_hang { angle: 180 alternate_angle: 270 }
+                } }
+                items { id: "bs3d_test_wear:stove" wearable {
+                  title: "小炉" model: "bs3d_test_wear:stove" slots { layer: "test_tool:stove" bone: "pelvis" }
+                  waist_hang { angle: 90 alternate_angle: 270 }
+                  variants { model: "bs3d_test_wear:stove_lit" }
                 } }
                 """);
         TestRegistries.bindComponents();

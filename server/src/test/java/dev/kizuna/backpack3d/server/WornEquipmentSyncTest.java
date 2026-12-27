@@ -155,4 +155,25 @@ class WornEquipmentSyncTest {
                                 saved.toBuilder().clearWorn().build(), null /* inHand */, TestRegistries.VANILLA)
                         .getModelsCount());
     }
+
+    @Test
+    void waistToolsSyncAnAngleInsteadOfABoneSlot() {
+        var saved = TransferService.empty().toBuilder();
+        for (var tool : List.of(TestWearables.BENCH, TestWearables.ANVIL)) {
+            ItemStack stack = WearableItems.create(tool);
+            saved.addWornWearables(WornWearable.newBuilder()
+                    .setId(WearableItems.identity(stack))
+                    .setStackNbt(StackCodec.encode(stack, TestRegistries.VANILLA))
+                    .addAllSlots(WearableItems.definition(stack).slots())
+                    .setBaseSize(Volumes.UNIT));
+        }
+        var models = WornEquipmentSync.appearance(UUID.randomUUID(), 1, "minecraft:overworld", saved.build(),
+                null /* inHand */, TestRegistries.VANILLA).getModelsList();
+        assertEquals(2, models.size());
+        assertEquals(180, models.get(0).getWaistAngleDegrees());
+        assertEquals(270, models.get(1).getWaistAngleDegrees());
+        // Gear 按 wearable_slot 画穿戴物；不带这一项才不会按骨再画一份。
+        assertFalse(models.get(0).hasWearableSlot());
+        assertEquals("", models.get(0).getModel());
+    }
 }

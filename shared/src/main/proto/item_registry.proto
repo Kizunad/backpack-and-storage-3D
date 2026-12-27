@@ -81,6 +81,22 @@ message WearableItem {
   // 可选：穿着这件时别人不能占的层（反过来，这些层上已有东西时这件也穿不上）；甲层同时挡住对应的原版装备槽。
   // 比如夹板挡同一段的臂甲、腿甲。写的层本身不被占用。
   repeated string excludes = 5;
+  // 可选：挂在腰上的器具。按挂包的贴腰方式和比例画（每模型像素 1/32 格），不按 slots 的骨和偏移画；
+  // 和挂包抢位置，但不计入 waist_limit，每人最多两件。slots 仍要写一层，同一层只能穿一件。
+  WaistHang waist_hang = 6;
+  // 可选：随状态换用的模型，只用于 waist_hang；什么时候换由附属经 WearableModels 登记。
+  repeated ModelVariant variants = 7;
+}
+
+// 腰角 [0,360)，0 为正前、90 为人物左侧；首选位置被先穿的器具占着时挂到备用位置。
+message WaistHang {
+  float angle = 1;
+  float alternate_angle = 2;
+}
+
+message ModelVariant {
+  string model = 1; // 必填完整模型 ID。
+  ModelAsset asset = 2; // 可选：随附属 JAR 分发的模型资产。
 }
 
 // 挂件：绑在挂件层上，自带 1..9 个有过滤条件的快捷格；不可堆叠，有实例身份，不能当收纳目标。

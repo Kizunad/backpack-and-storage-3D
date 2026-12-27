@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -175,6 +177,34 @@ class ModelAssetGeometryTest {
         }
     }
 
+    @Test
+    void glowingCubesRaiseOnlyTheirOwnBlockLight() {
+        int dim = LightCoordsUtil.pack(2, 7);
+        assertEquals(java.util.Set.of(dim), java.util.Set.copyOf(lights(cubeModel(0), dim)));
+        assertEquals(java.util.Set.of(LightCoordsUtil.block(LightCoordsUtil.pack(12, 0))),
+                lights(glowing(12), dim).stream().map(LightCoordsUtil::block)
+                        .collect(java.util.stream.Collectors.toSet()));
+        // 四周比它亮时不会被压暗。
+        assertEquals(java.util.Set.of(LightCoordsUtil.FULL_BRIGHT),
+                java.util.Set.copyOf(lights(glowing(12), LightCoordsUtil.FULL_BRIGHT)));
+    }
+
+    private static BbModel glowing(int emission) {
+        var plain = cubeModel(0).cubes().getFirst();
+        return new BbModel(
+                List.of(new BbModel.Cube(plain.from(), plain.to(), plain.origin(), plain.rotation(), plain.bones(),
+                        plain.faces(), emission)),
+                java.util.Map.of(), null, null);
+    }
+
+    private static List<Integer> lights(BbModel model, int light) {
+        var collector = new GeometryCollector();
+        new ModelAsset(model).render(new PoseStack(), collector, 0, null, light, OverlayTexture.NO_OVERLAY);
+        var vertices = new RecordingConsumer();
+        collector.geometry().render(collector.pose(), vertices);
+        return vertices.lights;
+    }
+
     private static BbModel cubeModel(int rotation) {
         var face = new BbModel.Face(TEXTURE, 0, 0, 1, 1, rotation);
         var bone = new BbModel.Bone("cube", "cube", new Vector3f(), new Vector3f());
@@ -215,6 +245,7 @@ class ModelAssetGeometryTest {
         private final List<Vector3f> positions = new ArrayList<>();
         private final List<Vector3f> normals = new ArrayList<>();
         private final List<Vector2f> uvs = new ArrayList<>();
+        private final List<Integer> lights = new ArrayList<>();
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
@@ -245,6 +276,7 @@ class ModelAssetGeometryTest {
 
         @Override
         public VertexConsumer setUv2(int u, int v) {
+            lights.add(u | v << 16);
             return this;
         }
 

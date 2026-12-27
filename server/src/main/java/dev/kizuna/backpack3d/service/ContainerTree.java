@@ -8,6 +8,7 @@ import dev.kizuna.backpack3d.item.QuickSlots;
 import dev.kizuna.backpack3d.item.SlingRules;
 import dev.kizuna.backpack3d.item.ArmorLayers;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
+import dev.kizuna.backpack3d.item.WaistHangs;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.item.WearableLayers;
 import dev.kizuna.backpack3d.item.WearableRemoval;
@@ -43,6 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
@@ -911,6 +913,8 @@ public final class ContainerTree {
         Map<Mount, Node> torso = new HashMap<>();
         List<String> waist = new ArrayList<>();
         Node ring = null;
+        List<WearableNode> hangers = waistHangers();
+        List<Float> hangs = hangAngles(hangers);
         for (Node node : roots) {
             if (node.grounded || node.playerSlot >= 0) {
                 continue;
@@ -926,6 +930,12 @@ public final class ContainerTree {
                 }
                 if (!node.type.waistRing()) {
                     waist.add(node.type.title());
+                    for (int hanger = 0; hanger < hangs.size(); hanger++) {
+                        if (!WaistHangs.free(List.of(hangs.get(hanger)), node.angle)) {
+                            throw new IllegalArgumentException("腰上这个位置挂着"
+                                    + hangers.get(hanger).type.title() + "，挂包要换一处");
+                        }
+                    }
                 } else if (ring != null) {
                     throw new IllegalArgumentException("腰上已经系着" + ring.type.title() + "，要先解下");
                 } else {
@@ -963,6 +973,23 @@ public final class ContainerTree {
         String held = String.join("、", titles.subList(0, titles.size() - 1));
         String limit = "最多挂 " + waistLimit + " 件，腰带不算在内";
         return held.isEmpty() ? "腰间" + limit : "腰间已经挂着" + held + "，" + limit;
+    }
+
+    /** 挂在腰上的器具，按穿上的先后。 */
+    private List<WearableNode> waistHangers() {
+        return wearableRoots.stream()
+                .filter(node -> node.playerSlot < 0 && node.type.waistHang() != null)
+                .toList();
+    }
+
+    /** 和 hangers 逐件对应的腰角；超出件数或没地方挂时抛出，新穿的一件总在末尾。 */
+    private static List<Float> hangAngles(List<WearableNode> hangers) {
+        if (hangers.size() > WaistHangs.MAX_WORN) {
+            String held = hangers.stream().limit(WaistHangs.MAX_WORN).map(node -> node.type.title())
+                    .collect(Collectors.joining("、"));
+            throw new IllegalArgumentException("腰上已经挂着" + held + "，要先脱下一件");
+        }
+        return WaistHangs.angles(hangers.stream().map(node -> node.type.waistHang()).toList());
     }
 
     private void validateWearableLayers() {

@@ -36,20 +36,26 @@ record BbModel(
     private static final int MAX_CUBES = 4096;
     private static final int MAX_BONE_DEPTH = 32;
     private static final int QUARTER_TURN_DEGREES = 90;
+    private static final int MAX_LIGHT = 15;
 
     record Bone(String id, String name, Vector3f origin, Vector3f rotation) {}
 
     /** 面纹理及 UV 已归一化；rotation 表示顺时针四分之一圈的数量。 */
     record Face(Identifier texture, float u0, float v0, float u1, float v1, int rotation) {}
 
-    /** 几何、枢轴用模型像素计量，旋转用度；bones 从外层到内层排列。 */
+    /** 几何、枢轴用模型像素计量，旋转用度；bones 从外层到内层排列；emission 是这块自己发的光，0–15。 */
     record Cube(
             Vector3f from,
             Vector3f to,
             Vector3f origin,
             Vector3f rotation,
             List<Bone> bones,
-            List<Face> faces) {}
+            List<Face> faces,
+            int emission) {
+        Cube(Vector3f from, Vector3f to, Vector3f origin, Vector3f rotation, List<Bone> bones, List<Face> faces) {
+            this(from, to, origin, rotation, bones, faces, 0 /* emission */);
+        }
+    }
 
     static BbModel read(Path directory, ModelConfig.Entry entry) throws IOException {
         // 依次读取文档、纹理、几何层级，最后绑定配置选择的动画。
@@ -227,6 +233,10 @@ record BbModel(
         if (from.x > to.x || from.y > to.y || from.z > to.z) {
             throw new IllegalArgumentException("cube.from 不能大于 cube.to");
         }
+        int emission = GsonHelper.getAsInt(element, "light_emission", 0);
+        if (emission < 0 || emission > MAX_LIGHT) {
+            throw new IllegalArgumentException("light_emission 必须在 0 到 15 之间");
+        }
         JsonObject faces = GsonHelper.getAsJsonObject(element, "faces");
         List<Face> result = new ArrayList<>();
         for (String name : FACE_NAMES) {
@@ -263,6 +273,7 @@ record BbModel(
                 vector(element, "origin"),
                 vector(element, "rotation"),
                 bones,
-                Collections.unmodifiableList(result));
+                Collections.unmodifiableList(result),
+                emission);
     }
 }

@@ -63,6 +63,8 @@ place = "sounds/travel_place.ogg"
 
 首版支持 **Blockbench 4.x `.bbmodel` 的 cube 模型**：逐面 UV、多张 PNG、面的 90 度 UV 旋转、隐藏面、立方体局部旋转及嵌套分组。推荐把 PNG 嵌入模型；外部 PNG 必须通过 `relative_path` 引用，相对于 `.bbmodel` 所在目录解析，且最终仍在 `config/bs3d` 内。编辑器保存的 `path` 绝对路径不被读取。
 
+立方体可带 Blockbench 的 `light_emission`（0–15，省略为 0）：画的时候这一块的光照不低于这个值，夜里也看得清；只影响画面，不照亮周围。
+
 模型按 **16 像素 = 1 方块** 渲染，参考水平中心为 `(8, 8)`，Y 轴向上。保持与自带 Bong 模型一致的坐标约定；腰部和胸背挂载继续由公共挂点变换控制。贴图原有 UV 不重绘，地面高度按关闭姿态的实际最低点计算。
 
 几何文件最大 16 MiB、4096 个元素、32 层分组；每张 PNG 最大 8 MiB、4096×4096。`mesh`、box UV、`rescale`、`inflate` 和 Blockbench 5.x 当前不支持，会明确报告错误；不要把这类资源当成已支持模型导出格式。

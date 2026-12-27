@@ -36,6 +36,13 @@ Java 注册入口为 `WearableItems.register(Definition, descriptionTranslationK
   `WearableItems.Definition` 的第五个参数）。穿着这件时别的物品不能占这些层；反过来这些层上已有东西时，这件也穿不上，
   与先后无关。写的是甲层时，对应的原版装备槽同样挡住，两个方向都算（原版右键、菜单放入、发射器等入口经
   `WearableEquipment.blocks` 一起拒绝）。互斥层不算这件占用的层，不参与渲染挂点；不能写自己占的层、挂件层或重复的层。
+- **挂在腰上的器具**（12-26 未发布源码）：清单里 `wearable { … waist_hang { angle: 180 alternate_angle: 270 } }`。
+  按挂包的贴腰方式和比例画（每模型像素 1/32 格），`slots` 的骨和偏移不参与画面，但仍要写一层，同一层只能穿一件。
+  每人最多两件，按穿上的先后先挂首选角度，被占了挂备用；和挂包至少隔开 40 度，不计入挂包数量上限。
+- **按状态换模型**：清单里给器具写 `variants { model: "…" asset { … } }`，附属在物品登记后调用
+  `WearableModels.register(类型, 模型, 判断)`；判断在服务端读物品栈，旁观者只收到模型 ID。每种类型登记一次。
+- **改写身上的穿戴物**：`InventoryAccess.rewriteWorn(player, id, 新栈, announce)` 换掉一件的内容（火候、耐久这类），
+  种类和实例身份必须不变；空栈表示这件没了。`announce` 传 false 不涨修订号，适合频繁写进度。
 - **服务端代穿**：`InventoryAccess.wear(player, stack, layer)` 在服务器主线程把一件穿戴物穿到玩家身上，返回身上这件的
   实例 UUID。走和拖到人物模型同一套候选树：占层、互斥层、原版甲槽全部照查，失败抛 `IllegalArgumentException`，
   库存不动。传入的栈不会被改，原版槽也不回写（物品用完的回调里代穿时手里的栈还没扣），扣掉来源由调用方负责。`InventoryAccess.wearRefusal(player, stack, layer)` 用同一套校验先问一声，不写任何东西，
