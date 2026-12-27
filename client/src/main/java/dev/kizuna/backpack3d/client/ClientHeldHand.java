@@ -1,12 +1,15 @@
 package dev.kizuna.backpack3d.client;
 
 import dev.kizuna.backpack3d.hand.HeldHands;
+import dev.kizuna.backpack3d.hand.SelectedAccessory;
 import dev.kizuna.backpack3d.item.OneShotUses;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.QuickSlotRef;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.State;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +49,36 @@ public final class ClientHeldHand {
         }
         InteractionHand redirected = state.getBar().getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         return player.getUsedItemHand() == redirected && OneShotUses.oneShot(player.getUseItem());
+    }
+
+    /** 本人挂件栏此刻选中的那一格，照最近一份快照；用着原版栏时为空。服务端同名入口是 WornAccessories.selected。 */
+    public static Optional<SelectedAccessory> selected() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (instance == null || minecraft.player == null || minecraft.getConnection() == null) {
+            return Optional.empty();
+        }
+        State state = instance.states.get();
+        var bar = state.getBar();
+        if (!bar.getAccessory()) {
+            return Optional.empty();
+        }
+        InteractionHand hand = bar.getOffHand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        for (var accessory : state.getAccessoriesList()) {
+            if (!accessory.getId().equals(bar.getSelected().getAccessory())) {
+                continue;
+            }
+            int index = bar.getSelected().getSlot();
+            ItemStack content = ItemStack.EMPTY;
+            for (var slot : accessory.getSlotsList()) {
+                if (slot.getIndex() == index && !slot.getStackNbt().isEmpty()) {
+                    content = StackCodec.decode(slot.getStackNbt(), minecraft.getConnection().registryAccess());
+                }
+            }
+            return Optional.of(new SelectedAccessory(accessory.getId(), Identifier.parse(accessory.getItemType()),
+                    accessory.getBinding().getLayer(), index, content, hand, accessory.getWornUse(),
+                    !bar.getDrawing() && !bar.getStowing()));
+        }
+        return Optional.empty();
     }
 
     private HeldHands.Hand hand(Player player, InteractionHand which) {

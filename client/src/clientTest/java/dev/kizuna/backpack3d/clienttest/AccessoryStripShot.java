@@ -180,7 +180,7 @@ public final class AccessoryStripShot implements FabricClientGameTest {
      * 镜头转到 cameraYaw 截一张，人物的头和躯干仍朝 FACING：第三人称镜头跟视线偏航走，躯干和头另设，
      * 原版站立时躯干最多落后视线 75°，不另设就拍不到正侧面。设完立刻截，中间不过刻。
      */
-    private static void shoot(ClientGameTestContext context, float cameraYaw, String name) {
+    static void shoot(ClientGameTestContext context, float cameraYaw, String name) {
         context.runOnClient(client -> {
             var player = client.player;
             player.setYRot(cameraYaw);
@@ -268,7 +268,7 @@ public final class AccessoryStripShot implements FabricClientGameTest {
                 .build();
     }
 
-    private static WornAccessory sling(ItemStack stack, String layer, HolderLookup.Provider registries) {
+    static WornAccessory sling(ItemStack stack, String layer, HolderLookup.Provider registries) {
         return WornAccessory.newBuilder()
                 .setId(UUID.randomUUID().toString())
                 .setStackNbt(StackCodec.encode(stack, registries))

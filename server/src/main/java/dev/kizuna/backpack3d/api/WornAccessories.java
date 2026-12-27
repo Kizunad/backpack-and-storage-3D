@@ -1,5 +1,6 @@
 package dev.kizuna.backpack3d.api;
 
+import dev.kizuna.backpack3d.hand.SelectedAccessory;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.SavedInventory;
 import dev.kizuna.backpack3d.server.HeldRedirect;
@@ -8,6 +9,7 @@ import dev.kizuna.backpack3d.service.ContainerTree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -51,6 +53,11 @@ public final class WornAccessories {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** 挂件栏此刻选中的那一格，空格也算；用着原版栏时为空。客户端同名入口是 {@code ClientHeldHand.selected()}。 */
+    public static Optional<SelectedAccessory> selected(ServerPlayer player) {
+        return HeldRedirect.selection(player);
     }
 
     /**

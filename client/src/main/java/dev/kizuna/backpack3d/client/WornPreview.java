@@ -258,7 +258,7 @@ public final class WornPreview {
                 return precise;
             }
         }
-        return ModelEquipment.placement(stack, module.state());
+        return ModelEquipment.placement(stack, module.state(), slots.partAt(x, y));
     }
 
     public boolean openEquipmentMenu(double x, double y) {

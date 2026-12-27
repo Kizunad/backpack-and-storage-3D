@@ -148,6 +148,7 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
                 UiMessageRouter.Direction.SERVER_TO_CLIENT,
                 appearances::accept);
         WornPreview.register(appearances);
+        HiddenHands.register(appearances);
         InteriorRenderer.register();
         ModelResources.initialize();
         ContainerItemModels.register();
@@ -359,7 +360,17 @@ public final class VolumeModule implements ClientModule, WornPreview.EquipmentAc
 
     /** 请服务器切换快捷栏；select 为 null 时沿用上次的挂件栏选中格。结果随下一份快照回来。 */
     public void switchBar(boolean accessory, QuickSlotRef select) {
-        var request = BarRequest.newBuilder().setSession(state.getSession()).setAccessory(accessory);
+        sendBar(accessory, select, false);
+    }
+
+    /** 不播收回动作，立刻回原版栏（数字键）。 */
+    void retractNow() {
+        sendBar(false, null, true);
+    }
+
+    private void sendBar(boolean accessory, QuickSlotRef select, boolean immediate) {
+        var request = BarRequest.newBuilder().setSession(state.getSession()).setAccessory(accessory)
+                .setImmediate(immediate);
         if (select != null) {
             request.setSelect(select);
         }

@@ -19,6 +19,8 @@
       "dev.kizuna.backpack3d.gametest.AccessoryGameTest",
       "dev.kizuna.backpack3d.gametest.HeldRedirectGameTest",
       "dev.kizuna.backpack3d.gametest.AccessoryDrawGameTest",
+      "dev.kizuna.backpack3d.gametest.AccessoryStowGameTest",
+      "dev.kizuna.backpack3d.gametest.WornUseGameTest",
       "dev.kizuna.backpack3d.gametest.WornEquipmentSyncGameTest",
       "dev.kizuna.backpack3d.gametest.WornAccessoriesGameTest",
       "dev.kizuna.backpack3d.gametest.RestyledBagsKeepSavesGameTest",

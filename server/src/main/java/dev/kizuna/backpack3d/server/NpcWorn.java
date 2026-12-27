@@ -45,16 +45,20 @@ public final class NpcWorn {
                 VolumeServer.RULES.material(one).size());
         Placement target = placement;
         if (target == null) {
-            target = defaultPlacement(one);
+            target = defaultPlacement(before, one);
         }
         tree.wear(entry, target);
         return tree.saved(before).build();
     }
 
-    private static Placement defaultPlacement(ItemStack stack) {
+    private static Placement defaultPlacement(SavedInventory before, ItemStack stack) {
         var accessory = AccessoryItems.definition(stack);
         if (accessory != null) {
-            return Placement.newBuilder().setWearableLayer(accessory.layer()).build();
+            // 能戴两侧的先戴清单里写在前面的那侧，占了就戴另一侧。
+            String layer = accessory.layers().stream()
+                    .filter(value -> before.getWornAccessoriesList().stream().noneMatch(worn -> worn.getLayer().equals(value)))
+                    .findFirst().orElse(accessory.layer());
+            return Placement.newBuilder().setWearableLayer(layer).build();
         }
         var wearable = WearableItems.definition(stack);
         if (wearable != null) {

@@ -59,14 +59,14 @@ loom {
             vmArg '-Dbs3d.clienttest=death'
             programArgs '--username', 'DeathDrop', '--width', '1280', '--height', '720'
         }
-        // 挂件条截图：每次用新的 -PclienttestRunDir，新目录新世界。
+        // 挂件条截图：每次用新的 -PclienttestRunDir，新目录新世界。-PaccessoryShot=worn-model 改拍背上专用的物品定义。
         clientAccessoryStrip {
             client()
             source sourceSets.clientTest
             runDir project.findProperty('clienttestRunDir') ?: 'build/clienttest-accessory'
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=bs3d_client_test'
-            vmArg '-Dbs3d.clienttest=accessory'
+            vmArg "-Dbs3d.clienttest=${project.findProperty('accessoryShot') ?: 'accessory'}"
             programArgs '--username', 'AccessoryShot', '--width', '1280', '--height', '720'
         }
         // 新背包实拍：每次用新的 -PclienttestRunDir，新目录新世界。

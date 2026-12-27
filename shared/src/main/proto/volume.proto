@@ -206,6 +206,7 @@ message Accessory {
   uint32 draw_ticks = 10; // 基础取用刻数，素质缩放之前。
   string draw_animation = 11; // 取用动作的剪辑 ID。
   WearableRotation rotation_with_pack = 12; // 可选：身上有背包时改用的旋转；没有这个字段就照 binding.rotation。
+  bool worn_use = 13; // 戴在哪条手臂上就用哪条手臂（由 binding.bone 定），手里不画东西。
 }
 // 当前快捷栏；accessory=false 时主手就是原版选中格。
 message QuickBar {
@@ -213,12 +214,14 @@ message QuickBar {
   QuickSlotRef selected = 2; // 挂件栏的选中格；切回原版栏时保留，下次切回接着用。
   bool drawing = 3; // 只在 State 里用，不存档：选中格正在取用、还没到手，主手是空的。
   bool off_hand = 4; // 用副手拿着（主手拿不住时）：副手读写落到选中格，主手照旧是原版选中格。
+  bool stowing = 5; // 只在 State 里用，不存档：正在收回，东西还在手里，到点或被打断就回到挂件上。
 }
 // 切换快捷栏或改挂件栏选中格。服务端核对挂件确实在身上、格序号存在。
 message BarRequest {
   string session = 1;
   bool accessory = 2;
   QuickSlotRef select = 3; // 缺省沿用上次选中格。
+  bool immediate = 4; // 切回原版栏时不播收回动作（数字键）；轮盘收回不写。
 }
 message Wearable {
   string id = 1; // 实例 ID，对应 State.items 中 container=worn 的真实物品。
@@ -252,6 +255,9 @@ message EquipmentAppearance {
   string dimension = 3; // 原版维度 ID，防止跨维度/重生期间绘制旧实体的装备。
   repeated WornModel models = 4; // 空列表表示已卸下全部装备。
   bool removed = 5; // 停止跟踪或断线后删除缓存；再次进入范围时发送完整外观。
+  // 这只手正用着戴在手臂上的东西（worn_use）：手里不画，手臂上的挂件照画。旧客户端不认，会在手里多画一件。
+  bool main_hand_hidden = 6;
+  bool off_hand_hidden = 7;
 }
 // 容器内容跟随真实 ItemStack NBT；嵌套容器的 NBT 保存在其物品项中。
 message ContainerContents {

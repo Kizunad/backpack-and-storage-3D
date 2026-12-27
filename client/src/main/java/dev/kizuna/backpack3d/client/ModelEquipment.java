@@ -1,6 +1,8 @@
 package dev.kizuna.backpack3d.client;
 
+import dev.kizuna.backpack3d.item.AccessoryBones;
 import dev.kizuna.backpack3d.item.AccessoryItems;
+import dev.kizuna.backpack3d.item.AccessoryType;
 import dev.kizuna.backpack3d.item.ContainerItems;
 import dev.kizuna.backpack3d.item.WearableItems;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Placement;
@@ -14,8 +16,17 @@ import net.minecraft.world.item.ItemStack;
 public final class ModelEquipment {
     private ModelEquipment() {}
 
-    /** 带服务器快照：命中直挂规则的物品（背上的弓）按快照给出的挂件层。 */
-    public static Placement placement(ItemStack stack, State state) {
+    /**
+     * 带服务器快照：命中直挂规则的物品（背上的弓）按快照给出的挂件层；能戴两侧的挂件拖到哪一侧就戴哪一侧，
+     * 没拖在两侧上就先戴清单里写在前面的那侧，占了戴另一侧。
+     *
+     * @param part 光标指着的身体部件，没指着为 null
+     */
+    public static Placement placement(ItemStack stack, State state, AccessoryBones.Part part) {
+        var accessory = AccessoryItems.definition(stack);
+        if (accessory != null && accessory.otherSide() != null) {
+            return Placement.newBuilder().setWearableLayer(side(accessory, state, part)).build();
+        }
         Placement placement = placement(stack);
         if (placement != null) {
             return placement;
@@ -25,6 +36,20 @@ public final class ModelEquipment {
             return null;
         }
         return Placement.newBuilder().setWearableLayer(layer).build();
+    }
+
+    private static String side(AccessoryType type, State state, AccessoryBones.Part part) {
+        for (String layer : type.layers()) {
+            if (AccessoryBones.get(type.on(layer).binding().getBone()).part() == part) {
+                return layer;
+            }
+        }
+        for (String layer : type.layers()) {
+            if (state.getAccessoriesList().stream().noneMatch(worn -> worn.getBinding().getLayer().equals(layer))) {
+                return layer;
+            }
+        }
+        return type.layer();
     }
 
     public static Placement placement(ItemStack stack) {

@@ -368,7 +368,11 @@ public final class ItemRegistrations {
                     accessory.getDrawMusclesList(),
                     false,
                     accessory.hasRotationWithPack() ? accessory.getRotationWithPack() : null,
-                    accessory.hasBesideSling() ? accessory.getBesideSling() : null);
+                    accessory.hasBesideSling() ? accessory.getBesideSling() : null,
+                    accessory.getStowAnimation(),
+                    accessory.getStowTicks(),
+                    accessory.getWornUse(),
+                    accessory.hasOtherSide() ? accessory.getOtherSide() : null);
         } catch (IllegalArgumentException invalid) {
             throw new IllegalArgumentException(location + "：accessory 不合法：" + invalid.getMessage(), invalid);
         }

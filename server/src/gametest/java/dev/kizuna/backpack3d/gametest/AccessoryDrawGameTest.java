@@ -30,7 +30,9 @@ public final class AccessoryDrawGameTest {
     // 只接管本组用例的玩家，别的用例照旧立刻到手。
     private static final Map<UUID, Log> LOGS = new ConcurrentHashMap<>();
 
-    private record Log(List<AccessoryDraw.Draw> begun, List<AccessoryDraw.Draw> cancelled) {}
+    /** stowTicks 为 0 时收回照旧立刻完成。 */
+    record Log(List<AccessoryDraw.Draw> begun, List<AccessoryDraw.Draw> cancelled,
+               List<AccessoryDraw.Draw> stowed, List<AccessoryDraw.Draw> stowCancelled, int drawTicks) {}
 
     static {
         AccessoryDraw.register(new AccessoryDraw.Handler() {
@@ -41,12 +43,27 @@ public final class AccessoryDrawGameTest {
                     return 0;
                 }
                 log.begun.add(draw);
-                return DRAW_TICKS;
+                return log.drawTicks;
             }
 
             @Override
             public void cancelled(ServerPlayer player, AccessoryDraw.Draw draw) {
                 LOGS.get(player.getUUID()).cancelled.add(draw);
+            }
+
+            @Override
+            public int stow(ServerPlayer player, AccessoryDraw.Draw draw) {
+                Log log = LOGS.get(player.getUUID());
+                if (log == null) {
+                    return 0;
+                }
+                log.stowed.add(draw);
+                return draw.type().stowTicks();
+            }
+
+            @Override
+            public void stowCancelled(ServerPlayer player, AccessoryDraw.Draw draw) {
+                LOGS.get(player.getUUID()).stowCancelled.add(draw);
             }
         });
     }
@@ -144,12 +161,17 @@ public final class AccessoryDrawGameTest {
     }
 
     private static Log watch(ServerPlayer player) {
-        Log log = new Log(new ArrayList<>(), new ArrayList<>());
+        return watch(player, DRAW_TICKS);
+    }
+
+    /** 接管这位玩家的取用和收回；drawTicks 为 0 是取用立刻到手。处理者全服只能登记一个，收回的用例也借这里。 */
+    static Log watch(ServerPlayer player, int drawTicks) {
+        Log log = new Log(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), drawTicks);
         LOGS.put(player.getUUID(), log);
         return log;
     }
 
-    private static void finish(GameTestHelper context, ServerPlayer player) {
+    static void finish(GameTestHelper context, ServerPlayer player) {
         LOGS.remove(player.getUUID());
         remove(context, player);
         context.succeed();

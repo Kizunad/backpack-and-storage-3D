@@ -8,7 +8,7 @@
 挂件是挂在身上固定部位的小件：剑匣、工具套、食物囊、医药匣。它有几个**快捷格**，格里的东西不进三维内景，一格一个栈，
 从挂件栏直接拿到手上用。挂件自己不是收纳容器：普通物品不能「收进」挂件，只能放进它的某一格，过滤不合就拒绝。
 
-六个挂件层，每层同时只能挂一件：
+九个挂件层，每层同时只能挂一件：
 
 | 层 | 部位 | 挂件栏顺序 |
 | --- | --- | --- |
@@ -18,6 +18,9 @@
 | `acc_left_hip` | 左后腰 | 4 |
 | `acc_left_arm` | 左上臂 | 5 |
 | `acc_back_long` | 背后长兵（矛、棍、三叉戟） | 6 |
+| `acc_left_thigh` | 左大腿（镖囊一类） | 7 |
+| `acc_right_forearm` | 右小臂（袖箭筒一类） | 8 |
+| `acc_left_forearm` | 左小臂（袖箭筒一类） | 9 |
 
 挂件层不属于穿戴物的层：穿戴物清单写挂件层会被拒绝，反过来也一样。
 
@@ -57,6 +60,32 @@ items {
 - 每件挂件的图标、取用剪辑、模型、空格底图各用各的，不借别件的（Quickbar 仓的单测会查）。
 - `icon` 和 `outline` 是 GUI 图集里的精灵 ID，客户端用 `blitSprite` 取：`<命名空间>:group/x` 对应 `assets/<命名空间>/textures/gui/sprites/group/x.png`。组图标 9×9，空格底图 16×16。
 - `draw_animation` 的路径部分就是 PA 的剪辑 ID（PA 剪辑 ID 全局唯一、不带命名空间），命名空间写挂件所属的模组：`bs3d_quickbar:draw_tool_roll` 播 PA 的 `draw_tool_roll`。
+
+### 可选：收回动作、戴在手臂上用、两侧都能戴
+
+```text
+    stow_animation: "my_mod:sheathe"   # 从轮盘收回时播的剪辑
+    stow_ticks: 20                     # 常人从开始收到东西回到挂件上的刻数 1..200
+    worn_use: true                     # 戴在哪条手臂上就用哪条手臂
+    other_side {                       # 同一件也能戴到另一侧
+      binding { layer: "acc_right_forearm" bone: "r_forearm" offset { x: -0.1 } }
+      draw_animation: "my_mod:raise_right" draw_ticks: 14
+      stow_animation: "my_mod:lower_right" stow_ticks: 8
+      draw_muscles: "right_deltoid"    # 省略照挂件自己的
+    }
+```
+
+- `stow_animation` 和 `stow_ticks` 要写就一起写，省略就立刻收回。**`stow_ticks` 和 `draw_ticks` 不是一个意思**：
+  `draw_ticks` 是取用剪辑整段的长度，到手时刻由剪辑的 `equip` 事件定；`stow_ticks` 就是剪辑里 `release` 那一刻。
+- `beside_sling` 里也能写这一对。让了位、`beside_sling` 却没写收回的，立刻收回，不播会伸到旧位置去的那段。
+- 直挂规则写 `"stow_animation"`、`"stow_ticks"`；没有 `worn_use` 和 `other_side`。
+- `worn_use` 只能写给绑在手臂骨上的挂件。左臂的算左手、右臂的算右手，再按玩家的惯用手换成主手或副手；
+  另一只手照旧拿原版的东西。那只手不能用就选不了，不换另一只手；用着时不能用了就回原版栏，东西留在挂件里、不掉地上。
+  手里不画东西（本人和别人都看不见），手臂上的挂件照画。格空了也能选中，照样播取用动作。
+- `other_side` 的层和骨必须是另一个挂件层；带 `worn_use` 的必须在另一条手臂上。拖到身体哪一侧就戴哪一侧，
+  没拖在两侧上就先戴清单自己的那一侧，占了戴另一侧。不能和 `beside_sling` 一起写。
+- 惯用左手的人，PA 播的剪辑左右镜像。`worn_use` 的挂件因此给他另一侧那段，镜像过来动的正是戴着它的手臂；
+  没写 `other_side` 就不播、立刻到手。
 
 ## 直挂规则：背上的弓
 
@@ -131,10 +160,22 @@ AccessoryDraw.register(new AccessoryDraw.Handler() {
 - 挂件正给同侧的斜挎包让位、清单又写了 `beside_sling.draw_animation` 和 `draw_ticks` 时，`draw.type()` 里的
   `drawAnimation()`、`drawTicks()` 已经换成那一组（肌肉不变），处理者不用自己判断；没写的照旧。
 - 到手前主手为空，东西仍在挂件里、身上照画；攻击实体被拒，F 换副手不换，别的逻辑塞进主手的东西进原版物品栏。
-- 换格、切回原版栏、挂件离身、格空了、人死了都取消。收回不耗时；空格不耗时，不算取用；同一格重复选不重来。
+- 换格、切回原版栏、挂件离身、格空了、人死了都取消。空格不耗时（`worn_use` 的除外），不算取用；同一格重复选不重来。
 - 不存档：重新登录时选中格里的东西直接在手上。
 - 客户端从 `QuickBar.drawing = 3`（只在 `State` 里有）知道还没到手。
 - 到手以后，身上不再画手里那件：背上的弓不画，登记挂件的那一格对 `AccessoryAppearance` 报空（剑鞘只剩鞘）。
+
+## 收回：从手里回到挂件上
+
+轮盘上再选一次手里那格，清单写了 `stow_*` 时先问处理者的 `stow(player, draw)`：返回几刻后收好，缺省 0 是立刻。
+
+- 收的途中东西仍在手里，挂件栏照旧激活，身上那一格照旧画空；到点切回原版栏，剪辑余下的收势照播。
+- 被打、出手、用东西、数字键换格、轮盘再选、换拿另一格、那只手不能用了、东西丢掉、死亡、下线都立刻收完，
+  并调一次 `stowCancelled(player, draw)`。出手那一下仍算手里这件打的，收回放在那一刻末尾。
+- 不经过原版攻击和使用的动作由附属告诉 BS3D：用手里的东西出的招调 `AccessoryDraw.strikeWith(player, hand)`，
+  正在收的就是这件时不收了、留在手里（招式有前摇，打出去那一下还要读手里的兵器），也调一次 `stowCancelled`；
+  其余的调 `AccessoryDraw.interruptStow(player)`，立刻收完。功法的式由 Quickbar 附属在起式处统一调，写招式的人不用管。
+- 客户端从 `QuickBar.stowing = 5`（只在 `State` 里有）知道正在收。
 
 ## 挂件轮盘（第 7 刀）
 
@@ -210,6 +251,9 @@ HandUse.register("meridian_human", (ServerPlayer player, InteractionHand hand) -
   剑匣、弓、长兵三件可以同时挂。
 - 直挂物品（背上的弓）画原版物品模型本身（`FIXED` 展示变换，0.9 格见方，中心在偏移点）；旁观者只知道物品种类，
   不画附魔光效和耐久。原版弓贴图的两个弓梢在右上、左下，经 `FIXED` 转身后上梢朝人物右侧，所以左肩到右腰要 z 约 -79°。
+- 直挂物品想在身上画成别的样子（例如背包和展示框里是平面图标，背上是立体模型），资源包另交一份物品定义
+  `assets/<命名空间>/items/bs3d_worn/<物品路径>.json`，里面直接指立体模型；仍按模型的 `fixed` 展示变换摆。
+  没有这份文件的物品照旧。只影响身上，背包、手里和展示框仍用原来那份。
 - 隐身、旁观者模式不画。三维页里的人物预览暂不画挂件（只画容器）。
 
 ### 可见段：按格内物品换模型的样子
@@ -239,11 +283,18 @@ AccessoryAppearance.register(Identifier.parse("meridian_story:grave_scabbard"), 
   （数量和全部组件，含耐久）才换；对不上、挂件不在身上、格序不存在、`replacement` 不合这一格的过滤或上限都返回
   `false`，什么都不改。换成功走正常的存档修订号、保存和外观广播；这一格正当主手时主手跟着换。
   直挂物品换成空就整件离身。
+- `selected(player)`：挂件栏此刻选中的那一格 `SelectedAccessory(accessoryId, type, layer, index, stack, hand, wornUse, ready)`，
+  用着原版栏时为空。格空了也有值，`ready` 在取用和收回途中为 `false`。
+  客户端同名入口是 `dev.kizuna.backpack3d.client.ClientHeldHand.selected()`，照最近一份快照。
 
 ## 协议与存档版本
 
 - 第 7 刀只加字段、不改版本号：`State.main_hand_blocked = 13`、`off_hand_blocked = 14`、`QuickBar.off_hand = 4`（存档里也有）。
   旧客户端不认这几个字段：照常能用，只是不会置灰；旧版 BS3D 读到 `off_hand` 的存档会把那件当主手。
+
+- 收回动作和 `worn_use` 只加字段、不改版本号：`BarRequest.immediate = 4`（数字键，不播收回动作）、`QuickBar.stowing = 5`、
+  `Accessory.worn_use = 13`、`EquipmentAppearance.main_hand_hidden = 6` 和 `off_hand_hidden = 7`。
+  旧客户端照常能用，只是会在手里多画一件。身上戴了新挂件层的存档，旧版 BS3D 读不进来。
 
 - 业务协议 v9 → v10（v9 被简化页先占用）：`State.accessories = 10`、`State.bar = 11`、`State.sling_layers = 12`、`MoveRequest.quick_source = 14` 和 `quick_target = 15`、`WornModel.visible_segments = 6`、`WearableSlot.rotation = 5`（新消息 `WearableRotation`），新消息 `bs3d:bar`。
 - 保存格式 4 → 5：`SavedInventory.worn_accessories = 9`、`bar = 10`。格式 4（以及 3）的存档照旧读入，

@@ -20,6 +20,8 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.MissingItemModel;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -154,10 +156,21 @@ final class AccessoryRenderer {
         bound.scale(PIXELS_PER_BLOCK * SLING_ITEM_BLOCKS, PIXELS_PER_BLOCK * SLING_ITEM_BLOCKS,
                 PIXELS_PER_BLOCK * SLING_ITEM_BLOCKS);
         var client = Minecraft.getInstance();
+        var stack = new ItemStack(item);
+        Identifier worn = wornModel(id);
+        // 有专给身上画的那份定义（多半是立体模型）就用它；没有时 26.2 返回缺失模型，照旧画原来那份。
+        if (!(client.getModelManager().getItemModel(worn) instanceof MissingItemModel)) {
+            stack.set(DataComponents.ITEM_MODEL, worn);
+        }
         var state = new ItemStackRenderState();
         client.getItemModelResolver().updateForTopItem(
-                state, new ItemStack(item), ItemDisplayContext.FIXED, client.level, null, seed);
+                state, stack, ItemDisplayContext.FIXED, client.level, null, seed);
         state.submit(bound, collector, light, overlay, 0);
+    }
+
+    /** 直挂物品挂在身上时专用的物品定义：assets/&lt;命名空间&gt;/items/bs3d_worn/&lt;物品路径&gt;.json。 */
+    static Identifier wornModel(Identifier item) {
+        return item.withPrefix("bs3d_worn/");
     }
 
     private Map<String, AccessoryType> types() {

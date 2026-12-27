@@ -3,6 +3,6 @@
   "package": "dev.kizuna.backpack3d.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": ["ImportedPackProviderMixin", "SpecialModelRenderersAccess", "WheelMouseMixin", "OneShotUseMixin",
-    "NpcAppearanceExtractMixin"],
+    "NpcAppearanceExtractMixin", "HiddenHandStateMixin", "HiddenHandPoseMixin", "HiddenHandFirstPersonMixin"],
   "injectors": {"defaultRequire": 1}
 }

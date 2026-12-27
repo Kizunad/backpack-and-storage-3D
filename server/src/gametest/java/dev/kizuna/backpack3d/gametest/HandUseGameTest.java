@@ -111,7 +111,11 @@ public final class HandUseGameTest {
                 .thenSucceed();
     }
 
-    private static void block(ServerPlayer player, InteractionHand... hands) {
+    static void unblock(ServerPlayer player) {
+        BLOCKED.remove(player.getUUID());
+    }
+
+    static void block(ServerPlayer player, InteractionHand... hands) {
         Set<InteractionHand> set = EnumSet.noneOf(InteractionHand.class);
         set.addAll(java.util.List.of(hands));
         BLOCKED.put(player.getUUID(), set);

@@ -3,6 +3,7 @@ package dev.kizuna.backpack3d.server;
 import dev.kizuna.backpack3d.api.AccessoryDraw;
 import dev.kizuna.backpack3d.api.HandUse;
 import dev.kizuna.backpack3d.hand.HeldHands;
+import dev.kizuna.backpack3d.hand.SelectedAccessory;
 import dev.kizuna.backpack3d.item.AccessoryItems;
 import dev.kizuna.backpack3d.item.AccessoryType;
 import dev.kizuna.backpack3d.item.QuickSlots;
@@ -15,9 +16,13 @@ import dev.kizuna.backpack3d.service.ContainerTree;
 import dev.kizuna.backpack3d.service.TransferService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -106,9 +111,10 @@ public final class HeldRedirect {
             live.source = data;
             live.original = slot.content().copy();
             live.spec = slot.spec();
+            live.type = slot.type();
             return live;
         }
-        live = new Live(ref, slot.content(), slot.content().copy(), slot.spec(), data);
+        live = new Live(ref, slot.content(), slot.content().copy(), slot.spec(), slot.type(), data);
         storage.bs3d$setHand(live);
         return live;
     }
@@ -283,7 +289,8 @@ public final class HeldRedirect {
             // 已经拿在手里的格不换手（手变成拿不住时另由 checkGrip 处理）；新取的格先问主手再问副手。
             boolean keep = bar.getAccessory() && bar.getSelected().equals(next.getSelected());
             if (!keep) {
-                next.setOffHand(grippingHand(player) == InteractionHand.OFF_HAND);
+                next.setOffHand(grippingHand(player, slot(player.registryAccess(), data, next.getSelected()).type())
+                        == InteractionHand.OFF_HAND);
             }
         } else {
             next.setOffHand(false);
@@ -309,8 +316,9 @@ public final class HeldRedirect {
         if (handChanged) {
             AccessoryDraw.Draw draw = accessory ? draw(player, changed.getSelected(), after) : null;
             AccessoryDraws.start(player, changed.getSelected(), draw);
+            // 没有剪辑可播（draw 为空）时东西照样到手，一次性的照样用掉，所以内容从格里读。
             AccessoryUses.selected(player, accessory ? changed.getSelected() : null,
-                    draw == null ? ItemStack.EMPTY : draw.stack());
+                    accessory ? content(player, changed.getSelected()) : ItemStack.EMPTY);
         }
     }
 
@@ -318,6 +326,21 @@ public final class HeldRedirect {
     static QuickSlotRef selected(ServerPlayer player) {
         QuickBar bar = storage(player).bs3d$storedInventory().getBar();
         return bar.getAccessory() ? bar.getSelected() : null;
+    }
+
+    /** 见 {@link dev.kizuna.backpack3d.api.WornAccessories#selected}。 */
+    public static Optional<SelectedAccessory> selection(ServerPlayer player) {
+        flush(player);
+        QuickSlotRef ref = selected(player);
+        if (ref == null) {
+            return Optional.empty();
+        }
+        Slot slot = slot(player.registryAccess(), storage(player).bs3d$storedInventory(), ref);
+        Identifier type = slot.type().sling()
+                ? BuiltInRegistries.ITEM.getKey(slot.content().getItem()) : slot.type().id();
+        return Optional.of(new SelectedAccessory(ref.getAccessory(), type, slot.type().layer(), ref.getSlot(),
+                slot.content().copy(), heldBy(player), slot.type().wornUse(),
+                !AccessoryDraws.drawing(player) && !AccessoryDraws.stowing(player)));
     }
 
     /** 身上这一格里的东西；挂件已经不在身上时为空。 */
@@ -332,11 +355,49 @@ public final class HeldRedirect {
         Slot slot = slot(player.registryAccess(), data, ref);
         // 给挎包让了位的挂件换了地方，手要伸到新地方去。
         AccessoryType type = slot.type().drawnBeside(WornEquipmentSync.slingSides(data, player.registryAccess()));
+        if (type.wornUse() && player.getMainArm() == HumanoidArm.LEFT) {
+            // 惯用左手的人播什么剪辑都会左右镜像：给另一侧那段，镜像过来动的正是戴着它的手臂。没有就不播、立刻到手。
+            type = type.mirroredClips();
+            if (type == null) {
+                return null;
+            }
+        }
         return new AccessoryDraw.Draw(ref.getAccessory(), type, ref.getSlot(), slot.content().copy(), hand);
     }
 
-    /** 取东西用哪只手：主手能用用主手，否则副手；两只手都拿不住时拒绝。 */
-    private static InteractionHand grippingHand(ServerPlayer player) {
+    /** 手里这一格此刻的声明，收回时用；原版栏或没有能播的剪辑为 null。 */
+    static AccessoryDraw.Draw heldDraw(ServerPlayer player) {
+        flush(player);
+        QuickSlotRef ref = selected(player);
+        return ref == null ? null : draw(player, ref, heldBy(player));
+    }
+
+    /** 挂件栏激活、选中格是 worn_use 的挂件时，它戴在哪条手臂对应的那只手；否则为 null。 */
+    static InteractionHand wornHand(ServerPlayer player) {
+        // 每名观察者每刻都会问：从活栈里取类型，存档没变就不重新解码。
+        Live live = live(player);
+        return live == null ? null : hand(player, live.type);
+    }
+
+    private static InteractionHand hand(ServerPlayer player, AccessoryType type) {
+        if (!type.wornUse()) {
+            return null;
+        }
+        return type.arm() == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+    }
+
+    /**
+     * 取东西用哪只手：主手能用用主手，否则副手；两只手都拿不住时拒绝。
+     * worn_use 的挂件只认它戴着的那只手，不能用就拒绝，不换手。
+     */
+    private static InteractionHand grippingHand(ServerPlayer player, AccessoryType type) {
+        InteractionHand worn = hand(player, type);
+        if (worn != null) {
+            if (!HandUse.check(player, worn).usable()) {
+                throw new IllegalArgumentException("戴着它的那只手用不了");
+            }
+            return worn;
+        }
         HandUse.Verdict main = HandUse.check(player, InteractionHand.MAIN_HAND);
         if (main.usable()) {
             return InteractionHand.MAIN_HAND;
@@ -349,18 +410,24 @@ public final class HeldRedirect {
 
     /**
      * 每刻末：拿着挂件里东西的那只手变成拿不住了，东西脱手掉在脚边，挂件里那一格变空，回到原版栏。
-     * 还没到手（取用途中）就只是取消、回原版栏，东西留在挂件里。
+     * 还没到手（取用途中）、正在收回、或东西本来就戴在手臂上用的，只回原版栏，东西留在挂件里。
      */
     static void checkGrip(ServerPlayer player) {
         InteractionHand hand = heldBy(player);
         if (hand == null || !player.isAlive()) {
             return;
         }
+        InteractionHand worn = wornHand(player);
+        if (worn != null && worn != hand) {
+            // 用着的时候改了惯用手设置：主手、副手对调了，和手臂对不上，回原版栏。
+            switchBar(player, false, null);
+            return;
+        }
         HandUse.Verdict verdict = HandUse.check(player, hand);
         if (verdict.usable()) {
             return;
         }
-        if (!AccessoryDraws.drawing(player)) {
+        if (worn == null && !AccessoryDraws.drawing(player) && !AccessoryDraws.stowing(player)) {
             flush(player);
             PlayerStorage storage = storage(player);
             SavedInventory data = storage.bs3d$storedInventory();
@@ -399,6 +466,10 @@ public final class HeldRedirect {
             ItemStack stack = StackCodec.decode(worn.getStackNbt(), registries);
             AccessoryType type = AccessoryItems.definition(stack);
             if (type != null) {
+                type = type.on(worn.getLayer());
+                if (type == null) {
+                    throw new IllegalArgumentException("挂件层与真实物品不一致");
+                }
                 return new Slot(AccessoryItems.contents(stack, registries).get(ref.getSlot()),
                         type.slots().get(ref.getSlot()), type);
             }
@@ -439,13 +510,16 @@ public final class HeldRedirect {
         private ItemStack stack;
         private ItemStack original;
         private QuickSlotSpec spec;
+        private AccessoryType type;
         private SavedInventory source;
 
-        Live(QuickSlotRef ref, ItemStack stack, ItemStack original, QuickSlotSpec spec, SavedInventory source) {
+        Live(QuickSlotRef ref, ItemStack stack, ItemStack original, QuickSlotSpec spec, AccessoryType type,
+             SavedInventory source) {
             this.ref = ref;
             this.stack = stack;
             this.original = original;
             this.spec = spec;
+            this.type = type;
             this.source = source;
         }
     }

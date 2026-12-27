@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kizuna.backpack3d.item.AccessoryBones.Part;
 import dev.kizuna.backpack3d.protocol.PlayerSlots;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
 import dev.kizuna.inventoryui.theme.ThemeTokens;
@@ -38,26 +39,28 @@ final class PlayerSlotTargets {
     void capture(PoseStack matrices, PlayerModel model, AvatarRenderState state, int selectedSlot) {
         // 每帧从模型姿态重建，不保存随人物旋转失效的屏幕矩形。
         targets.clear();
-        addPart(matrices, model.head, EquipmentSlot.HEAD, HEAD);
-        addPart(matrices, model.body, EquipmentSlot.CHEST, CHEST);
-        for (ModelPart leg : List.of(model.leftLeg, model.rightLeg)) {
-            addPart(matrices, leg, EquipmentSlot.LEGS, LEGGINGS);
-            addPart(matrices, leg, EquipmentSlot.FEET, BOOTS);
+        addPart(matrices, model.head, Part.HEAD, EquipmentSlot.HEAD, HEAD);
+        addPart(matrices, model.body, Part.BODY, EquipmentSlot.CHEST, CHEST);
+        for (Part side : List.of(Part.LEFT_LEG, Part.RIGHT_LEG)) {
+            ModelPart leg = side == Part.LEFT_LEG ? model.leftLeg : model.rightLeg;
+            addPart(matrices, leg, side, EquipmentSlot.LEGS, LEGGINGS);
+            addPart(matrices, leg, side, EquipmentSlot.FEET, BOOTS);
         }
         for (HumanoidArm arm : HumanoidArm.values()) {
             PoseStack transform = ModelAsset.copy(matrices);
             model.translateToHand(state, arm, transform);
-            targets.add(new Target(PlayerSlots.armorSlot(EquipmentSlot.CHEST), transform, SLEEVE));
+            Part part = arm == HumanoidArm.LEFT ? Part.LEFT_ARM : Part.RIGHT_ARM;
+            targets.add(new Target(PlayerSlots.armorSlot(EquipmentSlot.CHEST), part, transform, SLEEVE));
             int slot = arm == state.mainArm ? selectedSlot : Inventory.SLOT_OFFHAND;
-            targets.add(new Target(slot, transform, HAND));
+            targets.add(new Target(slot, part, transform, HAND));
         }
     }
 
-    private void addPart(PoseStack matrices, ModelPart part, EquipmentSlot slot, Bounds bounds) {
+    private void addPart(PoseStack matrices, ModelPart part, Part name, EquipmentSlot slot, Bounds bounds) {
         // 各部位分别乘上局部骨架变换，腿、头和手臂的姿态不能套用躯干矩阵。
         PoseStack transform = ModelAsset.copy(matrices);
         part.translateAndRotate(transform);
-        targets.add(new Target(PlayerSlots.armorSlot(slot), transform, bounds));
+        targets.add(new Target(PlayerSlots.armorSlot(slot), name, transform, bounds));
     }
 
     double depth(double x, double y) {
@@ -66,6 +69,20 @@ final class PlayerSlotTargets {
             nearest = Math.max(nearest, target.depth(x, y));
         }
         return nearest;
+    }
+
+    /** 光标下最靠前的身体部件，不管上面挡着什么装备；没指着人为 null。 */
+    Part partAt(double x, double y) {
+        Part part = null;
+        double nearest = Double.NEGATIVE_INFINITY;
+        for (Target target : targets) {
+            double depth = target.depth(x, y);
+            if (depth > nearest) {
+                nearest = depth;
+                part = target.part();
+            }
+        }
+        return part;
     }
 
     int slotAt(double x, double y, double occluderDepth) {
@@ -151,7 +168,7 @@ final class PlayerSlotTargets {
 
     private record Bounds(Vector3f from, Vector3f to) {}
 
-    private record Target(int slot, PoseStack transform, Bounds bounds) {
+    private record Target(int slot, Part part, PoseStack transform, Bounds bounds) {
         double depth(double x, double y) {
             return ModelAsset.boxDepth(transform, bounds.from(), bounds.to(), x, y);
         }

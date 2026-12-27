@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 
 /** 连接内的公开外观缓存；实体尚未生成时也可收包，绘制时再核对实体与维度。 */
@@ -26,14 +27,24 @@ public final class EquipmentAppearances {
     }
 
     public List<WornModel> models(UUID player, int entityId, String dimension) {
+        return current(player, entityId, dimension).getModelsList();
+    }
+
+    /** 这只手正用着戴在手臂上的东西，手里不画。 */
+    public boolean handHidden(UUID player, int entityId, String dimension, InteractionHand hand) {
+        var appearance = current(player, entityId, dimension);
+        return hand == InteractionHand.MAIN_HAND ? appearance.getMainHandHidden() : appearance.getOffHandHidden();
+    }
+
+    private EquipmentAppearance current(UUID player, int entityId, String dimension) {
         var appearance = players.get(player);
         // 原版实体 ID 会复用，切维度/重生时也不能将旧外观套给新实体。
         if (appearance == null
                 || appearance.getEntityId() != entityId
                 || !appearance.getDimension().equals(dimension)) {
-            return List.of();
+            return EquipmentAppearance.getDefaultInstance();
         }
-        return appearance.getModelsList();
+        return appearance;
     }
 
     /**

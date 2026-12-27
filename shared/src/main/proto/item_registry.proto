@@ -87,7 +87,7 @@ message WearableItem {
 message AccessoryItem {
   string title = 1; // 必填显示标题。
   string model = 2; // 必填完整模型 ID。
-  kizuna.backpack3d.v1.WearableSlot binding = 3; // layer 必须是六个挂件层之一，不写 segment。
+  kizuna.backpack3d.v1.WearableSlot binding = 3; // layer 必须是挂件层之一，不写 segment。
   kizuna.backpack3d.v1.WearableOffset offset_with_pack = 4; // 身上有背包时的偏移；省略同 binding.offset。
   repeated kizuna.backpack3d.v1.QuickSlotSpec slots = 5; // 1..9 格。
   string color = 6; // 必填 #RRGGBB，挂件栏格边色。
@@ -99,6 +99,24 @@ message AccessoryItem {
   // 可选：身上有背包时改用的旋转（例如长兵从斜背改成竖插在背包侧面）；省略照 binding.rotation 不变。
   kizuna.backpack3d.v1.WearableRotation rotation_with_pack = 12;
   BesideSling beside_sling = 13; // 可选：同侧垂着斜挎包时让到哪里；省略即不让。
+  // 可选：从轮盘收回时播的剪辑，和常人从开始收到东西回到挂件上的刻数 1..200（剪辑里 release 那一刻，
+  // 不是整段长度）。要写就两个一起写；省略就立刻收回、不播动作。
+  string stow_animation = 14;
+  uint32 stow_ticks = 15;
+  // 可选：戴在哪条手臂上就用哪条手臂（例如袖箭筒），只能绑在手臂的骨上。那只手不能用就选不了，不换另一只手；
+  // 手里不画东西，手臂上照画；格空了也能选中。
+  bool worn_use = 16;
+  OtherSide other_side = 17; // 可选：同一件也能戴到身体另一侧。不能和 beside_sling 一起写。
+}
+
+// 同一种挂件戴在另一侧时改用的声明；格、颜色、图标和模型与原来一样。
+message OtherSide {
+  kizuna.backpack3d.v1.WearableSlot binding = 1; // 必填；layer 必须是另一个挂件层，不写 segment。
+  string draw_animation = 2; // 必填，这一侧自己的取用剪辑。
+  uint32 draw_ticks = 3; // 必填，这一侧剪辑的整段刻数。
+  string stow_animation = 4; // 可选，和 stow_ticks 一起写；省略就立刻收回。
+  uint32 stow_ticks = 5;
+  repeated string draw_muscles = 6; // 这一侧动作参与的肌肉 ID；省略照挂件自己的 draw_muscles。
 }
 
 // 挂件给同侧的斜挎包让位：那一侧有 sling_side 相同的斜挎容器时，改用这组偏移和旋转。
@@ -109,6 +127,9 @@ message BesideSling {
   // 让位后换用的取用剪辑和它的基础刻数，要写就两个一起写；省略照挂件自己的 draw_animation、draw_ticks。
   string draw_animation = 4;
   uint32 draw_ticks = 5;
+  // 让位后的收回剪辑和刻数，含义同挂件的 stow_*，一起写。省略时让位期间立刻收回，不播会伸到旧位置去的那段。
+  string stow_animation = 6;
+  uint32 stow_ticks = 7;
 }
 
 // 路径相对于清单文件所在目录，必须留在该目录内并使用正斜杠。

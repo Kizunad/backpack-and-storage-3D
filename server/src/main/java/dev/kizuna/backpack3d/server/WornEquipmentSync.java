@@ -22,6 +22,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import java.util.EnumSet;
@@ -83,11 +84,14 @@ final class WornEquipmentSync {
         var level = player.level().dimension();
         // 到手的那件在手上，身上不再画一份；取用途中还在挂件里，照画。
         QuickSlotRef inHand = AccessoryDraws.drawing(player) ? null : HeldRedirect.selected(player);
+        // 戴在手臂上用的不离开手臂：身上照画，改成告诉客户端那只手里不画。
+        InteractionHand hidden = inHand == null ? null : HeldRedirect.wornHand(player);
         Set<String> lids = OpenLids.of(player.getUUID());
         // protobuf 存档不可变；未变更时不反复解码 NBT，重生实体仍会触发完整同步。
         if (previous != null
                 && previous.saved() == saved
                 && Objects.equals(previous.inHand(), inHand)
+                && previous.hidden() == hidden
                 && previous.lids().equals(lids)
                 && previous.appearance().getEntityId() == player.getId()
                 && previous.level() == level) {
@@ -95,11 +99,18 @@ final class WornEquipmentSync {
         }
         String dimension = level.identifier().toString();
         EquipmentAppearance next = appearance(
-                player.getUUID(), player.getId(), dimension, saved, inHand, lids, player.registryAccess());
+                player.getUUID(), player.getId(), dimension, saved, hidden == null ? inHand : null, lids,
+                player.registryAccess());
+        if (hidden != null) {
+            next = next.toBuilder()
+                    .setMainHandHidden(hidden == InteractionHand.MAIN_HAND)
+                    .setOffHandHidden(hidden == InteractionHand.OFF_HAND)
+                    .build();
+        }
         if (previous == null || !previous.appearance().equals(next)) {
             connection.send(Messages.APPEARANCE, next);
         }
-        known.put(player.getUUID(), new Observed(saved, inHand, lids, level, next));
+        known.put(player.getUUID(), new Observed(saved, inHand, hidden, lids, level, next));
     }
 
     static EquipmentAppearance appearance(
@@ -215,8 +226,9 @@ final class WornEquipmentSync {
         }
     }
 
-    /** saved 是不可变存档引用；inHand 是正拿在手里的挂件格，没有为 null；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
-    private record Observed(SavedInventory saved, QuickSlotRef inHand, Set<String> lids, ResourceKey<Level> level,
+    /** saved 是不可变存档引用；inHand 是正拿在手里的挂件格，没有为 null；hidden 是不画东西的那只手，没有为 null；level 是当时所在维度的注册键；appearance 只保留可公开的装备外观。 */
+    private record Observed(SavedInventory saved, QuickSlotRef inHand, InteractionHand hidden, Set<String> lids,
+                            ResourceKey<Level> level,
                             EquipmentAppearance appearance) {}
 
     /** 身上斜挎的包垂在哪几侧；不垂在身侧的包（SLING_SIDE_NONE）没有挂件会认。 */

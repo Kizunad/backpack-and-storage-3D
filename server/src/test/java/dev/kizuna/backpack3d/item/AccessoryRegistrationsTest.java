@@ -9,6 +9,7 @@ import dev.kizuna.backpack3d.server.SlingRuleLoader;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -74,6 +75,55 @@ class AccessoryRegistrationsTest {
         assertThrows(IllegalArgumentException.class, () -> AccessoryItems.contents(stack, registries));
     }
 
+    private static String other(String layer, String bone) {
+        return "other_side { binding { layer: '" + layer + "' bone: '" + bone + "' } "
+                + "draw_animation: 'test_accessory:other' draw_ticks: 9 stow_animation: 'test_accessory:other_stow' "
+                + "stow_ticks: 4 draw_muscles: 'left_arm' }";
+    }
+
+    @Test
+    void theOtherSideHasItsOwnPlaceClipsAndMuscles() {
+        AccessoryType left = ItemRegistrations.accessoryTypes("test:sides", "version: 1 " + accessory(
+                "test_accessory:tube", AccessoryLayers.LEFT_FOREARM, "slots { filter { item: 'minecraft:arrow' } }",
+                "stow_animation: 'test_accessory:stow' stow_ticks: 5 worn_use: true "
+                        + other(AccessoryLayers.RIGHT_FOREARM, "r_forearm")).replace("bone: 'chest'", "bone: 'l_forearm'"))
+                .values().iterator().next();
+        assertEquals(List.of(AccessoryLayers.LEFT_FOREARM, AccessoryLayers.RIGHT_FOREARM), left.layers());
+        assertEquals(HumanoidArm.LEFT, left.arm());
+        AccessoryType right = left.on(AccessoryLayers.RIGHT_FOREARM);
+        assertEquals(HumanoidArm.RIGHT, right.arm());
+        assertEquals("test_accessory:other", right.drawAnimation());
+        assertEquals(4, right.stowTicks());
+        assertEquals(List.of("left_arm"), right.drawMuscles());
+        assertNull(left.on(AccessoryLayers.LEFT_ARM));
+        // 来回换不变样；镜像只换剪辑，位置和肌肉还是这一侧的。
+        AccessoryType back = right.on(AccessoryLayers.LEFT_FOREARM);
+        assertEquals(left.binding(), back.binding());
+        assertEquals(left.drawAnimation(), back.drawAnimation());
+        assertEquals(left.stowAnimation(), back.stowAnimation());
+        assertEquals(left.drawMuscles(), back.drawMuscles());
+        assertEquals("test_accessory:other", left.mirroredClips().drawAnimation());
+        assertEquals(left.binding(), left.mirroredClips().binding());
+        assertEquals(left.drawMuscles(), left.mirroredClips().drawMuscles());
+    }
+
+    @Test
+    void yieldingToASatchelDropsAStowClipThatWouldReachTheOldPlace() {
+        String own = "stow_animation: 'test_accessory:stow' stow_ticks: 5 ";
+        String beside = "beside_sling { side: SLING_SIDE_LEFT offset { x: 0.1 } %s }";
+        for (boolean written : new boolean[] {false, true}) {
+            AccessoryType type = ItemRegistrations.accessoryTypes("test:beside", "version: 1 " + accessory(
+                    "test_accessory:yields", AccessoryLayers.LEFT_HIP, "slots { filter { component: 'minecraft:food' } }",
+                    own + beside.formatted(written ? "stow_animation: 'test_accessory:beside' stow_ticks: 7" : "")))
+                    .values().iterator().next();
+            AccessoryType yielded = type.drawnBeside(java.util.Set.of(
+                    dev.kizuna.backpack3d.registry.pb.ItemRegistryProto.SlingSide.SLING_SIDE_LEFT));
+            assertEquals(5, type.drawnBeside(java.util.Set.of()).stowTicks());
+            assertEquals(written ? 7 : 0, yielded.stowTicks());
+            assertEquals("test_accessory:draw", yielded.drawAnimation());
+        }
+    }
+
     @Test
     void anyInvalidAccessoryRejectsTheWholeManifest() {
         String slot = "slots { filter { tag: 'minecraft:swords' } }";
@@ -100,6 +150,19 @@ class AccessoryRegistrationsTest {
                         .replace("draw_animation: 'test_accessory:draw'", ""),
                 accessory("test_accessory:same_muscle", layer, slot, "draw_muscles: 'right_arm'"),
                 accessory("test_accessory:no_muscle", layer, slot, "").replace("draw_muscles: 'right_arm'", ""),
+                // 收回剪辑和刻数要写就一起写。
+                accessory("test_accessory:stow_no_ticks", layer, slot, "stow_animation: 'test_accessory:stow'"),
+                accessory("test_accessory:stow_no_clip", layer, slot, "stow_ticks: 5"),
+                accessory("test_accessory:stow_too_long", layer, slot,
+                        "stow_animation: 'test_accessory:stow' stow_ticks: 201"),
+                // 戴在手臂上用的只能绑手臂骨；另一侧必须是另一个挂件层、另一条手臂，自己的取用剪辑必填。
+                accessory("test_accessory:worn_use_on_chest", layer, slot, "worn_use: true"),
+                accessory("test_accessory:same_side", layer, slot, other(layer, "chest")),
+                accessory("test_accessory:side_not_accessory_layer", layer, slot, other("cape", "chest")),
+                accessory("test_accessory:side_without_clip", layer, slot,
+                        "other_side { binding { layer: 'acc_back_left' bone: 'chest' } }"),
+                accessory("test_accessory:same_arm", "acc_left_forearm", slot,
+                        "worn_use: true " + other("acc_left_arm", "l_upper_arm")).replace("bone: 'chest'", "bone: 'l_forearm'"),
                 // 穿戴物也不能占挂件层。
                 "items { id: 'test_accessory:wearable_on_accessory_layer' wearable { title: '饰物' "
                         + "model: 'test_accessory:model' slots { layer: '" + layer + "' bone: 'chest' } } }",
@@ -156,7 +219,7 @@ class AccessoryRegistrationsTest {
     @Test
     void longLayerAndRotationWithPackAreOptionalAdditions() {
         // 背后长兵是第六层、排在最后；rotation_with_pack 写了才有，不写照旧为空（外观里旋转一字节不动）。
-        assertEquals(AccessoryLayers.ORDER.size() - 1, AccessoryLayers.order(AccessoryLayers.BACK_LONG));
+        assertEquals(AccessoryLayers.ORDER.size() - 1, AccessoryLayers.order(AccessoryLayers.LEFT_FOREARM));
         assertEquals(0, AccessoryLayers.order(AccessoryLayers.BACK_RIGHT));
         assertEquals("背后长兵", AccessoryLayers.label(AccessoryLayers.BACK_LONG));
         String slot = "slots { filter { tag: 'minecraft:spears' } max_count: 1 }";

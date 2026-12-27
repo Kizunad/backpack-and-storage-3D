@@ -115,7 +115,12 @@ public final class SlingRuleLoader implements ResourceManagerReloadListener {
                 GsonHelper.getAsString(json, "draw_animation"),
                 muscles,
                 true,
-                rotationWithPack);
+                rotationWithPack,
+                null,
+                GsonHelper.getAsString(json, "stow_animation", ""),
+                GsonHelper.getAsInt(json, "stow_ticks", 0),
+                false,
+                null);
         return new SlingRules.Rule(type, matches);
     }
 

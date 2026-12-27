@@ -58,6 +58,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
     private boolean lastCreative;
     private long lastRevision = -1;
     private boolean lastDrawing;
+    private boolean lastStowing;
     private String lastMainBlocked = "";
     private String lastOffBlocked = "";
     private final VolumeTreeView treeView = new VolumeTreeView();
@@ -280,7 +281,11 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                     throw new IllegalArgumentException("当前不能切换快捷栏");
                 }
                 QuickSlotRef select = bar.hasSelect() ? bar.getSelect() : null;
-                HeldRedirect.switchBar(player, bar.getAccessory(), select);
+                if (bar.getAccessory() || bar.getImmediate()) {
+                    HeldRedirect.switchBar(player, bar.getAccessory(), select);
+                } else {
+                    AccessoryDraws.stow(player);
+                }
             }
             case Messages.MOVE -> {
                 MoveRequest moveRequest = request.payload(MoveRequest.getDefaultInstance());
@@ -343,6 +348,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                 || lastCreative != player.isCreative()
                 || lastRevision != revision
                 || lastDrawing != AccessoryDraws.drawing(player)
+                || lastStowing != AccessoryDraws.stowing(player)
                 || !lastMainBlocked.equals(blocked(player, InteractionHand.MAIN_HAND))
                 || !lastOffBlocked.equals(blocked(player, InteractionHand.OFF_HAND)))) {
             send();
@@ -414,6 +420,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
         lastRevision = saved.getRevision();
         var player = connection.context();
         lastDrawing = AccessoryDraws.drawing(player);
+        lastStowing = AccessoryDraws.stowing(player);
         lastMainBlocked = blocked(player, InteractionHand.MAIN_HAND);
         lastOffBlocked = blocked(player, InteractionHand.OFF_HAND);
         // 新获得的容器在第一次快照前生成真实身份，后续同步不重复分配。
@@ -429,7 +436,7 @@ public final class VolumeSession implements ServerModuleSession<ServerPlayer> {
                         .setSession(connection.id())
                         .setRevision(saved.getRevision())
                         .setWaistLimit(ContainerTree.waistLimit(saved))
-                        .setBar(saved.getBar().toBuilder().setDrawing(lastDrawing))
+                        .setBar(saved.getBar().toBuilder().setDrawing(lastDrawing).setStowing(lastStowing))
                         .setMainHandBlocked(lastMainBlocked)
                         .setOffHandBlocked(lastOffBlocked)
                         .putAllSlingLayers(SlingLayers.current())

@@ -146,8 +146,15 @@ public final class ContainerTree {
         if (type != null) {
             id = AccessoryItems.identity(stack);
             AccessoryItems.contents(stack, registries);
-            if (wornId != null && !wornId.equals(id)) {
-                throw new IllegalArgumentException("挂件身份与真实物品不一致");
+            if (wornId != null) {
+                if (!wornId.equals(id)) {
+                    throw new IllegalArgumentException("挂件身份与真实物品不一致");
+                }
+                // 能戴两侧的挂件照存档的层取那一侧的声明。
+                type = type.on(wornLayer);
+                if (type == null) {
+                    throw new IllegalArgumentException("挂件层与真实物品不一致");
+                }
             }
         } else {
             if (wornId == null) {
@@ -601,16 +608,17 @@ public final class ContainerTree {
         validateEquipment();
     }
 
-    private static void requireAccessoryPlacement(AccessoryType type, Placement placement) {
-        // 挂件只按自己声明的层就位，不接受腰环挂点或别的层。
-        if (placement.getMount() != Mount.MOUNT_DEFAULT || placement.hasWaistAngleDegrees()
-                || !placement.getWearableLayer().equals(type.layer())) {
+    private static AccessoryType requireAccessoryPlacement(AccessoryType type, Placement placement) {
+        // 挂件只按自己声明的层就位（写了 other_side 的有两层可选），不接受腰环挂点或别的层。
+        AccessoryType placed = type.on(placement.getWearableLayer());
+        if (placement.getMount() != Mount.MOUNT_DEFAULT || placement.hasWaistAngleDegrees() || placed == null) {
             throw new IllegalArgumentException("这个物品不能装备到该部位");
         }
+        return placed;
     }
 
     private void wearAccessory(AccessoryNode node, Placement placement) {
-        requireAccessoryPlacement(node.type, placement);
+        node.type = requireAccessoryPlacement(node.type, placement);
         node.playerSlot = -1;
         accessoryRoots.add(node);
     }
@@ -1018,7 +1026,8 @@ public final class ContainerTree {
                     .setIcon(type.icon())
                     .setSling(type.sling())
                     .setDrawTicks(type.drawTicks())
-                    .setDrawAnimation(type.drawAnimation());
+                    .setDrawAnimation(type.drawAnimation())
+                    .setWornUse(type.wornUse());
             if (type.rotationWithPack() != null) {
                 accessory.setRotationWithPack(type.rotationWithPack());
             }
@@ -1248,7 +1257,8 @@ public final class ContainerTree {
         private final String id;
         // 登记挂件的格内物品写在这份栈的 custom_data 里；直挂物品就是物品本身。
         private final ItemStack stack;
-        private final AccessoryType type;
+        // 身上的是所戴那一侧的声明；拿在手里、收着的是哪一侧不作数，穿上时再定。
+        private AccessoryType type;
         private Size size;
         private int playerSlot = -1;
 

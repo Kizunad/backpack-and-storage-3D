@@ -63,3 +63,78 @@ items {
     draw_muscles: "right_arm"
   }
 }
+
+# 收回动作和戴在手臂上用的夹具：剑鞘写了 stow_*；箭筒两条小臂都能戴、就在那条手臂上用；镖囊三格各限 8 枚。
+items {
+  id: "bs3d_gametest:stow_sheath"
+  accessory {
+    title: "带收回动作的剑鞘夹具"
+    model: "bs3d_gametest:stow_sheath"
+    binding { layer: "acc_back_right" bone: "chest" }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    slots { filter { tag: "minecraft:swords" } max_count: 1 }
+    color: "#8090A0"
+    icon: "bs3d_gametest:stow_sheath_icon"
+    draw_ticks: 8
+    draw_animation: "bs3d_gametest:draw_stow_sheath"
+    stow_animation: "bs3d_gametest:stow_sheath"
+    stow_ticks: 6
+    draw_muscles: "right_arm"
+  }
+}
+items {
+  id: "bs3d_gametest:arm_tube"
+  accessory {
+    title: "箭筒夹具"
+    model: "bs3d_gametest:arm_tube"
+    binding { layer: "acc_left_forearm" bone: "l_forearm" }
+    slots { filter { item: "minecraft:arrow" } max_count: 6 }
+    color: "#8090A0"
+    icon: "bs3d_gametest:arm_tube_icon"
+    draw_ticks: 8
+    draw_animation: "bs3d_gametest:draw_arm_tube"
+    stow_animation: "bs3d_gametest:stow_arm_tube_left"
+    stow_ticks: 5
+    worn_use: true
+    other_side {
+      binding { layer: "acc_right_forearm" bone: "r_forearm" offset { x: -0.1 } }
+      draw_animation: "bs3d_gametest:draw_arm_tube_right"
+      draw_ticks: 9
+      stow_animation: "bs3d_gametest:stow_arm_tube_right"
+      stow_ticks: 7
+    }
+    draw_muscles: "right_arm"
+  }
+}
+# 只写了左臂一侧、没有 other_side：惯用左手的人没有剪辑可播。
+items {
+  id: "bs3d_gametest:arm_ration"
+  accessory {
+    title: "臂上干粮夹具"
+    model: "bs3d_gametest:arm_ration"
+    binding { layer: "acc_left_forearm" bone: "l_forearm" }
+    slots { filter { item: "minecraft:bread" } max_count: 4 }
+    color: "#8090A0"
+    icon: "bs3d_gametest:arm_ration_icon"
+    draw_ticks: 8
+    draw_animation: "bs3d_gametest:draw_arm_ration"
+    worn_use: true
+    draw_muscles: "right_arm"
+  }
+}
+items {
+  id: "bs3d_gametest:dart_pouch"
+  accessory {
+    title: "镖囊夹具"
+    model: "bs3d_gametest:dart_pouch"
+    binding { layer: "acc_left_thigh" bone: "l_thigh" }
+    slots { filter { tag: "minecraft:arrows" } max_count: 8 }
+    slots { filter { tag: "minecraft:arrows" } max_count: 8 }
+    slots { filter { tag: "minecraft:arrows" } max_count: 8 }
+    color: "#8090A0"
+    icon: "bs3d_gametest:dart_pouch_icon"
+    draw_ticks: 8
+    draw_animation: "bs3d_gametest:draw_dart_pouch"
+    draw_muscles: "right_arm"
+  }
+}

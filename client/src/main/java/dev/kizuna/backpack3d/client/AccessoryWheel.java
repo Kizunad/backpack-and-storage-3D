@@ -1,6 +1,7 @@
 package dev.kizuna.backpack3d.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.kizuna.backpack3d.item.AccessoryType;
 import dev.kizuna.backpack3d.protocol.StackCodec;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.Accessory;
 import dev.kizuna.backpack3d.protocol.pb.VolumeProtocol.AccessorySlot;
@@ -144,11 +145,15 @@ public final class AccessoryWheel {
 
     /** 光标此刻指着、松开就会选的格；没有为 null。 */
     public QuickSlotRef hovered() {
-        if (!open || layout == null || handsBlocked(module.state())) {
+        if (!open || layout == null) {
             return null;
         }
         WheelLayout.Sector sector = layout.hit(cursorX, cursorY);
-        return sector == null ? null : sector.ref();
+        State state = module.state();
+        if (sector == null || !blockedReason(state, state.getAccessories(sector.group())).isEmpty()) {
+            return null;
+        }
+        return sector.ref();
     }
 
     private void beforeInput(Minecraft client) {
@@ -172,7 +177,7 @@ public final class AccessoryWheel {
                 if (slot.isDown()) {
                     // 同一份快照只发一次，等服务端回来。
                     retractSentAt = state.getRevision();
-                    module.switchBar(false, null);
+                    module.retractNow();
                     break;
                 }
             }
@@ -266,7 +271,7 @@ public final class AccessoryWheel {
             }
         }
         String hoveredName = null;
-        boolean blocked = handsBlocked(state);
+        WheelLayout.Sector pointed = layout.hit(cursorX, cursorY);
         for (WheelLayout.Sector sector : layout.sectors()) {
             Accessory accessory = state.getAccessoriesList().get(sector.group());
             int x = centerX + (int) Math.round(sector.x(radius)) - WheelLayout.CELL / 2;
@@ -290,13 +295,21 @@ public final class AccessoryWheel {
                 graphics.item(stack, x + ITEM_INSET, y + ITEM_INSET);
                 graphics.itemDecorations(client.font, stack, x + ITEM_INSET, y + ITEM_INSET);
             }
-            if (blocked) {
+            String reason = blockedReason(state, accessory);
+            if (!reason.isEmpty()) {
+                if (sector == pointed || handsBlocked(state)) {
+                    // 原因由登记判定的附属给出（翻译键）。
+                    hoveredName = Component.translatable(reason).getString();
+                }
                 graphics.fill(x + 1, y + 1, x + WheelLayout.CELL - 1, y + WheelLayout.CELL - 1, BLOCKED_SHADE);
             }
             if (sector.ref().equals(hovered)) {
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SELECTION, x - 1, y - 1,
                         SELECTION_WIDTH, SELECTION_HEIGHT);
-                hoveredName = stack.getHoverName().getString();
+                // 戴在手臂上用的空格也能选，写挂件自己的名字。
+                hoveredName = stack.isEmpty() && accessory.getWornUse()
+                        ? ItemTitles.of(accessory.getItemType(), accessory.getTitle())
+                        : stack.getHoverName().getString();
             }
         }
         int dotX = centerX + (int) Math.round(cursorX);
@@ -304,10 +317,6 @@ public final class AccessoryWheel {
         graphics.fill(dotX - CURSOR_SIZE / 2, dotY - CURSOR_SIZE / 2,
                 dotX + CURSOR_SIZE / 2 + 1, dotY + CURSOR_SIZE / 2 + 1, CURSOR);
         graphics.pose().popMatrix();
-        if (blocked) {
-            // 原因由登记判定的附属给出（翻译键），两只手的原因可能不同，显示主手的。
-            hoveredName = Component.translatable(state.getMainHandBlocked()).getString();
-        }
         if (hoveredName != null) {
             int width = client.font.width(hoveredName);
             // 名字不跟着缩小，照旧写在轮盘中心下方。
@@ -334,9 +343,20 @@ public final class AccessoryWheel {
                 graphics.guiHeight() / 2 - NONE_ABOVE_CROSSHAIR, (alpha << 24) | (TEXT & 0xFFFFFF));
     }
 
-    /** 两只手都拿不住东西：整个轮盘置灰，什么都选不了。只有一只手拿不住时服务端用另一只手取。 */
+    /** 两只手都拿不住东西：除了戴在手臂上用的，整个轮盘置灰、选不了。只有一只手拿不住时服务端用另一只手取。 */
     static boolean handsBlocked(State state) {
         return !state.getMainHandBlocked().isEmpty() && !state.getOffHandBlocked().isEmpty();
+    }
+
+    /** 这件挂件此刻选不了的原因（翻译键）；能选为空串。戴在手臂上用的只看那只手，别的要两只手都拿不住才算。 */
+    static String blockedReason(State state, Accessory accessory) {
+        var player = Minecraft.getInstance().player;
+        if (accessory.getWornUse() && player != null) {
+            boolean main = AccessoryType.armOf(accessory.getBinding()) == player.getMainArm();
+            return main ? state.getMainHandBlocked() : state.getOffHandBlocked();
+        }
+        // 两只手的原因可能不同，显示主手的。
+        return handsBlocked(state) ? state.getMainHandBlocked() : "";
     }
 
     private static AccessorySlot slot(Accessory accessory, int index) {
